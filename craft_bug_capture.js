@@ -1,5 +1,5 @@
 /* %% nbs/craft/19_bug_capture.ipynb #b19a0003 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"bug_help_btn": "<button type=\"button\" id=\"craft-bug-help-btn\" class=\"craft-bug-help-btn\" title=\"Report a bug (solveitcrafts support)\" aria-label=\"Report a bug\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z\"></path></svg></button>", "bug_modal": "<dialog class=\"craft-overlay\" id=\"craft-bug-overlay\" aria-label=\"Report a bug\"><div class=\"uk-card craft-card craft-bug-card\"><div class=\"craft-bug-hdr\"><span class=\"craft-bug-title\">Report a Bug</span><button type=\"button\" class=\"craft-bug-close\" aria-label=\"Close\" data-ref=\"close\">×</button></div><form data-ref=\"form\"><label>Title<input class=\"uk-input\" name=\"title\" placeholder=\"Short summary of the issue\" required data-ref=\"title\" type=\"text\"></label><label>Description<textarea name=\"description\" rows=\"4\" class=\"uk-textarea craft-bug-ta\" placeholder=\"What happened? What did you expect?\" required data-ref=\"description\"></textarea></label><label>Reporter notes (optional)<textarea name=\"reporter_notes\" rows=\"2\" class=\"uk-textarea craft-bug-ta\" placeholder=\"Steps to reproduce or extra context\" data-ref=\"notes\"></textarea></label><label>Ingestion endpoint<input class=\"uk-input\" name=\"endpoint\" placeholder=\"http://127.0.0.1:8791/api/tickets\" data-ref=\"endpoint\" type=\"text\"></label><label>Bearer token (optional)<input class=\"uk-input\" name=\"token\" type=\"password\" placeholder=\"Stored locally in browser\" autocomplete=\"off\" data-ref=\"token\"></label><div class=\"craft-bug-opts\"><label class=\"craft-bug-chk\"><input type=\"checkbox\" checked data-ref=\"inc_dom\"> Include sanitized DOM snapshot</label><label class=\"craft-bug-chk\"><input type=\"checkbox\" checked data-ref=\"inc_shot\"> Include best-effort screenshot</label></div><div class=\"craft-bug-meta\" data-ref=\"meta\"></div><div id=\"craft-bug-status\" class=\"craft-bug-status\" data-ref=\"status\"></div><div class=\"craft-bug-actions\"><button class=\"uk-btn uk-btn-default uk-btn-sm\" data-ref=\"cancel\" type=\"button\">Cancel</button><button class=\"uk-btn uk-btn-primary uk-btn-sm\" type=\"submit\" data-ref=\"submit\">Send Report</button></div></form></div></dialog>", "bug_menu_toggle": "<li class=\"craft-bug-menu-toggle\"><label class=\"craft-bug-menu-lbl\"><input type=\"checkbox\" data-ref=\"chk\"> Show bug-report help icon</label></li>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"bug_help_btn": "<button type=\"button\" id=\"craft-bug-help-btn\" class=\"craft-bug-help-btn\" title=\"Report a bug (solveitcrafts support)\" aria-label=\"Report a bug\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z\"></path></svg></button>", "bug_modal": "<dialog class=\"craft-overlay\" id=\"craft-bug-overlay\" aria-label=\"Report a bug\"><div class=\"uk-card craft-card craft-bug-card\"><div class=\"craft-bug-hdr\"><span class=\"craft-bug-title\">Report a Bug</span><button type=\"button\" class=\"craft-bug-close\" aria-label=\"Close\" data-ref=\"close\">×</button></div><form data-ref=\"form\"><label>Title<input class=\"uk-input\" name=\"title\" placeholder=\"Short summary of the issue\" required data-ref=\"title\" type=\"text\"></label><label>Description<textarea name=\"description\" rows=\"4\" class=\"uk-textarea craft-bug-ta\" placeholder=\"What happened? What did you expect?\" required data-ref=\"description\"></textarea></label><label>Reporter notes (optional)<textarea name=\"reporter_notes\" rows=\"2\" class=\"uk-textarea craft-bug-ta\" placeholder=\"Steps to reproduce or extra context\" data-ref=\"notes\"></textarea></label><div class=\"craft-bug-opts\"><label class=\"craft-bug-chk\"><input type=\"checkbox\" checked data-ref=\"inc_dom\"> Include sanitized DOM snapshot</label><label class=\"craft-bug-chk\"><input type=\"checkbox\" checked data-ref=\"inc_shot\"> Include best-effort screenshot</label></div><div class=\"craft-bug-meta\" data-ref=\"meta\"></div><div id=\"craft-bug-status\" class=\"craft-bug-status\" data-ref=\"status\"></div><div class=\"craft-bug-actions\"><button class=\"uk-btn uk-btn-default uk-btn-sm\" data-ref=\"cancel\" type=\"button\">Cancel</button><button class=\"uk-btn uk-btn-primary uk-btn-sm\" type=\"submit\" data-ref=\"submit\">Send Report</button></div></form></div></dialog>", "bug_menu_toggle": "<li class=\"craft-bug-menu-toggle\"><label class=\"craft-bug-menu-lbl\"><input type=\"checkbox\" data-ref=\"chk\"> Show bug-report help icon</label></li>"});
 
 /* %% nbs/craft/19_bug_capture.ipynb #b19a0007 */
 (() => { /* iife:craftBugCapture */
@@ -12,9 +12,7 @@ const {on, store, mountTpl, mountModal, notify, kid, onDomChange, fetchJson} = C
 const ac = new AbortController(), sig = {signal: ac.signal};
 
 const ENABLED_KEY = 'craft-bug-capture:enabled';
-const ENDPOINT_KEY = 'craft-bug-capture:endpoint';
-const TOKEN_KEY = 'craft-bug-capture:token';
-const DEFAULT_ENDPOINT = window.CRAFT_SUPPORT_ENDPOINT || 'http://127.0.0.1:8791/api/tickets';
+const DEFAULT_ENDPOINT = 'https://loving-token-floats-3bm.pla.sh/api/tickets';
 const MAX_ERRORS = 50;
 
 const recentErrors = [];
@@ -26,8 +24,8 @@ const pushErr = (msg) => {
 };
 
 const isEnabled = () => store.get(ENABLED_KEY) === '1';
-const getEndpoint = () => store.get(ENDPOINT_KEY) || DEFAULT_ENDPOINT;
-const getToken = () => (store.get(TOKEN_KEY) || '').trim();
+store.del('craft-bug-capture:endpoint');
+store.del('craft-bug-capture:token');
 
 let origConsoleError = null;
 let wrappedConsoleError = null;
@@ -156,17 +154,13 @@ function ensureModal() {
   on(modal.cancel, 'click', closeModal, sig);
   on(modal.form, 'submit', async (e) => {
     e.preventDefault();
-    const endpoint = (modal.endpoint.value || '').trim() || DEFAULT_ENDPOINT;
-    store.set(ENDPOINT_KEY, endpoint);
-    const token = (modal.token?.value || '').trim();
-    store.set(TOKEN_KEY, token);
+    const endpoint = (window.CRAFT_SUPPORT_ENDPOINT || DEFAULT_ENDPOINT).trim();
     modal.submit.disabled = true;
     modal.status.className = 'craft-bug-status';
     modal.status.textContent = 'Capturing context and uploading ticket...';
     try {
       const data = await fetchJson(endpoint, {
         signal: ac.signal,
-        headers: token ? {Authorization: `Bearer ${token}`} : {},
         body: {
           title: modal.title.value.trim(),
           description: modal.description.value.trim(),
@@ -181,7 +175,7 @@ function ensureModal() {
         },
       });
       modal.status.className = 'craft-bug-status ok';
-      modal.status.textContent = `Saved ticket ${data.id}`;
+      modal.status.textContent = `Saved ticket ${data.ticket_id || data.id}`;
       const link = data.url || data.folder_url;
       if (link && !isDangerousUrl(link)) {
         modal.status.append(' · ', Object.assign(document.createElement('a'), {
@@ -203,8 +197,6 @@ function ensureModal() {
 
 function openModal() {
   const m = ensureModal();
-  m.endpoint.value = getEndpoint();
-  if (m.token) m.token.value = getToken();
   m.meta.textContent = `${location.pathname} · ${window.innerWidth}×${window.innerHeight} · ${recentErrors.length} recent console error(s)`;
   m.status.className = 'craft-bug-status';
   m.status.textContent = '';

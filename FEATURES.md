@@ -130,4 +130,4 @@ Implemented in [`nbs/craft/18_tts_reader.ipynb`](nbs/craft/18_tts_reader.ipynb) 
 ### 4.4 In-App Bug Capture
 Implemented in [`nbs/craft/19_bug_capture.ipynb`](nbs/craft/19_bug_capture.ipynb) and lazy-loaded from `/static/.craft-assets/craft_bug_capture.js`. Disabled by default; enable via the launcher's *Toggle bug-report help icon* or `window.craftBugCapture.setEnabled(true)`.
 
-Captures title, description, URL, viewport, dialog ID, recent console errors, client-sanitized DOM HTML, and an optional screenshot, then submits `POST /api/tickets` to `window.CRAFT_SUPPORT_ENDPOINT || 'http://127.0.0.1:8791/api/tickets'`.
+Captures title, description, URL, viewport, dialog ID, recent console errors, client-sanitized DOM HTML, and an optional screenshot, then submits `POST /api/tickets` to `window.CRAFT_SUPPORT_ENDPOINT || 'https://loving-token-floats-3bm.pla.sh/api/tickets'`.

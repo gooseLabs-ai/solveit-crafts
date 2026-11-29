@@ -45,6 +45,7 @@ d = { 'settings': {'branch': 'main', 'doc_baseurl': '/', 'doc_host': '', 'git_ur
             'craft_dev.cli': { 'craft_dev.cli._add_dialog_args': ('cli.html#_add_dialog_args', 'craft_dev/cli.py'),
                                'craft_dev.cli._print_inspect_report': ('cli.html#_print_inspect_report', 'craft_dev/cli.py'),
                                'craft_dev.cli.build_parser': ('cli.html#build_parser', 'craft_dev/cli.py'),
+                               'craft_dev.cli.cmd_auth': ('cli.html#cmd_auth', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_auth_status': ('cli.html#cmd_auth_status', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_build': ('cli.html#cmd_build', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_build_ext': ('cli.html#cmd_build_ext', 'craft_dev/cli.py'),

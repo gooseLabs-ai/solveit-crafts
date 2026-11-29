@@ -7527,7 +7527,7 @@ window.craftNavRef = {
   if (!CORE || !CORE.features.init('bug-capture', 'Bug Capture', 'In-app bug-report modal with sanitized DOM and console capture')) return;
   const {store} = CORE;
   const ENABLED_KEY = 'craft-bug-capture:enabled';
-  const isEnabled = () => store.get(ENABLED_KEY) === '1';
+  const isEnabled = () => store.get(ENABLED_KEY) !== '0';
   let loading = null;
   const load = () => {
     if (window.craftBugCapture?.__loaded) return Promise.resolve(window.craftBugCapture);

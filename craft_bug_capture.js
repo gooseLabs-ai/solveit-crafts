@@ -1,5 +1,5 @@
 /* %% nbs/craft/19_bug_capture.ipynb #b19a0003 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"bug_help_btn": "<button type=\"button\" id=\"craft-bug-help-btn\" class=\"craft-bug-help-btn\" title=\"Report a bug (solveitcrafts support)\" aria-label=\"Report a bug\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z\"></path></svg></button>", "bug_modal": "<dialog class=\"craft-overlay\" id=\"craft-bug-overlay\" aria-label=\"Report a bug\"><div class=\"uk-card craft-card craft-bug-card\"><div class=\"craft-bug-hdr\"><span class=\"craft-bug-title\">Report a Bug</span><button type=\"button\" class=\"craft-bug-close\" aria-label=\"Close\" data-ref=\"close\">×</button></div><form data-ref=\"form\"><label>Title<input class=\"uk-input\" name=\"title\" placeholder=\"Short summary of the issue\" required data-ref=\"title\" type=\"text\"></label><label>Description<textarea name=\"description\" rows=\"4\" class=\"uk-textarea craft-bug-ta\" placeholder=\"What happened? What did you expect?\" required data-ref=\"description\"></textarea></label><label>Reporter notes (optional)<textarea name=\"reporter_notes\" rows=\"2\" class=\"uk-textarea craft-bug-ta\" placeholder=\"Steps to reproduce or extra context\" data-ref=\"notes\"></textarea></label><div class=\"craft-bug-opts\"><label class=\"craft-bug-chk\"><input type=\"checkbox\" checked data-ref=\"inc_dom\"> Include sanitized DOM snapshot</label><label class=\"craft-bug-chk\"><input type=\"checkbox\" checked data-ref=\"inc_shot\"> Include best-effort screenshot</label></div><div class=\"craft-bug-meta\" data-ref=\"meta\"></div><div id=\"craft-bug-status\" class=\"craft-bug-status\" data-ref=\"status\"></div><div class=\"craft-bug-actions\"><button class=\"uk-btn uk-btn-default uk-btn-sm\" data-ref=\"cancel\" type=\"button\">Cancel</button><button class=\"uk-btn uk-btn-primary uk-btn-sm\" type=\"submit\" data-ref=\"submit\">Send Report</button></div></form></div></dialog>", "bug_menu_toggle": "<li class=\"craft-bug-menu-toggle\"><label class=\"craft-bug-menu-lbl\"><input type=\"checkbox\" data-ref=\"chk\"> Show bug-report help icon</label></li>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"bug_help_btn": "<button type=\"button\" id=\"craft-bug-help-btn\" class=\"craft-bug-help-btn\" title=\"Report a bug (solveitcrafts support)\" aria-label=\"Report a bug\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z\"></path></svg></button>", "bug_modal": "<dialog class=\"craft-overlay\" id=\"craft-bug-overlay\" aria-label=\"Report a bug\"><div class=\"uk-card craft-card craft-bug-card\"><div class=\"craft-bug-hdr\"><span class=\"craft-bug-title\">Report a Bug</span><button type=\"button\" class=\"craft-bug-close\" aria-label=\"Close\" data-ref=\"close\">×</button></div><form data-ref=\"form\"><label>Title<input class=\"uk-input\" name=\"title\" placeholder=\"Short summary of the issue\" required data-ref=\"title\" type=\"text\"></label><label>Description<textarea name=\"description\" rows=\"4\" class=\"uk-textarea craft-bug-ta\" placeholder=\"What happened? What did you expect?\" required data-ref=\"description\"></textarea></label><label>Reporter notes (optional)<textarea name=\"reporter_notes\" rows=\"2\" class=\"uk-textarea craft-bug-ta\" placeholder=\"Steps to reproduce or extra context\" data-ref=\"notes\"></textarea></label><div class=\"craft-bug-att\"><div class=\"craft-bug-att-hdr\"><span class=\"craft-bug-att-lbl\">Images (optional)</span><button type=\"button\" class=\"craft-bug-att-pick\" data-ref=\"att_pick\">Choose images</button><input type=\"file\" accept=\"image/png,image/jpeg,image/webp,image/gif\" multiple hidden data-ref=\"att_input\"></div><div class=\"craft-bug-drop\" data-ref=\"att_drop\">Paste screenshots (Ctrl/Cmd+V) or drop images here</div><div class=\"craft-bug-previews\" data-ref=\"att_list\"></div></div><div class=\"craft-bug-opts\"><label class=\"craft-bug-chk\"><input type=\"checkbox\" checked data-ref=\"inc_dom\"> Include sanitized DOM snapshot</label><label class=\"craft-bug-chk\"><input type=\"checkbox\" checked data-ref=\"inc_shot\"> Include best-effort screenshot</label></div><div class=\"craft-bug-meta\" data-ref=\"meta\"></div><div id=\"craft-bug-status\" class=\"craft-bug-status\" data-ref=\"status\"></div><div class=\"craft-bug-actions\"><button class=\"uk-btn uk-btn-default uk-btn-sm\" data-ref=\"cancel\" type=\"button\">Cancel</button><button class=\"uk-btn uk-btn-primary uk-btn-sm\" type=\"submit\" data-ref=\"submit\">Send Report</button></div></form></div></dialog>", "bug_menu_toggle": "<li class=\"craft-bug-menu-toggle\"><label class=\"craft-bug-menu-lbl\"><input type=\"checkbox\" data-ref=\"chk\"> Show bug-report help icon</label></li>"});
 
 /* %% nbs/craft/19_bug_capture.ipynb #b19a0007 */
 (() => { /* iife:craftBugCapture */
@@ -23,7 +23,7 @@ const pushErr = (msg) => {
   if (recentErrors.length > MAX_ERRORS) recentErrors.shift();
 };
 
-const isEnabled = () => store.get(ENABLED_KEY) === '1';
+const isEnabled = () => store.get(ENABLED_KEY) !== '0';
 store.del('craft-bug-capture:endpoint');
 store.del('craft-bug-capture:token');
 
@@ -143,15 +143,178 @@ async function captureBestEffortScreenshot() {
   }
 }
 
+const MAX_ATTACHMENTS = 6;
+const MAX_ATTACHMENT_DIM = 1920;
+const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
+const MAX_TOTAL_ATTACHMENT_BYTES = 6 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+const MIME_TO_EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif'};
+
+function dataUrlBytes(url) {
+  const idx = String(url || '').indexOf(',');
+  if (idx < 0) return 0;
+  const b64 = url.slice(idx + 1);
+  const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+  return Math.max(0, Math.floor((b64.length * 3) / 4) - pad);
+}
+
+function formatBytes(n) {
+  return n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+function normalizeAttachmentName(name, contentType, idx = 0) {
+  const ext = MIME_TO_EXT[contentType] || 'png';
+  const cleaned = String(name || '').trim().replace(/[^A-Za-z0-9._-]+/g, '_').replace(/\.(?:png|jpe?g|webp|gif)$/i, '');
+  const base = cleaned.replace(/^[._-]+|[._-]+$/g, '') || `image-${idx + 1}`;
+  return `${base.slice(0, 60)}.${ext}`;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Failed to read image'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function compressImageFile(file, idx = 0) {
+  const rawType = (file?.type || '').toLowerCase();
+  if (!ALLOWED_IMAGE_TYPES.has(rawType)) throw new Error('Only PNG, JPEG, WebP, and GIF images are supported.');
+  if (rawType === 'image/gif') {
+    const data_url = await readFileAsDataUrl(file);
+    const size_bytes = dataUrlBytes(data_url);
+    if (size_bytes > MAX_ATTACHMENT_BYTES) throw new Error(`GIF exceeds ${formatBytes(MAX_ATTACHMENT_BYTES)} limit.`);
+    return {name: normalizeAttachmentName(file.name, rawType, idx), content_type: rawType, data_url, size_bytes};
+  }
+  const objUrl = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Invalid image file.')); img.src = objUrl; });
+    const iw = img.naturalWidth || img.width || 1;
+    const ih = img.naturalHeight || img.height || 1;
+    const scale = Math.min(1, MAX_ATTACHMENT_DIM / Math.max(iw, ih));
+    let data_url = null;
+    if (scale === 1 && file.size <= 512 * 1024) {
+      data_url = await readFileAsDataUrl(file);
+    } else {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(iw * scale));
+      canvas.height = Math.max(1, Math.round(ih * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const encode = (q) => {
+        const w = canvas.toDataURL('image/webp', q);
+        return w.startsWith('data:image/webp;') ? w : canvas.toDataURL('image/jpeg', q);
+      };
+      data_url = encode(0.85);
+      if (dataUrlBytes(data_url) > MAX_ATTACHMENT_BYTES) data_url = encode(0.7);
+      if (dataUrlBytes(data_url) > MAX_ATTACHMENT_BYTES) data_url = encode(0.5);
+      if (scale === 1 && file.size > 0 && file.size < dataUrlBytes(data_url)) data_url = await readFileAsDataUrl(file);
+    }
+    const size_bytes = dataUrlBytes(data_url);
+    if (size_bytes > MAX_ATTACHMENT_BYTES) throw new Error(`Image exceeds ${formatBytes(MAX_ATTACHMENT_BYTES)} after compression.`);
+    const semi = data_url.indexOf(';');
+    const content_type = semi > 5 ? data_url.slice(5, semi).toLowerCase() : rawType;
+    return {name: normalizeAttachmentName(file.name, content_type, idx), content_type, data_url, size_bytes};
+  } finally {
+    URL.revokeObjectURL(objUrl);
+  }
+}
+
 /* #428fc2b7 */
 /* Bug Report Modal & Submission */
 let modal = null;
+let attachments = [];
 function closeModal() { modal?.close(); }
+
+function renderAttachments() {
+  if (!modal?.att_list) return;
+  modal.att_list.replaceChildren();
+  attachments.forEach((att, idx) => {
+    const card = document.createElement('div');
+    card.className = 'craft-bug-thumb';
+    const img = document.createElement('img');
+    img.src = att.data_url;
+    img.alt = att.name;
+    const meta = document.createElement('div');
+    meta.className = 'craft-bug-thumb-meta';
+    meta.textContent = `${att.name} · ${formatBytes(att.size_bytes)}`;
+    meta.title = meta.textContent;
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'craft-bug-thumb-rm';
+    rm.textContent = '×';
+    rm.setAttribute('aria-label', `Remove ${att.name}`);
+    rm.addEventListener('click', () => {
+      attachments.splice(idx, 1);
+      renderAttachments();
+    });
+    card.append(img, meta, rm);
+    modal.att_list.append(card);
+  });
+}
+
+function clearAttachments() {
+  attachments = [];
+  renderAttachments();
+}
+
+async function addImageFiles(fileList) {
+  const files = [...(fileList || [])].filter(Boolean);
+  if (!files.length) return;
+  const warnings = [];
+  for (const file of files) {
+    if (attachments.length >= MAX_ATTACHMENTS) {
+      warnings.push(`Up to ${MAX_ATTACHMENTS} images per ticket.`);
+      break;
+    }
+    try {
+      const att = await compressImageFile(file, attachments.length);
+      const total = attachments.reduce((sum, a) => sum + a.size_bytes, 0);
+      if (total + att.size_bytes > MAX_TOTAL_ATTACHMENT_BYTES) {
+        warnings.push(`Total image size exceeds ${formatBytes(MAX_TOTAL_ATTACHMENT_BYTES)}.`);
+        break;
+      }
+      attachments.push(att);
+    } catch (err) {
+      warnings.push(err?.message || 'Could not attach image.');
+    }
+  }
+  renderAttachments();
+  if (warnings.length && modal?.status) {
+    modal.status.className = 'craft-bug-status err';
+    modal.status.textContent = warnings[0];
+  }
+}
 
 function ensureModal() {
   if (modal) return modal;
-  modal = mountModal('bug_modal', {signal: ac.signal});
+  modal = mountModal('bug_modal', {signal: ac.signal, onClose: clearAttachments});
   on(modal.cancel, 'click', closeModal, sig);
+  on(modal.att_pick, 'click', () => modal.att_input.click(), sig);
+  on(modal.att_drop, 'click', () => modal.att_input.click(), sig);
+  on(modal.att_input, 'change', () => {
+    if (modal.att_input.files?.length) addImageFiles(modal.att_input.files);
+    modal.att_input.value = '';
+  }, sig);
+  on(modal.att_drop, 'dragover', (e) => {
+    e.preventDefault();
+    modal.att_drop.classList.add('dragover');
+  }, sig);
+  on(modal.att_drop, 'dragleave', () => modal.att_drop.classList.remove('dragover'), sig);
+  on(modal.att_drop, 'drop', (e) => {
+    e.preventDefault();
+    modal.att_drop.classList.remove('dragover');
+    if (e.dataTransfer?.files?.length) addImageFiles(e.dataTransfer.files);
+  }, sig);
+  on(document, 'paste', (e) => {
+    if (!modal?.isOpen?.()) return;
+    const items = [...(e.clipboardData?.items || [])];
+    const imgs = items.filter(it => it.kind === 'file' && /^image\//.test(it.type)).map(it => it.getAsFile()).filter(Boolean);
+    if (!imgs.length) return;
+    e.preventDefault();
+    addImageFiles(imgs);
+  }, sig);
   on(modal.form, 'submit', async (e) => {
     e.preventDefault();
     const endpoint = (window.CRAFT_SUPPORT_ENDPOINT || DEFAULT_ENDPOINT).trim();
@@ -172,6 +335,7 @@ function ensureModal() {
           console_errors: recentErrors.slice(),
           dom_html: modal.inc_dom.checked ? serializeCleanDom() : '',
           screenshot_data_url: modal.inc_shot.checked ? await captureBestEffortScreenshot() : null,
+          attachments: attachments.map(({name, content_type, data_url}) => ({name, content_type, data_url})),
         },
       });
       modal.status.className = 'craft-bug-status ok';
@@ -185,6 +349,7 @@ function ensureModal() {
       modal.title.value = '';
       modal.description.value = '';
       modal.notes.value = '';
+      clearAttachments();
     } catch (err) {
       modal.status.className = 'craft-bug-status err';
       modal.status.textContent = `Failed to submit: ${err?.message || err}`;

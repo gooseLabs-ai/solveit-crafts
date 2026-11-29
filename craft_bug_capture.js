@@ -12,7 +12,7 @@ const {on, store, mountTpl, mountModal, notify, kid, onDomChange, fetchJson} = C
 const ac = new AbortController(), sig = {signal: ac.signal};
 
 const ENABLED_KEY = 'craft-bug-capture:enabled';
-const DEFAULT_ENDPOINT = 'https://loving-token-floats-3bm.pla.sh/api/tickets';
+const DEFAULT_ENDPOINT = 'https://solveit-goose-ops.pla.sh/api/tickets';
 const MAX_ERRORS = 50;
 
 const recentErrors = [];

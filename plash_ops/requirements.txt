@@ -1,4 +1,0 @@
-python-fasthtml
-httpx
-beautifulsoup4
-fastlite

@@ -1,11 +1,11 @@
-# solve-it-crafts
+# solveit-crafts
 
 Personal [Solveit](https://solve.it.com) customizations: inline CodeMirror editors, a compact Tokyo Night theme, desktop and mobile cell-insertion controls, a resizable file tree and command launcher, progressive tables, rebindable shortcuts, and cell presentation controls.
 
 ## Install on a new instance
 
 ```bash
-git clone https://github.com/abiancar/solve-it-crafts.git ~/.craft
+git clone https://github.com/gooseLabs-ai/solveit-crafts.git ~/.craft
 bash ~/.craft/setup.sh
 ```
 

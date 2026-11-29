@@ -32,6 +32,7 @@ d = { 'settings': {'branch': 'main', 'doc_baseurl': '/', 'doc_host': '', 'git_ur
                                'craft_dev.cdp._smoke_native_dialog': ('cdp.html#_smoke_native_dialog', 'craft_dev/cdp.py'),
                                'craft_dev.cdp.ainspect_dialog': ('cdp.html#ainspect_dialog', 'craft_dev/cdp.py'),
                                'craft_dev.cdp.asmoke_dialog': ('cdp.html#asmoke_dialog', 'craft_dev/cdp.py'),
+                               'craft_dev.cdp.click_at': ('cdp.html#click_at', 'craft_dev/cdp.py'),
                                'craft_dev.cdp.default_assets_dir': ('cdp.html#default_assets_dir', 'craft_dev/cdp.py'),
                                'craft_dev.cdp.default_craft_mode': ('cdp.html#default_craft_mode', 'craft_dev/cdp.py'),
                                'craft_dev.cdp.inspect_dialog': ('cdp.html#inspect_dialog', 'craft_dev/cdp.py'),

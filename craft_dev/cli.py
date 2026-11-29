@@ -54,9 +54,9 @@ def _print_inspect_report(report):
 def cmd_inspect(args):
     from craft_dev.cdp import inspect_dialog
     report = inspect_dialog(
-        url=args.url, auth_file=Path(args.session_file), mode=args.mode, assets_dir=Path(args.assets_dir).resolve() if args.assets_dir else None,
+        url=args.url, session_file=Path(args.session_file), mode=args.mode, assets_dir=Path(args.assets_dir).resolve() if args.assets_dir else None,
         wait_ms=args.wait_ms, eval_js=args.eval, screenshot=Path(args.screenshot) if args.screenshot else None,
-        headed=args.headed, browser_name=args.browser, executable_path=args.executable_path, mobile=args.mobile)
+        headed=args.headed, mobile=args.mobile)
     if args.json: print(json.dumps(asdict(report), indent=2, default=str))
     else: _print_inspect_report(report)
     return 0 if report.authenticated and not report.page_errors else 1
@@ -64,9 +64,9 @@ def cmd_inspect(args):
 def cmd_smoke(args):
     from craft_dev.cdp import smoke_dialog
     checks = smoke_dialog(
-        url=args.url, auth_file=Path(args.session_file), mode=args.mode, assets_dir=Path(args.assets_dir).resolve() if args.assets_dir else None,
+        url=args.url, session_file=Path(args.session_file), mode=args.mode, assets_dir=Path(args.assets_dir).resolve() if args.assets_dir else None,
         wait_ms=args.wait_ms, screenshot_dir=Path(args.screenshot_dir) if args.screenshot_dir else None,
-        headed=args.headed, browser_name=args.browser, executable_path=args.executable_path, mobile=args.mobile)
+        headed=args.headed, mobile=args.mobile)
     for name, ok, detail in checks: print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f" — {detail}" if detail else ''))
     failed = [c for c in checks if not c[1]]
     print(f"\nSummary: {len(checks) - len(failed)}/{len(checks)} passed.")
@@ -107,7 +107,7 @@ def _add_dialog_args(p, saved_url):
     p.add_argument('--mobile', action='store_true')
 
 def build_parser():
-    parser = argparse.ArgumentParser(description="nbdev fastcdp auth, debugging, and smoke-testing tool for solve-it-crafts.")
+    parser = argparse.ArgumentParser(description="nbdev fastcdp auth, debugging, and smoke-testing tool for solveit-crafts.")
     parser.add_argument('--session-file', '--auth-file', dest='session_file', default=str(default_session_file()))
     parser.add_argument('--browser', choices=['chrome', 'chromium', 'vivaldi'], default='chrome')
     parser.add_argument('--executable-path', default=None)

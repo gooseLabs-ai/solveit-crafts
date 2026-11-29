@@ -1,15 +1,13 @@
-# `craft_dev`: nbdev `fastcdp` Auth & Debugging Toolkit
+# `craft_dev`: nbdev Build & `fastcdp` Testing Toolkit
 
-`craft_dev` is an `nbdev` package in this repository that exports Solveit authentication, CDP `Fetch` local asset interception, `dist/` and `chrome-ext/` builders, and `fastcdp` testing helpers for notebooks and scripts without modifying your installed `CRAFT.js` or `CRAFT.css`.
+`craft_dev` is an `nbdev` package in this repository that exports CRAFT `dist/` and `chrome-ext/` builders plus `fastcdp` CRAFT interception and smoke-testing helpers on top of the sibling `solveit-connect` package.
 
 ## Layout
 
 - `nbs/index.ipynb`: overview and quickstart
-- `nbs/00_auth.ipynb` -> `craft_dev/auth.py`: one-step Chrome/Vivaldi login (`login`/`alogin`, `ensure_auth`, `.auth/` config, `cookies_for_cdp`)
-- `nbs/01_cdp.ipynb` -> `craft_dev/cdp.py`: `open_solveit()` async context manager, CDP `Fetch` CRAFT route interception, `inspect_dialog()`, `smoke_dialog()`
-- `nbs/02_cli.ipynb` -> `craft_dev/cli.py`: `craft-cdp` (and `craft-pw`) CLI entry point (also shimmed by `dev/craft_pw.py`)
-- `nbs/03_build.ipynb` -> `craft_dev/build.py`: `#| export_js` / `export_js_iife` / `export_css` / `export_ft` notebook extractor, `build_dist()`, and `sync_dist_to_root()`
-- `nbs/04_tunnel.ipynb` -> `craft_dev/tunnel.py`: private Tailscale + `rustygate` tunnel setup and atomic `deploy_dist()`
+- `nbs/01_cdp.ipynb` -> `craft_dev/cdp.py`: CRAFT `Fetch` route interception on top of `solveit-connect`, `open_solveit()`, `inspect_dialog()`, `smoke_dialog()`
+- `nbs/02_cli.ipynb` -> `craft_dev/cli.py`: `craft-cdp` (and `craft-pw`) CLI entry point (delegates auth/tunneling to `solveit-connect`; also shimmed by `dev/craft_pw.py`)
+- `nbs/03_build.ipynb` -> `craft_dev/build.py`: `#| export_js` / `export_js_iife` / `export_css` / `export_ft` notebook extractor, `build_dist()`, `sync_dist_to_root()`, and `deploy_dist()`
 - `nbs/05_chrome_ext.ipynb` -> `craft_dev/chrome_ext.py`: unpacked Manifest V3 Chrome/Vivaldi extension generator (`chrome-ext/`)
 - `nbs/craft/*.ipynb`: modular CRAFT feature notebooks (`00_architecture` through `19_bug_capture`)
 - `pyproject.toml` (`[tool.nbdev]`): `nbdev` v3 configuration and editable install (`craft-dev`)
@@ -26,7 +24,7 @@ uv run nbdev-export
 uv run craft-cdp auth --url "https://your-instance.solve.it.com/dialog_?name=CRAFT"
 ```
 
-This launches Chrome (or Vivaldi with `--browser vivaldi`) using a dedicated persistent profile at `.auth/chrome-solveit-profile`, captures your session cookies via CDP into `.auth/solveit-state.json` (`0600`, gitignored), saves the default URL in `.auth/config.json`, and closes the temporary window.
+This launches Chrome (or Vivaldi with `--browser vivaldi`) via `solveit-connect` using a dedicated persistent profile under `~/.config/solveit-connect/` (or `$SOLVEIT_AUTH_DIR`), captures session cookies (`0600`), saves the default URL, and closes the temporary window.
 
 To refresh an expired session later, run `uv run craft-cdp auth` with no flags. You can also import cookies with `uv run craft-cdp auth-cookie` or `uv run craft-cdp auth-import --cookies <file>`.
 

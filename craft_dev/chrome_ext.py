@@ -9,8 +9,7 @@ __all__ = ['DEFAULT_CHROME_EXT_DIR', 'EXT_MANIFEST', 'EXT_RULES', 'EMPTY_GRAMMAR
 import json
 from fastcore.utils import *
 
-from .auth import REPO_ROOT
-from .build import _check_js_syntax
+from .build import REPO_ROOT, _check_js_syntax
 
 DEFAULT_CHROME_EXT_DIR = REPO_ROOT/'chrome-ext'
 

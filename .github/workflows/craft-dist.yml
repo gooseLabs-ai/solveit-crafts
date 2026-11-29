@@ -1,0 +1,42 @@
+name: Build CRAFT dist
+
+on:
+  push:
+    branches:
+      - main
+      - "ticket-*"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-dist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "lts/*"
+
+      - name: Run build and extension notebook tests
+        run: uv run --no-project --with fastcore --with nbdev nbdev-test --file-re '^(03_build|05_chrome_ext)\.ipynb$'
+
+      - name: Build and stage CRAFT dist assets
+        run: >-
+          uv run --no-project --with fastcore python -c
+          "from craft_dev.build import build_dist, stage_dist;
+          build_dist(check_js=True);
+          staged = stage_dist(out_dir='dist-stage');
+          print(f'Staged {len(staged)} files:', staged)"
+
+      - name: Upload craft-dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: craft-dist
+          path: dist-stage
+          include-hidden-files: true
+          if-no-files-found: error

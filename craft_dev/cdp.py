@@ -8,8 +8,8 @@ __all__ = ['ROOT_ASSET_NAMES', 'HEALTH_PROBE_JS', 'InspectReport', 'resolve_loca
            'ainspect_dialog', 'inspect_dialog', 'asmoke_dialog', 'smoke_dialog']
 
 # %% ../nbs/01_cdp.ipynb #f2d6010f
-import json
-from contextlib import asynccontextmanager
+import asyncio, json
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from urllib.parse import unquote
 from fastcore.meta import delegates
@@ -193,9 +193,18 @@ async def open_solveit(
     patterns, on_resp, on_req = _craft_fetch_hooks(mode, assets_dir)
     async with _open_solveit(url=url, session_file=session_file or auth_file, wait_ms=wait_ms, headed=headed,
         auto_auth=auto_auth, mobile=mobile, fetch_patterns=patterns, on_response=on_resp, on_request=on_req) as (page, records):
-        page_errors = []
-        page.on('Runtime.exceptionThrown', lambda e: page_errors.append(str(e)))
-        yield page, records, page_errors
+        page_errors = [m for m in await page.console() if m.startswith('exception:')]
+        async with page.cdp.on('Runtime.exceptionThrown') as err_q:
+            async def _drain():
+                while True:
+                    ev = await err_q.get()
+                    det = (ev.get('params') or {}).get('exceptionDetails') or {}
+                    page_errors.append(det.get('exception', {}).get('description') or det.get('text') or str(ev))
+            task = asyncio.create_task(_drain())
+            try: yield page, records, page_errors
+            finally:
+                task.cancel()
+                with suppress(asyncio.CancelledError): await task
 
 # %% ../nbs/01_cdp.ipynb #90876602
 async def ainspect_dialog(

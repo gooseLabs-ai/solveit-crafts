@@ -11,8 +11,7 @@ dependencies = [
     "fastcore>=1.7.0",
     "fastcdp>=0.0.28",
     "fast5ever>=0.1.7",
-    "solveit-connect",
-    "solveit-actions",
+    "answerui>=0.0.1",
 ]
 
 [project.scripts]
@@ -24,6 +23,10 @@ dev = [
     "nbdev>=3.0",
     "fastaistyle>=0.0.21",
     "aidialog>=0.0.45",
+]
+deploy = [
+    "solveit-connect",
+    "solveit-actions",
 ]
 
 [tool.nbdev]
@@ -38,6 +41,9 @@ include = ["craft_dev*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "craft_dev.__version__" }
+
+[tool.uv]
+default-groups = ["dev"]
 
 [tool.uv.sources]
 solveit-connect = { path = "../solveit-connect", editable = true }

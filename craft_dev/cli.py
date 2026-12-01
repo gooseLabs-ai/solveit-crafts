@@ -142,7 +142,7 @@ def cmd_build_ext(
 
 def cmd_deploy(
     name:str='craft-test', # Solveit instance name
-    url:str=None, # Target Solveit URL (defaults to saved config)
+    url:str=None, # Target Solveit URL (bypasses instance name lookup)
     dist_dir:Path=DEFAULT_DIST_DIR, # Built assets directory
     build:bool=True, # Build dist/ before deploying (pass --no-build to skip)
     session_file:Path=None, # Path to saved Solveit session file
@@ -150,7 +150,7 @@ def cmd_deploy(
     "Build dist/ and deploy it via solveit-actions."
     if build: build_dist(out_dir=Path(dist_dir))
     sf = Path(session_file) if session_file else default_session_file()
-    res = deploy_dist(dist_dir=Path(dist_dir), name=name, url=url or default_target_url(), session_file=sf)
+    res = deploy_dist(dist_dir=Path(dist_dir), name=name, url=url or (None if name else default_target_url()), session_file=sf)
     print(f"Deployed {res['files']} files ({res['bytes']:,} bytes) via {res['gateway']}")
     return 0
 

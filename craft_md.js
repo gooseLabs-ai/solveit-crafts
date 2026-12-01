@@ -5,10 +5,10 @@ window.craftInlineNote?.disable?.();
   window.craftInlineText?.disable?.();
   window.craftMd?.disable?.();
   const CORE = window.__craftCMCore;
-  if (CORE?.isSvelteit) return;
   if (!CORE?.features?.isEnabled?.('markdown-editor')) return;
-  const {SOLVEIT, LOCAL_CM_BASE, CM_DEPS, isMac, isDark, normId, getCellEl, normalizeText} = CORE;
-  if (!document.querySelector(SOLVEIT.sel.dialog)) return;
+  const {SOLVEIT, LOCAL_CM_BASE, CM_DEPS, isMac, isDark, isSvelteit, normId, cellId, getCellEl, normalizeText} = CORE;
+  if (!isSvelteit && !document.querySelector(SOLVEIT.sel.dialog)) return;
+  CORE.setComposerHidden('craftMd', true);
   const CARD_IN_SEL = `${SOLVEIT.sel.cardIn}:is([data-mtype="note"],[data-mtype="prompt"],[data-mtype="raw"])`;
   const CARD_OUT_SEL = `${SOLVEIT.sel.cardOut}[data-mtype="prompt"]`;
   const TEXT_TYPES = new Set(['note', 'prompt', 'raw']);
@@ -23,15 +23,23 @@ window.craftInlineNote?.disable?.();
     const i = s.lastIndexOf(':');
     return i >= 0 ? {id: normId(s.slice(0, i)), part: partOf(s.slice(i + 1))} : {id: normId(s), part: 'in'};
   };
-  const getCard = (el, part = 'in') => el?.querySelector(part === 'out' ? CARD_OUT_SEL : CARD_IN_SEL) || null;
+  const getCard = (el, part = 'in') => {
+    if (!el) return null;
+    if (!isSvelteit) return el.querySelector(part === 'out' ? CARD_OUT_SEL : CARD_IN_SEL) || null;
+    const mt = CORE.cellMtype(el);
+    if (part === 'out') return mt === 'prompt' ? el.querySelector(SOLVEIT.sel.cardOut) : null;
+    return TEXT_TYPES.has(mt) ? el.querySelector(SOLVEIT.sel.cardIn) : null;
+  };
   const getKind = (el, part = 'in') => {
     if (part === 'out') return getCard(el, 'out') ? 'output' : null;
-    const k = getCard(el, 'in')?.dataset.mtype;
+    const k = isSvelteit ? CORE.cellMtype(el) : getCard(el, 'in')?.dataset.mtype;
     return TEXT_TYPES.has(k) ? k : null;
   };
   const hasDiff = el => Boolean(el?.dataset.diff && el.dataset.diff !== 'added');
-  const isWaiting = card => Boolean(card?.dataset.wait === 'true' || card?.querySelector('[data-wait="true"]'));
-  const getCellText = (el, part = 'in') => normalizeText(el?.querySelector(part === 'out' ? 'form [name="output"]' : 'form [name="content"]')?.value ?? '');
+  const isWaiting = card => isSvelteit
+    ? Boolean(card?.closest?.('article.message')?.dataset.running === 'true')
+    : Boolean(card?.dataset.wait === 'true' || card?.querySelector('[data-wait="true"]'));
+  const getCellText = (el, part = 'in') => CORE.getSource(cellId(el), part);
 
   const managesPart = (el, part = 'in') => {
     const card = getCard(el, part);
@@ -67,7 +75,7 @@ window.craftInlineNote?.disable?.();
     },
     persistSave: async (key, content, waitersMap) => {
       const {id, part} = parseKey(key);
-      if (part !== 'out') return CORE.saveInputContents({id, content, waitersMap, key, tag: 'craftMd'});
+      if (isSvelteit || part !== 'out') return CORE.saveInputContents({id, content, waitersMap, key, tag: 'craftMd', part});
       try {
         await CORE.htmxPost(SOLVEIT.api.upsertMsg, {id_: id, msg_type: 'prompt', is_input: '0', content, cancel: 'true'});
         return true;
@@ -80,7 +88,7 @@ window.craftInlineNote?.disable?.();
       ? 'Could not save assistant response — changes kept in editor.'
       : 'Could not save cell edit — changes kept in editor.',
     beforeUnmount: (_key, rec) => {
-      if (!rec || rec.part !== 'in' || rec.kind !== 'raw') return;
+      if (isSvelteit || !rec || rec.part !== 'in' || rec.kind !== 'raw') return;
       const docText = rec.view.state.doc.toString();
       const codeEl = getCard(getCellEl(rec.id), 'in')?.querySelector(`${SOLVEIT.sel.msgBody} ${SOLVEIT.sel.msgContent} pre code`);
       if (codeEl && codeEl.textContent !== docText) codeEl.textContent = docText;
@@ -94,13 +102,16 @@ window.craftInlineNote?.disable?.();
     typingBlockedExtra: '.cm-editor,#craft-insert-preview-menu',
     openPrimaryOnEnter: (el, run) => {
       if (!managesPart(el, 'in')) return false;
-      if (run) openCell(normId(el.id), null, 'in');
+      if (run) openCell(cellId(el), null, 'in');
       return true;
     },
-    editClickSel: `.card-in:is([data-mtype="note"],[data-mtype="prompt"],[data-mtype="raw"]) [hx-post="${SOLVEIT.api.editor}"], .card-out[data-mtype="prompt"] [hx-post="${SOLVEIT.api.editor}"]`,
+    editClickSel: isSvelteit
+      ? SOLVEIT.sel.editBtn
+      : `.card-in:is([data-mtype="note"],[data-mtype="prompt"],[data-mtype="raw"]) [hx-post="${SOLVEIT.api.editor}"], .card-out[data-mtype="prompt"] [hx-post="${SOLVEIT.api.editor}"]`,
     onEditClick: (edit, e) => {
-      const card = edit.closest('.msg-card'), part = card?.classList.contains('card-out') ? 'out' : 'in';
-      const el = edit.closest(SOLVEIT.sel.cellWithId), id = normId(el?.id);
+      const card = edit.closest(isSvelteit ? '.pane' : '.msg-card');
+      const part = card?.classList.contains(isSvelteit ? 'output' : 'card-out') ? 'out' : 'in';
+      const el = edit.closest(SOLVEIT.sel.cellWithId), id = cellId(el);
       if (!id || !managesPart(el, part)) return false;
       e.preventDefault(); e.stopImmediatePropagation();
       openCell(id, null, part);
@@ -108,23 +119,25 @@ window.craftInlineNote?.disable?.();
     },
     getThemeExts: rec => (mdCache ? themeExtensions(mdCache, rec.kind) : null),
     runFailMsg: 'Prompt saved, but could not start the run.',
-    domAttrs: ['data-diff', 'data-mtype', 'data-wait'],
+    domAttrs: isSvelteit ? ['data-diff', 'data-type', 'data-running'] : ['data-diff', 'data-mtype', 'data-wait'],
     inDialog: true,
     pointerEdit: {
       ignoreMods: true,
       ignoreSel: 'a, button, summary, input, select, textarea, label, [role="button"], .craft-md-host, .craft-c2-host, .copy-wrap > button',
       resolveTarget: e => {
-        const body = e.target.closest?.(`${SOLVEIT.sel.cell} > .card-in:is([data-mtype="note"],[data-mtype="prompt"],[data-mtype="raw"]) > ${SOLVEIT.sel.msgBody}`);
+        const body = e.target.closest?.(isSvelteit
+          ? `article.message:is([data-type="note"],[data-type="prompt"],[data-type="raw"]) .pane.input ${SOLVEIT.sel.msgBody}`
+          : `${SOLVEIT.sel.cell} > .card-in:is([data-mtype="note"],[data-mtype="prompt"],[data-mtype="raw"]) > ${SOLVEIT.sel.msgBody}`);
         const content = body?.querySelector(SOLVEIT.sel.msgContent);
         if (!content) return null;
         const el = body.closest(SOLVEIT.sel.cell);
         if (!managesPart(el, 'in')) return null;
         const kind = getKind(el, 'in');
         return {
-          id: normId(el.id),
+          id: cellId(el),
           kind,
           dragSelectGuard: kind !== 'raw',
-          codeEl: kind === 'raw' ? content.querySelector('pre code') : null,
+          codeEl: kind === 'raw' ? (content.querySelector('pre code') || content) : null,
           caretHint: kind !== 'raw' ? captureCaretHint(content, e.clientX, e.clientY) : null,
         };
       },
@@ -730,18 +743,8 @@ window.craftInlineNote?.disable?.();
             uploadId = await CORE.optimistic.waitForReal(uploadId);
             if (!uploadId) return;
           }
-          const imageId = crypto.randomUUID();
-          const ext = file.name.match(/\.([a-z0-9]+)$/i)?.[1] || (file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1].split('+')[0]);
-          const form = new FormData();
-          form.append('id_', uploadId);
-          form.append('msg_type', kind);
-          form.append('kid', document.getElementById('kid')?.value || '');
-          form.append('file', file, `pasted_file_${imageId}.${ext}`);
-          const response = await fetch('/upload_attachment_', {method: 'POST', body: form});
-          if (!response.ok) throw new Error(`Attachment upload returned ${response.status}`);
-          const data = await response.json();
+          const url = await CORE.uploadAttachment(file, {id: uploadId, kind});
           if (views.get(ref.key)?.view !== v) return;
-          const url = data.saved_file || `attachment:${imageId}`;
           const text = `\n![Pasted image](${url})\n`;
           v.dispatch({changes: {from: imageInsert, insert: text}, userEvent: 'input.paste'});
         } catch (err) {
@@ -799,9 +802,8 @@ window.craftInlineNote?.disable?.();
     const ref = views.get(key)?.ref;
     await exitCell(key);
     const {id} = parseKey(ref?.key || key);
-    const el = getCellEl(id);
-    const next = el ? window.adjacentMsg?.(window.$(el), false) : null;
-    if (next?.length) window.selectMsg?.(next);
+    const next = CORE.adjacentCell(getCellEl(id), false);
+    if (next) CORE.selectCell(next);
   }
 
   async function saveAndInsertBelow(key) {
@@ -810,8 +812,12 @@ window.craftInlineNote?.disable?.();
     const {id} = parseKey(ref?.key || key);
     const el = getCellEl(id);
     if (el) {
-      window.selectMsg?.(window.$(el), {scroll: false});
-      window.solveitHotkeys?.run?.('si-b');
+      if (isSvelteit) {
+        await CORE.addCell({msgid: id, position: 'after', content: '', msgType: 'note'});
+      } else {
+        CORE.selectCell(el, {scroll: false});
+        window.solveitHotkeys?.run?.('si-b');
+      }
     }
   }
 
@@ -1120,12 +1126,13 @@ window.craftInlineNote?.disable?.();
   }
 
   const applySoftBreaksToCells = cells => {
+    if (isSvelteit) return;
     for (const el of cells) {
       const card = el.querySelector(SOFT_BR_CARD_IN);
       if (card) applySoftBreaksToCard(card);
     }
   };
-  const unsubSoftBreaks = CORE.onCells(applySoftBreaksToCells, {attrs: ['data-mtype', 'data-md-editing'], initial: true});
+  const unsubSoftBreaks = isSvelteit ? () => {} : CORE.onCells(applySoftBreaksToCells, {attrs: ['data-mtype', 'data-md-editing'], initial: true});
 
   window.craftMd = {
     manages: (id, part = 'in') => managesPart(getCellEl(id), partOf(part)),
@@ -1141,6 +1148,7 @@ window.craftInlineNote?.disable?.();
     dirty: () => [...dirtyIds],
     source: () => cmCache?._source || 'pending',
     disable() {
+      CORE.setComposerHidden('craftMd', false);
       unsubSoftBreaks();
       ed.disable();
       delete window.craftMd;

@@ -58,6 +58,7 @@ const LOCAL_CM_BASE = '/static/.craft-assets/cm6';
   const isDark = () => document.documentElement.classList.contains('dark');
   const isSvelteit = location.pathname.startsWith('/svelteit') || !!document.querySelector('main.notebook');
   const normId = id => String(id || '').replace(/^_/, '');
+  const cellId = el => normId(el?.dataset?.id || el?.id);
   const getCellEl = id => { const n = normId(id); return document.getElementById('_' + n) || (isSvelteit ? document.querySelector(`article.message[data-id="${n}"]`) : null); };
   const normalizeText = s => String(s ?? '').replace(/\r\n?/g, '\n');
 
@@ -265,6 +266,7 @@ const langCache = window.__craftCM6Langs ??= new Map();
         noteCard: 'article.message[data-type="note"]', promptCard: 'article.message[data-type="prompt"]',
         rawCard: 'article.message[data-type="raw"]', cardHeader: '.message-controls',
         msgBody: '.body.message-body', msgContent: '[data-role="message-source"]',
+        editBtn: '.pane .message-controls button.corner',
         collapseBtn: 'button.heading-toggle', running: 'article.message[data-running="true"]',
       } : {}),
     }),
@@ -283,6 +285,9 @@ const langCache = window.__craftCM6Langs ??= new Map();
       editor: '/editor_',
       uploadAttachment: '/upload_attachment_',
       rustyCells: '/rusty/api/cells/',
+      rustyKernels: '/rusty/api/kernels',
+      rustyMessages: '/rusty/api/messages',
+      rustyContents: '/rusty/api/contents',
     }),
     cardInOf: mtype => isSvelteit ? `article.message[data-type="${mtype}"]` : `.card-in[data-mtype="${mtype}"]`,
   });
@@ -292,21 +297,21 @@ const langCache = window.__craftCM6Langs ??= new Map();
     const all = [...document.querySelectorAll(SOLVEIT.sel.cell)].filter(e => !e.hidden && getComputedStyle(e).display !== 'none');
     const last = all[all.length - 1];
     if (!last) return;
-    if (window.craftC2?.manages?.(last.id) && !last.querySelector(SOLVEIT.sel.cardIn)?.classList.contains('collapsed')) {
+    const lid = cellId(last);
+    if (window.craftC2?.manages?.(lid) && !last.querySelector(SOLVEIT.sel.cardIn)?.classList.contains('collapsed')) {
       last.scrollIntoView({block: 'nearest'});
-      window.craftC2.edit(last.id, {toEnd: true});
-    } else if (window.craftMd?.manages?.(last.id)) {
+      window.craftC2.edit(lid, {toEnd: true});
+    } else if (window.craftMd?.manages?.(lid)) {
       last.scrollIntoView({block: 'nearest'});
-      window.craftMd.edit(last.id, {toEnd: true});
+      window.craftMd.edit(lid, {toEnd: true});
     } else {
       last.querySelector(`div[hx-post^="${SOLVEIT.api.editor}"]`)?.click();
     }
   }
   const MODAL_OPEN_SEL = '.uk-modal.uk-open, dialog[open], dialog.craft-overlay[open], dialog[data-craft-modal][open], .craft-overlay.open, [data-craft-modal].open';
   const BLOCKED_SEL = `input,textarea,select,[contenteditable],.monaco-editor,.composer .monaco-editor,#full_editor,${MODAL_OPEN_SEL},[role="dialog"]`;
-  const kid = () => document.getElementById('kid')?.value || '';
+  const kid = () => (isSvelteit ? sv.kid : '') || document.getElementById('kid')?.value || '';
   const typingBlocked = (extra = '') => !!document.activeElement?.closest(extra ? `${BLOCKED_SEL},${extra}` : BLOCKED_SEL);
-
   const htmxPost = (url, values = {}, opts = {}) => window.htmx.ajax('POST', url, {
     source: '#kid', swap: 'none', ...opts, values: {kid: kid(), ...values},
   });
@@ -391,7 +396,228 @@ const langCache = window.__craftCM6Langs ??= new Map();
   };
 
 /* #06a65527 */
-async function saveInputContents({id, content, waitersMap, key = id, tag = 'craft'}) {
+const _composerUsers = new Set();
+  const setComposerHidden = (tag, on) => {
+    if (!isSvelteit) return;
+    if (on) _composerUsers.add(tag); else _composerUsers.delete(tag);
+    document.documentElement.classList.toggle('craft-cm6-svelteit', _composerUsers.size > 0);
+  };
+  const sv = (() => {
+    const sources = new Map(), pending = new Map();
+    const sid = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+    let _kid = '', _lang = 'python', _ws = null, _wsP = null, _initP = null, _themeObs = null, _lastDark = isDark();
+    const cellTypeOf = c => c.msg_type || (c.cell_type === 'code' ? 'code' : (c.cell_type === 'raw' ? 'raw' : (c.metadata?.solveit_ai ? 'prompt' : 'note')));
+    const putCell = c => {
+      const id = normId(c?.id);
+      if (!id) return;
+      const prev = sources.get(id) || {content: '', output: '', msg_type: 'note'};
+      const rawSrc = c.content ?? c.source;
+      const src = rawSrc !== undefined ? normalizeText(Array.isArray(rawSrc) ? rawSrc.join('') : rawSrc) : prev.content;
+      const rawOut = c.output ?? c.metadata?.solveit_output;
+      const out = rawOut !== undefined ? normalizeText(rawOut) : prev.output;
+      sources.set(id, {content: src, output: out, msg_type: c.msg_type || c.cell_type ? cellTypeOf(c) : prev.msg_type});
+    };
+    const applyOps = ops => {
+      for (const op of ops || []) {
+        const id = normId(op.id || op.cell?.id);
+        if (op.op === 'delete' || op.op === 'remove') { if (id) sources.delete(id); continue; }
+        if (op.cell) putCell(op.cell);
+        else if (id) putCell({id, ...(op.msg || op)});
+      }
+    };
+    const resolveKid = async () => {
+      if (_kid) return _kid;
+      const uri = window.monaco?.editor?.getEditors?.()?.[0]?.getModel?.()?.uri?.toString?.() || '';
+      const m = uri.match(/^svelteit:\/\/([^/]+)\//);
+      if (m) _kid = m[1];
+      try {
+        const ks = await fetchJson(SOLVEIT.api.rustyKernels, {method: 'GET', timeoutMs: 8000});
+        const want = dlgKey();
+        const hit = (Array.isArray(ks) ? ks : []).find(k => (_kid && k.id === _kid) || (k.path && (k.path === want || k.path.endsWith('/' + want)))) || (!want ? ks?.[0] : null);
+        if (hit) { _kid = hit.id; _lang = (hit.language || 'python').toLowerCase(); }
+      } catch {}
+      return _kid;
+    };
+    const ensureWs = async k => {
+      if (_ws && _ws.readyState === WebSocket.OPEN) return _ws;
+      if (_wsP) return _wsP;
+      _wsP = new Promise((resolve, reject) => {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${proto}//${location.host}${SOLVEIT.api.rustyKernels}/${k}/channels?session_id=${sid}`);
+        ws.onopen = () => { _ws = ws; _wsP = null; resolve(ws); };
+        ws.onerror = e => { _wsP = null; reject(e); };
+        ws.onclose = () => {
+          if (_ws === ws) _ws = null;
+          _wsP = null;
+          for (const [mid, p] of pending) { clearTimeout(p.timer); p.reject(new Error('ws closed')); pending.delete(mid); }
+        };
+        ws.onmessage = ev => {
+          let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+          const mt = msg.header?.msg_type;
+          if (mt === 'cell_ops') { applyOps(msg.content?.ops); return; }
+          const pid = msg.parent_header?.msg_id;
+          const pend = pid && pending.get(pid);
+          if (pend && mt === pend.replyType) {
+            clearTimeout(pend.timer);
+            pending.delete(pid);
+            pend.resolve(msg);
+          }
+        };
+      });
+      return _wsP;
+    };
+    const ensure = () => _initP ??= (async () => {
+      const k = await resolveKid();
+      if (!k) { _initP = null; return ''; }
+      try {
+        const resp = await fetchJson(`${SOLVEIT.api.rustyKernels}/${k}/cells`, {method: 'GET', timeoutMs: 10000});
+        for (const c of resp?.cells || []) putCell(c);
+      } catch {}
+      ensureWs(k).catch(() => {});
+      return k;
+    })().catch(() => { _initP = null; return ''; });
+    const wsReq = async (msgType, content, replyType = null, {timeoutMs = 5000, signal = null} = {}) => {
+      const k = await ensure();
+      if (!k) throw new Error('No Svelteit kernel');
+      const ws = await ensureWs(k);
+      const msg_id = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+      const frame = {header: {msg_id, username: 'craft', session: sid, date: new Date().toISOString(), msg_type: msgType, version: '5.3'}, parent_header: {}, metadata: {}, content, channel: 'shell'};
+      if (!replyType) { ws.send(JSON.stringify(frame)); return true; }
+      return await new Promise((resolve, reject) => {
+        const onAbort = () => { clearTimeout(timer); pending.delete(msg_id); reject(new DOMException('Aborted', 'AbortError')); };
+        const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); pending.delete(msg_id); reject(new Error(`${msgType} timeout`)); }, timeoutMs);
+        if (signal) { if (signal.aborted) return onAbort(); signal.addEventListener('abort', onAbort, {once: true}); }
+        pending.set(msg_id, {
+          replyType, timer,
+          resolve: m => { signal?.removeEventListener('abort', onAbort); resolve(m); },
+          reject: e => { signal?.removeEventListener('abort', onAbort); reject(e); },
+        });
+        ws.send(JSON.stringify(frame));
+      });
+    };
+    const messages = async body => {
+      const k = await ensure();
+      if (!k) throw new Error('No Svelteit kernel');
+      return await fetchJson(`${SOLVEIT.api.rustyMessages}?kid=${encodeURIComponent(k)}`, {body});
+    };
+    const fim = async ({id, mtype = 'code', output = false, pfx, sfx, multiline = false, hl = '', instr = '', signal = null, timeoutMs = 15000}) => {
+      const k = await ensure();
+      if (!k) return {completions: []};
+      return await fetchJson(`${SOLVEIT.api.rustyKernels}/${k}/fim`, {
+        body: {cell: id, mtype, output, pfx, sfx, max_tokens: 7000, ...(multiline ? {multiline: true} : {}), ...(hl ? {hl, instr} : {})},
+        signal, timeoutMs,
+      });
+    };
+    const uploadAttachment = async (file, fname) => {
+      const b64 = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || '').split(',')[1] || '');
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+      const data = await fetchJson(`${SOLVEIT.api.rustyContents}/${encodeURIComponent(fname)}?unique=true&overwrite=false`, {method: 'PUT', body: {format: 'base64', content: b64}});
+      return data?.path || fname;
+    };
+    if (isSvelteit) {
+      ensure();
+      _themeObs = new MutationObserver(() => {
+        const d = isDark();
+        if (d !== _lastDark) { _lastDark = d; document.dispatchEvent(new Event('uk-theme-switcher:change')); }
+      });
+      _themeObs.observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
+    }
+    return {
+      get kid() { return _kid; },
+      get lang() { return _lang; },
+      sources, ensure, messages, wsReq, fim, uploadAttachment, putCell,
+      getSource: (id, part = 'in') => {
+        const rec = sources.get(normId(id));
+        if (rec) return part === 'out' ? rec.output : rec.content;
+        const el = getCellEl(id);
+        return part === 'out' ? '' : (getCellInputText(el) || '');
+      },
+      disable() {
+        _themeObs?.disconnect(); _themeObs = null;
+        try { _ws?.close(); } catch {}
+        _ws = null; _wsP = null;
+        _composerUsers.clear();
+        document.documentElement.classList.remove('craft-cm6-svelteit');
+      },
+    };
+  })();
+
+  const kernelLang = () => isSvelteit ? sv.lang : (document.getElementById('kid')?.dataset.language || 'python').toLowerCase();
+  const codeCardOf = el => isSvelteit ? (cellMtype(el) === 'code' ? el.querySelector(SOLVEIT.sel.cardIn) : null) : el?.querySelector(SOLVEIT.sel.codeCard);
+  const getSource = (id, part = 'in') => isSvelteit
+    ? sv.getSource(id, part)
+    : normalizeText(getCellEl(id)?.querySelector(part === 'out' ? 'form [name="output"]' : 'form [name="content"]')?.value ?? '');
+  const adjacentCell = (el, up = false) => {
+    if (!el) return null;
+    if (!isSvelteit) return window.adjacentMsg?.(window.$(el), up)?.[0] || null;
+    const cells = allCells({visible: true});
+    const i = cells.indexOf(el);
+    return i >= 0 ? (cells[i + (up ? -1 : 1)] || null) : null;
+  };
+  const selectCell = (el, opts = {}) => {
+    if (!el) return;
+    if (!isSvelteit) { window.selectMsg?.(window.$(el), opts); return; }
+    if (opts.scroll !== false) el.scrollIntoView({block: 'nearest'});
+  };
+  const addCell = async ({msgid = '', position = 'after', content = '', msgType = 'code'} = {}) => {
+    if (!isSvelteit) return null;
+    return await sv.messages({op: 'add', msgs: [{content, msg_type: msgType}], msgid, position});
+  };
+  const completeCode = async ({code, cursorPos, lineNo, colNo, signal}) => {
+    if (!isSvelteit) return await fetchJson('/complete_', {body: {code, line_no: lineNo, col_no: colNo, kid: kid()}, signal});
+    const reply = await sv.wsReq('complete_request', {code, cursor_pos: cursorPos}, 'complete_reply', {timeoutMs: 5000, signal});
+    const c = reply?.content || {};
+    const types = new Map((c.metadata?._jupyter_types_experimental || []).map(x => [x.text, x.type]));
+    return {
+      cursorStart: c.cursor_start, cursorEnd: c.cursor_end,
+      completions: (c.matches || []).map((text, idx) => ({text, kind: types.get(text) || '', rank: idx})),
+    };
+  };
+  const inspectCode = async ({code, cursorPos, lineNo, colNo, signal}) => {
+    if (!isSvelteit) return await fetchJson('/sig_help_', {body: {code, line_no: lineNo, col_no: colNo, kid: kid()}, signal});
+    const reply = await sv.wsReq('inspect_request', {code, cursor_pos: cursorPos, detail_level: 0}, 'inspect_reply', {timeoutMs: 5000, signal});
+    return {values: reply?.content?.data?.['application/json'] || null};
+  };
+  const requestFim = async (opts) => {
+    if (isSvelteit) return await sv.fim(opts);
+    const {id, mtype = 'code', output = false, pfx, sfx, multiline = false, hl = '', instr = '', signal = null, timeoutMs = 15000} = opts;
+    const url = hl ? '/supere_' : (multiline ? '/superc_' : '/ghost_');
+    const body = hl || multiline
+      ? {id_: id, mtype, output, pfx, sfx, hl, instr, kid: kid()}
+      : {id_: id, mtype, output, pfx, sfx, req_id: Math.random().toString(36).slice(2), kid: kid()};
+    return await fetchJson(url, {body, signal, timeoutMs});
+  };
+  const uploadAttachment = async (file, {id, kind = 'note'} = {}) => {
+    const imageId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+    const ext = file.name?.match(/\.([a-z0-9]+)$/i)?.[1] || (file.type === 'image/jpeg' ? 'jpg' : (file.type?.split('/')[1]?.split('+')[0] || 'png'));
+    const fname = `pasted_file_${imageId}.${ext}`;
+    if (isSvelteit) return await sv.uploadAttachment(file, fname);
+    const form = new FormData();
+    form.append('id_', id); form.append('msg_type', kind); form.append('kid', kid());
+    form.append('file', file, fname);
+    const response = await fetch(SOLVEIT.api.uploadAttachment, {method: 'POST', body: form});
+    if (!response.ok) throw new Error(`Attachment upload returned ${response.status}`);
+    const data = await response.json();
+    return data.saved_file || `attachment:${imageId}`;
+  };
+
+async function saveInputContents({id, content, waitersMap, key = id, tag = 'craft', part = 'in', msgType = ''}) {
+    if (isSvelteit) {
+      try {
+        const mt = msgType || cellMtype(getCellEl(id));
+        const msg = part === 'out' ? {output: content} : {content, msg_type: mt};
+        await sv.messages({op: 'update', msgs: [{id: normId(id), msg}]});
+        sv.putCell({id: normId(id), ...msg});
+        return true;
+      } catch (err) {
+        console.error(`${tag}: save failed`, err);
+        return false;
+      }
+    }
     let resolveReq;
     const statusP = new Promise(r => { resolveReq = r; });
     const waiters = waitersMap.get(key) || [];
@@ -419,7 +645,8 @@ async function saveInputContents({id, content, waitersMap, key = id, tag = 'craf
     const content = view.state.doc.toString();
     const linenos = [...new Set(view.state.selection.ranges.map(r => view.state.doc.lineAt(r.from).number))];
     try {
-      await htmxPost(SOLVEIT.api.splitAt, {content, linenos: JSON.stringify(linenos), id_: id, msg_type: msgType, is_input: '1'});
+      if (isSvelteit) await sv.messages({op: 'split', id: normId(id), content, msg_type: msgType, lines: linenos});
+      else await htmxPost(SOLVEIT.api.splitAt, {content, linenos: JSON.stringify(linenos), id_: id, msg_type: msgType, is_input: '1'});
       onSuccess?.();
     } catch (err) {
       notifyErr('Could not split cell.', tag);
@@ -429,10 +656,16 @@ async function saveInputContents({id, content, waitersMap, key = id, tag = 'craf
 
   async function switchCellMtype({id, mtyp, onMatch, tag = 'craft'}) {
     try {
-      await htmxPost(SOLVEIT.api.setMtyp, {id_: '_' + id, ids: '_' + id, mtyp});
+      if (isSvelteit) {
+        const content = getSource(id, 'in');
+        await sv.messages({op: 'update', msgs: [{id: normId(id), msg: {content, msg_type: mtyp}}]});
+        sv.putCell({id: normId(id), content, msg_type: mtyp});
+      } else {
+        await htmxPost(SOLVEIT.api.setMtyp, {id_: '_' + id, ids: '_' + id, mtyp});
+      }
       if (!onMatch) return;
       const matched = await waitForHtmxSettle(
-        () => getCellEl(id)?.querySelector(SOLVEIT.sel.cardIn)?.dataset.mtype === mtyp,
+        () => cellMtype(getCellEl(id)) === mtyp,
         2500
       );
       if (matched) onMatch();
@@ -445,6 +678,11 @@ async function saveInputContents({id, content, waitersMap, key = id, tag = 'craf
   async function runCellCmd({id, cmd, after = '', tag = 'craft', failMsg = ''}) {
     const runCmd = cmd === 'continue' ? 'run' : cmd;
     try {
+      if (isSvelteit) {
+        await sv.wsReq('execute_request', {cell_id: normId(id), silent: false, store_history: true, allow_stdin: true, stop_on_error: true, user_expressions: {}});
+        if (cmd === 'alt-run') await addCell({msgid: normId(id), position: 'after', content: '', msgType: cellMtype(getCellEl(id))});
+        return true;
+      }
       await htmxPost(SOLVEIT.api.addRunq, {id_: '_' + id, ids: '_' + id, cmd: runCmd, after});
       if (cmd === 'continue') await htmxPost(SOLVEIT.api.continuePrompt, {id_: '_' + id, ids: '_' + id});
       return true;
@@ -466,7 +704,7 @@ async function saveInputContents({id, content, waitersMap, key = id, tag = 'craf
   const _pendingCells = new Set();
   const _pendingAttrCells = new Map();
   let _cellRaf = 0;
-  const _DOM_ATTRS = ['class', 'style', 'hidden', 'data-mtype', 'data-editing', 'data-sm', 'data-sm-header', 'data-c2-editing', 'data-md-editing', 'data-diff', 'data-wait', 'value'];
+  const _DOM_ATTRS = ['class', 'style', 'hidden', 'data-mtype', 'data-type', 'aria-current', 'data-running', 'data-editing', 'data-sm', 'data-sm-header', 'data-c2-editing', 'data-md-editing', 'data-diff', 'data-wait', 'value'];
   let _domObs = null, _domObserving = false, _domCharData = false;
   const _inDialog = target => {
     const el = target instanceof Element ? target : target?.parentElement;
@@ -1027,7 +1265,7 @@ function createInlineEditor(cfg) {
       const el = getCellEl(keyToId(key));
       if (rec) {
         rec.view.contentDOM.blur();
-        if (el) window.selectMsg?.(window.$(el), {scroll: false});
+        if (el) selectCell(el, {scroll: false});
         await onCellBlur(key);
       }
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -1044,13 +1282,13 @@ function createInlineEditor(cfg) {
       if (!saved) return;
       const curKey = ref.key, id = keyToId(curKey), el = getCellEl(id);
       if (!el) return;
-      const next = cmd === 'shift-run' ? window.adjacentMsg?.(window.$(el), false) : null;
+      const nextEl = cmd === 'shift-run' ? adjacentCell(el, false) : null;
       const after = cmd === 'alt-run' ? (window.sectionTail?.(el) || '') : '';
       cfg.setEditing(curKey, false, el, cfg.getCard(el, curKey));
       if (activeKey === curKey) activeKey = null;
       rec.view.contentDOM.blur();
-      if (cmd === 'shift-run' && next?.length) window.selectMsg?.(next);
-      else window.selectMsg?.(window.$(el), {scroll: false});
+      if (cmd === 'shift-run' && nextEl) selectCell(nextEl);
+      else selectCell(el, {scroll: false});
       const cur = views.get(curKey);
       if (cur && !cur.view.hasFocus && activeKey !== curKey && !dirtyIds.has(curKey) && !cfg.keepMounted?.(curKey, cur)) unmountCell(curKey);
       if (await runCellCmd({id, cmd, after, tag, failMsg: cfg.runFailMsg || ''})) schedule();
@@ -1079,7 +1317,7 @@ function createInlineEditor(cfg) {
       unmountCell(curKey);
       if (clearState) states.delete(curKey);
       const el = getCellEl(id);
-      if (el) window.selectMsg?.(window.$(el), {scroll: false});
+      if (el) selectCell(el, {scroll: false});
       await switchCellMtype({id, mtyp, tag, onMatch: onMatch ? () => onMatch(id, selSpec) : null});
     }
 
@@ -1088,8 +1326,7 @@ function createInlineEditor(cfg) {
       if (canStep && !canStep(v)) return false;
       if (!isAtVerticalEdge(v, up, tol)) return false;
       const id = keyToId(key), el = getCellEl(id);
-      const next = el && window.adjacentMsg?.(window.$(el), up);
-      const nextEl = next?.[0];
+      const nextEl = adjacentCell(el, up);
       if (!nextEl || nextEl === el) return false;
       beforeStep?.(key, v);
       const rec = views.get(key), ref = rec?.ref;
@@ -1101,9 +1338,9 @@ function createInlineEditor(cfg) {
         const curKey = ref?.key || key, cur = views.get(curKey);
         if (ok && cur && !cur.view.hasFocus && activeKey !== curKey && !dirtyIds.has(curKey) && !cfg.keepMounted?.(curKey, cur)) unmountCell(curKey);
       });
-      const nextId = normId(nextEl.id);
+      const nextId = cellId(nextEl);
       const edgeSel = up ? {toEnd: true} : {anchor: 0, head: 0};
-      const codeCard = nextEl.querySelector(SOLVEIT.sel.codeCard);
+      const codeCard = codeCardOf(nextEl);
       if (window.craftC2?.manages?.(nextId) && codeCard && !codeCard.classList.contains('collapsed')) {
         nextEl.scrollIntoView({block: 'nearest'});
         window.craftC2.edit(nextId, edgeSel);
@@ -1111,7 +1348,7 @@ function createInlineEditor(cfg) {
         nextEl.scrollIntoView({block: 'nearest'});
         window.craftMd.edit(nextId, edgeSel);
       } else {
-        window.selectMsg?.(next);
+        selectCell(nextEl);
       }
       return true;
     }
@@ -1119,7 +1356,7 @@ function createInlineEditor(cfg) {
     function openView(key, {el, card, text, cm, selSpec = null, resolveHint = null, canReuseRec, prepareState, hostClass, extraRec, themeExts, onExisting, onMounted}) {
       const body = card?.querySelector(SOLVEIT.sel.msgBody), contentEl = body?.querySelector(SOLVEIT.sel.msgContent);
       if (!body || !contentEl) return false;
-      window.selectMsg?.(window.$(el), {scroll: false});
+      selectCell(el, {scroll: false});
       let rec = views.get(key);
       if (rec && (!canReuseRec || canReuseRec(rec))) {
         if (!body.contains(rec.host)) { contentEl.after(rec.host); card.classList.add(cfg.mountedCls); }
@@ -1319,15 +1556,22 @@ function createInlineEditor(cfg) {
       const p = pendingPointer;
       pendingPointer = null;
       const sel = window.getSelection();
+      const suppressClick = () => {
+        if (!isSvelteit) return;
+        const off = on(document, 'click', ce => { ce.stopPropagation(); ce.stopImmediatePropagation(); }, {capture: true, once: true});
+        setTimeout(off, 0);
+      };
       if (p.dragSelectGuard) {
         const moved = Math.hypot(e.clientX - p.x, e.clientY - p.y);
         if (moved > 5 && sel && !sel.isCollapsed) return;
+        suppressClick();
         cfg.pointerEdit.onOpen(p, {caretHint: p.caretHint, coords: {x: e.clientX, y: e.clientY}}, e);
         return;
       }
       const anchor = offsetIn(p.codeEl, sel?.anchorNode, sel?.anchorOffset);
       const head = offsetIn(p.codeEl, sel?.focusNode, sel?.focusOffset);
       if (anchor != null) sel?.removeAllRanges();
+      suppressClick();
       cfg.pointerEdit.onOpen(p, anchor != null ? {anchor, head: head ?? anchor} : {coords: {x: e.clientX, y: e.clientY}}, e);
     } : null;
 
@@ -1471,13 +1715,15 @@ function createInlineEditor(cfg) {
   window.__craftCMCore = {
     LOCAL_CM_BASE, CM_DEPS, CM_URLS, LANG_SPECS, LANG_ALIASES, langCache,
     SOLVEIT, features,
-    isMac, isDark, isSvelteit, normId, getCellEl, normalizeText, notifyErr,
+    isMac, isDark, isSvelteit, normId, cellId, codeCardOf, getCellEl, normalizeText, notifyErr,
     buildStyles, loadCoreCM, loadLang, codeLanguages, syncFindBoxToView, applySelection,
     installDirtyGuards, jumpToLastCell,
-    MODAL_OPEN_SEL, kid, typingBlocked, htmxPost, patch, el, qs, qsa, on, rafOnce, store, mountTpl, offsetIn,
+    MODAL_OPEN_SEL, kid, kernelLang, getSource, adjacentCell, selectCell, setComposerHidden,
+    sv, addCell, completeCode, inspectCode, requestFim, uploadAttachment,
+    typingBlocked, htmxPost, patch, el, qs, qsa, on, rafOnce, store, mountTpl, offsetIn,
     saveInputContents, splitCellAt, switchCellMtype, runCellCmd, isAtVerticalEdge,
     onDomChange, onCells, createInlineEditor, optimistic, allCells, selectedCells, primaryCell, cellMtype, dlgKey, sleep, notify, deleteCellEl, mountModal, mountMenu, mountBar, waitForHtmxSettle, waitForNewCell, getCellInputText, headingLevel, onCellHtmx, fetchJson, rustyCellsUrl, rustyCells,
-    disable() { _teardownDomObs(); _dirtyGuards.clear(); _teardownFollowRename(); },
+    disable() { sv.disable(); _teardownDomObs(); _dirtyGuards.clear(); _teardownFollowRename(); },
   };
 })();
 
@@ -3804,19 +4050,19 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
 })();
 
 /* %% 09_cell_insertion.ipynb #99c8fe76 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"insert_trigger": "<button class=\"craft-nav-icon-btn\" type=\"button\" hidden popovertarget=\"craft-insert-preview-menu\" id=\"craft-insert-preview\" name=\"craft-insert-preview\"></button>", "insert_menu": "<div popover=\"auto\" anchored id=\"craft-insert-preview-menu\" class=\"craft-ui craft-menu\"><small>New cell type</small><button type=\"button\" data-kind=\"Code\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>Code</button><button type=\"button\" data-kind=\"Note\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>Note</button><button type=\"button\" data-kind=\"Raw\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>Raw</button><button type=\"button\" data-kind=\"Prompt\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>Prompt</button></div>", "desk_edge_below": "<button type=\"button\" class=\"craft-desk-edge\" data-edge=\"below\" aria-label=\"Insert cell below (drag to pick type)\"><span class=\"craft-desk-edge-pill\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6v12M6 12h12\"></path></svg><span class=\"craft-desk-edge-kind\"></span></span></button>", "desk_picker": "<div id=\"craft-desk-picker\" class=\"craft-type-picker\" popover=\"auto\" role=\"menu\"><div class=\"craft-type-picker-head craft-desk-picker-head\"></div><div class=\"craft-type-picker-opts craft-desk-picker-opts\"><button role=\"menuitem\" data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span><kbd>C</kbd></button><button role=\"menuitem\" data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span><kbd>N</kbd></button><button role=\"menuitem\" data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span><kbd>P</kbd></button><button role=\"menuitem\" data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span><kbd>R</kbd></button></div></div>", "optimistic_cell": "<div class=\"editable craft-opt-cell\" data-craft-optimistic=\"1\"><div class=\"uk-card uk-card-default msg-card card-in\"><div class=\"uk-card-header\"><nav class=\"monster-navbar\"><div class=\"grow\"><p></p></div></nav></div><div class=\"msg-body\"><div class=\"msg-content\"></div></div><form hidden><textarea name=\"content\"></textarea></form></div></div>", "empty_add": "<div id=\"craft-empty-add\"><span class=\"craft-empty-add-label\">Empty dialog — press a/b or add your first cell</span><div class=\"craft-empty-add-btns\"><button data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span></button><button data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span></button><button data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span></button><button data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span></button></div></div>", "cell_icon_Code": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>", "cell_icon_Note": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>", "cell_icon_Raw": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>", "cell_icon_Prompt": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>", "desk_icon_Code": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>", "desk_icon_Note": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>", "desk_icon_Raw": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>", "desk_icon_Prompt": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"insert_trigger": "<button class=\"craft-nav-icon-btn\" type=\"button\" hidden popovertarget=\"craft-insert-preview-menu\" id=\"craft-insert-preview\" name=\"craft-insert-preview\"></button>", "insert_menu": "<div popover=\"auto\" anchored id=\"craft-insert-preview-menu\" class=\"craft-ui craft-menu\"><small>New cell type</small><button type=\"button\" data-kind=\"Code\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>Code</button><button type=\"button\" data-kind=\"Note\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>Note</button><button type=\"button\" data-kind=\"Raw\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>Raw</button><button type=\"button\" data-kind=\"Prompt\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>Prompt</button></div>", "desk_edge_below": "<button type=\"button\" class=\"craft-ui craft-desk-edge\" data-edge=\"below\" aria-label=\"Insert cell below (drag to pick type)\"><span class=\"craft-desk-edge-pill\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6v12M6 12h12\"></path></svg><span class=\"craft-desk-edge-kind\"></span></span></button>", "desk_picker": "<div popover=\"auto\" anchored role=\"menu\" id=\"craft-desk-picker\" class=\"craft-ui craft-menu craft-type-picker\"><div class=\"craft-type-picker-head craft-desk-picker-head\"></div><menu group class=\"craft-type-picker-opts craft-desk-picker-opts\"><li><button role=\"menuitem\" data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span><kbd>C</kbd></button></li><li><button role=\"menuitem\" data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span><kbd>N</kbd></button></li><li><button role=\"menuitem\" data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span><kbd>P</kbd></button></li><li><button role=\"menuitem\" data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span><kbd>R</kbd></button></li></menu></div>", "optimistic_cell": "<div class=\"editable craft-opt-cell\" data-craft-optimistic=\"1\"><div class=\"uk-card uk-card-default msg-card card-in\"><div class=\"uk-card-header\"><nav class=\"monster-navbar\"><div class=\"grow\"><p></p></div></nav></div><div class=\"msg-body\"><div class=\"msg-content\"></div></div><form hidden><textarea name=\"content\"></textarea></form></div></div>", "empty_add": "<div stack card id=\"craft-empty-add\" class=\"craft-card craft-ui\"><span class=\"craft-empty-add-label\">Empty dialog — press a/b or add your first cell</span><menu group class=\"craft-empty-add-btns\"><li><button data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span></button></li><li><button data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span></button></li><li><button data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span></button></li><li><button data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span></button></li></menu></div>", "cell_icon_Code": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>", "cell_icon_Note": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>", "cell_icon_Raw": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>", "cell_icon_Prompt": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>", "desk_icon_Code": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>", "desk_icon_Note": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>", "desk_icon_Raw": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>", "desk_icon_Prompt": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>"});
 window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code", "Note", "Prompt", "Raw"], "key_to_type": {"c": "Code", "n": "Note", "p": "Prompt", "r": "Raw"}, "slash_map": {"c": "Code", "code": "Code", "n": "Note", "note": "Note", "p": "Prompt", "prompt": "Prompt", "r": "Raw", "raw": "Raw"}});
 
 /* %% 09_cell_insertion.ipynb #6d845b7d */
 (() => {
   window.craftInsertPreview?.disable();
-  if (window.__craftCMCore?.isSvelteit) return;
-  if (!window.__craftCMCore.features.init('insert-preview', 'Insert type picker', 'Typed A/B optimistic cell insertion')) return;
-  if (!window.__craftCMCore.qs(window.__craftCMCore.SOLVEIT.sel.dialog)) return;
+  const CORE = window.__craftCMCore;
+  if (!CORE?.features?.init?.('insert-preview', 'Insert type picker', 'Typed A/B cell insertion')) return;
+  const {isSvelteit, mountTpl, qs, qsa, on, store, patch, onDomChange, SOLVEIT, allCells, cellId, cellMtype, getCellEl, primaryCell} = CORE;
+  if (!isSvelteit && !qs(SOLVEIT.sel.dialog)) return;
   const types = {Code: 1, Note: 1, Raw: 1, Prompt: 1};
   const icon = name => window.__craftTpl?.[`cell_icon_${name}`] || '';
   const key = 'craft-insert-preview:v1:' + (new URLSearchParams(location.search).get('name') || location.pathname);
-  const {mountTpl, qs, qsa, on, store, patch, onDomChange, SOLVEIT, allCells} = window.__craftCMCore;
   const ac = new AbortController(), sig = {signal: ac.signal}, cap = {capture: true, signal: ac.signal};
   const trigger = mountTpl('insert_trigger'), menu = mountTpl('insert_menu'), emptyAdd = mountTpl('empty_add');
   let current;
@@ -3838,7 +4084,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
       scroller?.classList.add('craft-insert-preview');
       window.craftMobile?.reposition?.();
     }
-    if (scroller && !emptyAdd.isConnected) scroller.append(emptyAdd);
+    if (scroller && scroller.lastElementChild !== emptyAdd) scroller.append(emptyAdd);
     else if (!scroller && emptyAdd.isConnected) emptyAdd.remove();
   };
   const choose = name => {
@@ -3846,7 +4092,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     store.set(key, name);
   };
   const activeCells = () => allCells().filter(el => el.matches(SOLVEIT.sel.selectedCell) && el.getClientRects().length);
-  const cellType = el => el?.querySelector(SOLVEIT.sel.cardInType)?.dataset.mtype;
+  const cellType = el => isSvelteit ? cellMtype(el) : el?.querySelector(SOLVEIT.sel.cardInType)?.dataset.mtype;
   const notify = error => {
     console.error('CRAFT insertion:', error);
     window.__craftCMCore.notify(error.message, {status: 'danger'});
@@ -3869,15 +4115,18 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
       };
       const probe = () => { const r = check(); if (r) finish(r); };
       ac.signal.addEventListener('abort', onAbort, {once: true});
-      const offDomWait = onDomChange(probe, {attrs: ['data-mtype', 'class', 'hidden', 'data-editing'], delay: 0});
+      const offDomWait = onDomChange(probe, {attrs: isSvelteit ? ['data-type', 'aria-current', 'class', 'hidden'] : ['data-mtype', 'class', 'hidden', 'data-editing'], delay: 0});
       const tick = setInterval(probe, 100);
       const cap = setTimeout(() => finish(null), timeout);
     });
   };
   const setType = async (id, type) => {
-    if (cellType(document.getElementById(id)) !== type) {
-      await window.__craftCMCore.htmxPost(SOLVEIT.api.setMtyp, {id_: id, ids: id, mtyp: type});
-      if (!(await waitFor(() => cellType(document.getElementById(id)) === type))) throw new Error(`Could not switch cell to ${type}.`);
+    const el = isSvelteit ? getCellEl(id) : document.getElementById(id);
+    if (cellType(el) === type) return;
+    if (isSvelteit) await CORE.switchCellMtype({id: CORE.normId(id), mtyp: type, tag: 'craftInsertPreview'});
+    else await CORE.htmxPost(SOLVEIT.api.setMtyp, {id_: id, ids: id, mtyp: type});
+    if (!(await waitFor(() => cellType(isSvelteit ? getCellEl(id) : document.getElementById(id)) === type))) {
+      throw new Error(`Could not switch cell to ${type}.`);
     }
   };
   const blocked = () => window.__craftCMCore.typingBlocked('.cm-editor,#craft-insert-preview-menu');
@@ -3895,7 +4144,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     const cells = activeCells();
     if (cells.length !== 1) return true;
     return execute(async () => {
-      let id = cells[0].id;
+      let id = isSvelteit ? cellId(cells[0]) : cells[0].id;
       if (window.__craftCMCore.optimistic?.isOptimistic?.(id)) {
         const realId = await window.__craftCMCore.optimistic.waitForReal(id);
         if (!realId) return;
@@ -3913,6 +4162,27 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   // selection; opts.force skips the focus guard (the mobile toolbar has already closed any editor).
   const insert = (where, opts = {}) => {
     if (!opts.force && blocked()) return false;
+    const name = Object.hasOwn(types, opts.type || '') ? opts.type : current;
+    const type = name.toLowerCase();
+    if (isSvelteit) {
+      const all = allCells();
+      const primary = opts.cell || primaryCell() || activeCells()[0] || null;
+      const anchor = primary || (all.length ? all[where === 'above' ? 0 : all.length - 1] : null);
+      const msgid = anchor ? cellId(anchor) : '';
+      const position = !anchor ? 'end' : (where === 'above' ? 'before' : 'after');
+      const runSv = async () => {
+        const oldIds = new Set(allCells().map(cellId));
+        await CORE.addCell({msgid, position, content: '', msgType: type});
+        const added = await waitFor(() => allCells().find(el => !oldIds.has(cellId(el))), 5000);
+        if (!added) throw new Error(`Could not confirm ${name} insertion.`);
+        const newId = cellId(added);
+        added.scrollIntoView({block: 'nearest'});
+        if (type === 'code') window.craftC2?.edit?.(newId, {anchor: 0, head: 0});
+        else window.craftMd?.edit?.(newId, {toEnd: true});
+      };
+      serverQueue = serverQueue.then(runSv, runSv).catch(notify);
+      return true;
+    }
     const primary = opts.cell || activeCells().find(el => el.dataset.sm === 'primary');
     const isFirst = !primary && allCells().length === 0;
     if (!primary && !isFirst) return true;
@@ -3920,9 +4190,6 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     if (primary && !primary.dataset.craftOptimistic && !primary.querySelector(addSel)) return true;
     const container = qs(SOLVEIT.sel.dialog);
     if (isFirst && !container) return true;
-    const name = Object.hasOwn(types, opts.type || '') ? opts.type : current;
-    const type = name.toLowerCase();
-    const CORE = window.__craftCMCore;
     const optId = 'craftopt_' + (++optSeq);
     const optEl = mountTpl('optimistic_cell');
     optEl.id = '_' + optId;
@@ -4049,7 +4316,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     const opt = e.target.closest('button[data-type]');
     if (!opt) return;
     e.preventDefault(); e.stopPropagation();
-    insert('below', {type: opt.dataset.type, force: true});
+    insert('below', {type: opt.dataset.type, cell: isSvelteit ? (allCells().slice(-1)[0] || null) : null, force: true});
   }, sig);
   const KIND_MAP = {code: 'Code', note: 'Note', prompt: 'Prompt', raw: 'Raw'};
   const onHtmxConfig = e => {
@@ -4081,10 +4348,10 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
 /* ── Desktop UX: hover-edge drag-to-insert, click-margin escape, Shift+A/B seam picker & slash-morph ── */
 (() => {
   window.craftDesktopUX?.disable?.();
-  if (window.__craftCMCore?.isSvelteit) return;
-  if (!window.__craftCMCore.features.init('desktop-ux', 'Desktop insertion UX', 'Hover-edge drag handle, Shift+A/B seam picker, slash-morph')) return;
-  const {mountTpl, qs, on, SOLVEIT} = window.__craftCMCore;
-  if (!qs(SOLVEIT.sel.dialog)) return;
+  const CORE = window.__craftCMCore;
+  if (!CORE?.features?.init?.('desktop-ux', 'Desktop insertion UX', 'Hover-edge drag handle, Shift+A/B seam picker, slash-morph')) return;
+  const {isSvelteit, mountTpl, qs, on, SOLVEIT, allCells, cellMtype, getCellEl, primaryCell, normId} = CORE;
+  if (!isSvelteit && !qs(SOLVEIT.sel.dialog)) return;
   const ac = new AbortController(), sig = {signal: ac.signal}, cap = {capture: true, signal: ac.signal};
   const isMobile = () => !!window.craftMobile?.active?.();
   const dialog = () => qs(SOLVEIT.sel.dialog);
@@ -4105,19 +4372,29 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   const picker = mountTpl('desk_picker');
   document.body.append(picker);
 
+  if (isSvelteit) { hBelow.classList.add('craft-desk-edge-float'); hBelow.hidden = true; document.body.append(hBelow); }
   let hostCell = null, pState = null; // {edge, cell, pointerId, startX, startY, dragged, hotType, keyMode}
+  const positionFloatHandle = () => {
+    if (!isSvelteit || !hostCell?.isConnected) { if (isSvelteit) hBelow.hidden = true; return; }
+    const r = hostCell.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) { hBelow.hidden = true; return; }
+    hBelow.style.left = Math.round(r.left + r.width / 2) + 'px';
+    hBelow.style.top = Math.round(r.bottom - 9) + 'px';
+    hBelow.hidden = false;
+  };
   const detachHandles = () => {
     hostCell?.classList.remove('craft-desk-host');
-    hBelow.remove();
+    if (isSvelteit) hBelow.hidden = true; else hBelow.remove();
     hostCell = null;
   };
   const attachHandles = cell => {
     if (isMobile() || !cell?.isConnected) { detachHandles(); return; }
-    if (cell === hostCell) { syncHandleKinds(); return; }
+    if (cell === hostCell) { syncHandleKinds(); positionFloatHandle(); return; }
     detachHandles();
     hostCell = cell;
-    cell.classList.add('craft-desk-host');
     syncHandleKinds();
+    if (isSvelteit) { positionFloatHandle(); return; }
+    cell.classList.add('craft-desk-host');
     cell.append(hBelow);
   };
   const setHot = type => {
@@ -4134,6 +4411,8 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   };
   const positionPicker = (anchorRect, edge, hint) => {
     picker.querySelector('.craft-desk-picker-head').textContent = hint || (edge === 'above' ? 'Insert above' : 'Insert below');
+    const defType = window.craftInsertPreview?.type?.() || 'Code';
+    for (const b of picker.querySelectorAll('button[data-type]')) b.setAttribute('aria-pressed', String(b.dataset.type === defType));
     if (!picker.matches(':popover-open')) picker.showPopover();
     const pw = picker.offsetWidth || 270, ph = picker.offsetHeight || 68;
     const cx = anchorRect.left + anchorRect.width / 2;
@@ -4171,7 +4450,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   const onHandleDown = e => {
     if (isMobile() || e.button !== 0) return;
     const handle = e.currentTarget;
-    const cell = handle.closest(SOLVEIT.sel.cellWithId);
+    const cell = isSvelteit ? hostCell : handle.closest(SOLVEIT.sel.cellWithId);
     if (!cell) return;
     e.preventDefault(); e.stopPropagation();
     closePicker();
@@ -4213,12 +4492,25 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   /* Attach bottom hover-edge handle to the hovered cell on desktop (CSS :hover reveals the pill) */
   const onDialogOver = e => {
     if (isMobile() || pState) return;
-    const cell = e.target instanceof Element ? e.target.closest(SOLVEIT.sel.cellWithId) : null;
+    if (!(e.target instanceof Element)) return;
+    if (isSvelteit && e.target.closest('.craft-desk-edge')) return;
+    const cell = e.target.closest(SOLVEIT.sel.cellWithId);
     if (cell && cell !== hostCell) attachHandles(cell);
+    else if (isSvelteit && !cell && !e.target.closest(SOLVEIT.sel.dialog)) detachHandles();
   };
-  const onDialogLeave = () => { if (!pState) detachHandles(); };
-  on(dialog(), 'mouseover', onDialogOver, sig);
-  on(dialog(), 'mouseleave', onDialogLeave, sig);
+  const onDialogLeave = e => {
+    if (pState) return;
+    if (isSvelteit && e?.relatedTarget instanceof Element && e.relatedTarget.closest('.craft-desk-edge')) return;
+    detachHandles();
+  };
+  if (isSvelteit) {
+    on(document, 'mouseover', onDialogOver, sig);
+    on(document, 'scroll', positionFloatHandle, {capture: true, passive: true, signal: ac.signal});
+    on(window, 'resize', positionFloatHandle, {passive: true, signal: ac.signal});
+  } else {
+    on(dialog(), 'mouseover', onDialogOver, sig);
+    on(dialog(), 'mouseleave', onDialogLeave, sig);
+  }
 
   /* Click-margin / click-header to escape active inline editors on desktop */
   const onDocMouseDown = e => {
@@ -4228,7 +4520,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     if (!hasEd) return;
     const t = e.target;
     if (!(t instanceof Element)) return;
-    if (t.closest('#solveit-file-tree-panel, #solveit-temp-editor, #solveit-launcher, .craft-action-menu, #craft-desk-picker, .craft-desk-edge, .cm-editor, .cm-tooltip, .uk-modal, .uk-dropdown, .uk-drop, nav.monster-navbar')) return;
+    if (t.closest('#solveit-file-tree-panel, #solveit-temp-editor, #solveit-launcher, .craft-action-menu, #craft-desk-picker, #craft-empty-add, .craft-desk-edge, .cm-editor, .cm-tooltip, .uk-modal, .uk-dropdown, .uk-drop, nav.monster-navbar')) return;
     const inDialog = t.closest(SOLVEIT.sel.dialog);
     if (!inDialog) return;
     const inCell = t.closest(SOLVEIT.sel.cellWithId);
@@ -4257,14 +4549,18 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     }
     if (e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'A' || e.key === 'B')) {
       if (blocked()) return;
-      const cell = qs(SOLVEIT.sel.primaryCell);
-      if (!cell) return;
+      const cell = primaryCell() || (isSvelteit ? allCells().slice(-1)[0] : null);
+      if (!cell && !isSvelteit) return;
+      const dlgRect = !cell ? dialog()?.getBoundingClientRect() : null;
+      if (!cell && !dlgRect) return;
       e.preventDefault(); e.stopImmediatePropagation();
       const edge = e.key === 'A' ? 'above' : 'below';
-      const r = cell.getBoundingClientRect();
-      const seamRect = edge === 'above'
-        ? {left: r.left, width: r.width, top: r.top, bottom: r.top}
-        : {left: r.left, width: r.width, top: r.bottom, bottom: r.bottom};
+      const r = cell ? cell.getBoundingClientRect() : dlgRect;
+      const seamRect = !cell
+        ? {left: r.left, width: r.width, top: r.top + Math.min(120, r.height / 2), bottom: r.top + Math.min(120, r.height / 2)}
+        : (edge === 'above'
+          ? {left: r.left, width: r.width, top: r.top, bottom: r.top}
+          : {left: r.left, width: r.width, top: r.bottom, bottom: r.bottom});
       pState = {edge, cell, pointerId: null, startX: 0, startY: 0, dragged: false, hotType: null, keyMode: true};
       positionPicker(seamRect, edge, `Insert ${edge} · press C / N / P / R`);
     }
@@ -4279,13 +4575,13 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     const c2Id = window.craftC2?.active?.();
     if (c2Id) {
       view = window.craftC2.view(c2Id);
-      if (view?.hasFocus) id = '_' + String(c2Id).replace(/^_/, '');
+      if (view?.hasFocus) id = normId(c2Id);
     }
     if (!id) {
       const mdKey = window.craftMd?.active?.();
       if (mdKey && mdKey.endsWith(':in')) {
         view = window.craftMd.view(mdKey);
-        if (view?.hasFocus) id = '_' + mdKey.split(':')[0].replace(/^_/, '');
+        if (view?.hasFocus) id = normId(mdKey.split(':')[0]);
       }
     }
     if (!id || !view) return;
@@ -4294,8 +4590,8 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     if (!m) return;
     const targetName = SLASH_MAP[m[1].toLowerCase()];
     const targetType = targetName.toLowerCase();
-    const el = document.getElementById(id);
-    const curType = el?.querySelector(SOLVEIT.sel.cardInType)?.dataset.mtype;
+    const el = getCellEl(id);
+    const curType = isSvelteit ? cellMtype(el) : el?.querySelector(SOLVEIT.sel.cardInType)?.dataset.mtype;
     if (!el || curType === targetType) return;
     morphing = true;
     view.dispatch({changes: {from: 0, to: text.length, insert: ''}});
@@ -4304,10 +4600,10 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
         await commitEditors();
         window.craftInsertPreview?.choose?.(targetName);
         if (window.craftInsertPreview?.setType) {
-          await window.craftInsertPreview.setType(id, targetType);
+          await window.craftInsertPreview.setType(isSvelteit ? id : '_' + id, targetType);
         }
-        if (targetType === 'code') window.craftC2?.edit?.(id.slice(1), {anchor: 0, head: 0});
-        else window.craftMd?.edit?.(id.slice(1), {toEnd: true});
+        if (targetType === 'code') window.craftC2?.edit?.(id, {anchor: 0, head: 0});
+        else window.craftMd?.edit?.(id, {toEnd: true});
       } catch (err) {
         console.error('craftDesktopUX: slash-morph failed', err);
       } finally { morphing = false; }
@@ -4326,7 +4622,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   const offMobile = window.craftMobile?.onChange?.(active => { if (active) { closePicker(); detachHandles(); } });
   window.craftDesktopUX = {
     disable() {
-      offMobile?.(); closePicker(); detachHandles(); picker.remove();
+      offMobile?.(); closePicker(); detachHandles(); hBelow.remove(); picker.remove();
       ac.abort();
       delete window.craftDesktopUX;
     },
@@ -4416,9 +4712,9 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"c2_tooltip_portal":
 /* #d0e1d53d */
 window.craftC2?.disable();
   const CORE = window.__craftCMCore;
-  if (CORE?.isSvelteit) return;
-  if (!CORE.features.init('code-editor', 'Inline Code Editor (C2)', 'CodeMirror 6 inline editing for code cells')) return;
-  const {SOLVEIT, mountTpl, qsa, on, store, patch, isMac, normId, LANG_ALIASES, langCache, isDark, buildStyles} = CORE;
+  if (!CORE?.features?.init?.('code-editor', 'Inline Code Editor (C2)', 'CodeMirror 6 inline editing for code cells')) return;
+  CORE.setComposerHidden('craftC2', true);
+  const {SOLVEIT, isSvelteit, mountTpl, qsa, on, store, patch, isMac, normId, cellId, LANG_ALIASES, langCache, isDark, buildStyles} = CORE;
   const staticHlText = new WeakMap(), smartSelHist = new WeakMap();
   const ghostTimers = new Map(), ghostAborts = new Map(), sigAborts = new Map();
   const getTooltipPortal = () => {
@@ -4431,7 +4727,7 @@ window.craftC2?.disable();
 
   let cmCache = null;
 
-  const kernelLang = () => (document.getElementById('kid')?.dataset.language || 'python').toLowerCase();
+  const kernelLang = () => CORE.kernelLang();
   const fimEnabled = () => kernelLang() === 'python';
   const dialogMode = () => document.querySelector('[name=mode]')?.value || '';
   const notifyErr = msg => CORE.notifyErr(msg, 'craftC2');
@@ -4813,9 +5109,9 @@ const themeExtensions = cm => {
 /* #564ce3de */
 const jumpToLastCell = id => CORE.jumpToLastCell(() => exitCell(id));
 
-  const getCellEl = id => document.getElementById('_' + id);
-  const getCardIn = el => el?.querySelector(SOLVEIT.sel.codeCard);
-  const getCellText = el => el?.querySelector('form [name="content"]')?.value ?? '';
+  const getCellEl = CORE.getCellEl;
+  const getCardIn = CORE.codeCardOf;
+  const getCellText = el => CORE.getSource(cellId(el), 'in');
   const hasDiff = el => !!(el && (el.dataset.diff || el.querySelector('[data-diff]')));
   let nonCodeInsertion = null;
   const isNonCodeInsertion = id => nonCodeInsertion && !nonCodeInsertion.has(id);
@@ -4843,7 +5139,7 @@ const jumpToLastCell = id => CORE.jumpToLastCell(() => exitCell(id));
       cancelGhost(id);
       const ab = sigAborts.get(id);
       if (ab) { ab.abort(); sigAborts.delete(id); }
-      if (!rec) return;
+      if (!rec || isSvelteit) return;
       const docText = rec.view.state.doc.toString();
       const codeEl = getCardIn(getCellEl(id))?.querySelector(`${SOLVEIT.sel.msgBody} ${SOLVEIT.sel.msgContent} pre code`);
       if (codeEl) {
@@ -4886,29 +5182,30 @@ const jumpToLastCell = id => CORE.jumpToLastCell(() => exitCell(id));
       if (!isC2El(el)) return false;
       const card = getCardIn(el);
       if (!card || card.classList.contains('collapsed')) return false;
-      if (run) openCell(el.id.replace(/^_/, ''));
+      if (run) openCell(cellId(el));
       return true;
     },
     onEditClick: (edit, e) => {
-      const cell = edit.closest(SOLVEIT.sel.cell), cellId = cell?.id?.replace(/^_/, ''), codeCard = getCardIn(cell);
-      if (!cellId || !codeCard || hasDiff(cell) || isNonCodeInsertion(cell.id) || codeCard.classList.contains('collapsed')) return false;
+      const cell = edit.closest(SOLVEIT.sel.cell), cid = cellId(cell), codeCard = getCardIn(cell);
+      if (!cid || !codeCard || hasDiff(cell) || isNonCodeInsertion(cid) || codeCard.classList.contains('collapsed')) return false;
+      if (isSvelteit && !edit.closest('.pane.input')) return false;
       e.preventDefault(); e.stopImmediatePropagation();
-      openCell(cellId);
+      openCell(cid);
       return true;
     },
     getThemeExts: () => (cmCache ? themeExtensions(cmCache) : null),
     beforeSwitch: (id, v) => cancelGhost(id, v),
     failRenameMsg: 'Could not save code edit before reopening renamed dialog.',
-    domAttrs: ['value', 'data-diff'],
+    domAttrs: isSvelteit ? ['data-type', 'data-diff'] : ['value', 'data-diff'],
     inDialog: false,
     pointerEdit: {
       ignoreSel: 'button, a, .craft-c2-host',
       resolveTarget: e => {
-        const content = e.target.closest?.(`${SOLVEIT.sel.cell} ${SOLVEIT.sel.codeCard} ${SOLVEIT.sel.msgContent}`);
+        const content = e.target.closest?.(isSvelteit ? 'article.message[data-type="code"] .pane.input [data-role="message-source"]' : `${SOLVEIT.sel.cell} ${SOLVEIT.sel.codeCard} ${SOLVEIT.sel.msgContent}`);
         if (!content) return null;
         const el = content.closest(SOLVEIT.sel.cell);
         if (!isC2El(el)) return null;
-        return {id: normId(el.id), codeEl: content.querySelector('pre code')};
+        return {id: cellId(el), codeEl: content.querySelector('pre code') || content};
       },
       onOpen: (p, selSpec) => openCell(p.id, selSpec),
     },
@@ -4918,13 +5215,13 @@ const jumpToLastCell = id => CORE.jumpToLastCell(() => exitCell(id));
     for (const el of cells) {
       const card = el.querySelector(SOLVEIT.sel.cardIn);
       if (!card) continue;
-      syncSaveState(normId(el.id));
-      if (card.dataset.mtype === 'code' && !card.classList.contains('craft-c2-mounted') && !card.closest('[data-streaming]')) {
+      syncSaveState(cellId(el));
+      if (!isSvelteit && card.dataset.mtype === 'code' && !card.classList.contains('craft-c2-mounted') && !card.closest('[data-streaming]')) {
         ensureStaticHighlighted(card);
       }
     }
   }
-  const unsubCells = CORE.onCells(reconcileCells, {attrs: ['data-mtype', 'data-streaming'], initial: true});
+  const unsubCells = CORE.onCells(reconcileCells, {attrs: isSvelteit ? ['data-type'] : ['data-mtype', 'data-streaming'], initial: true});
   const splitCell = (id, v) => ed.splitCell(id, v, 'code');
 
   const pendingAutoEdits = [];
@@ -4992,10 +5289,21 @@ const jumpToLastCell = id => CORE.jumpToLastCell(() => exitCell(id));
   async function newCodeCell() {
     if (ed.destroyed) return false;
     if (ed.activeKey) await exitCell(ed.activeKey);
-    const kid = CORE.kid();
-    if (!kid) return false;
     const allCells = qsa(SOLVEIT.sel.cellWithId);
     const last = allCells[allCells.length - 1];
+    if (isSvelteit) {
+      queueAutoEdit({forceCode: false});
+      try {
+        await CORE.addCell({msgid: last ? cellId(last) : '', position: last ? 'after' : 'end', content: '', msgType: 'code'});
+        schedule();
+        const existing = new Set(allCells.map(cellId));
+        const added = await CORE.waitForHtmxSettle(() => CORE.allCells().find(el => !existing.has(cellId(el)) && isC2El(el)) || null, 4000);
+        if (added) { openCell(cellId(added), {anchor: 0, head: 0}); return true; }
+        return false;
+      } catch (err) { clearAutoEditGuard(); console.error('craftC2: newCodeCell failed', err); return false; }
+    }
+    const kid = CORE.kid();
+    if (!kid) return false;
     queueAutoEdit({forceCode: true});
     try {
       if (last) {
@@ -5054,8 +5362,7 @@ const hasFolds = (cm, state) => {
 
   async function kernelComplete(context) {
     if (window.svCopts?.scon === false) return null;
-    const kid = document.getElementById('kid')?.value;
-    if (!kid) return null;
+    if (!isSvelteit && !CORE.kid()) return null;
     if (!context.explicit && cmCache && inCommentOrString(cmCache, context.state, context.pos)) return null;
     const word = context.matchBefore(/[\w./]+/);
     const prevCh = context.pos > 0 ? context.state.doc.sliceString(context.pos - 1, context.pos) : '';
@@ -5070,14 +5377,12 @@ const hasFolds = (cm, state) => {
     if (context.aborted) return null;
     const line = doc.lineAt(context.pos);
     try {
-      const {completions} = await CORE.fetchJson('/complete_', {
-        body: {code, line_no: line.number, col_no: context.pos - line.from + 1, kid},
-        signal: ctrl.signal,
-      });
+      const {completions, cursorStart, cursorEnd} = await CORE.completeCode({code, cursorPos: context.pos, lineNo: line.number, colNo: context.pos - line.from + 1, signal: ctrl.signal});
       if (!Array.isArray(completions) || !completions.length || context.aborted) return null;
       const clamp = n => Math.max(0, Math.min(doc.length, n));
       const toPos = (ln, col) => clamp(doc.line(Math.max(1, Math.min(doc.lines, ln))).from + Math.max(0, col - 1));
-      let from = word ? word.from : context.pos, to = context.pos;
+      let from = cursorStart != null ? clamp(cursorStart) : (word ? word.from : context.pos);
+      let to = cursorEnd != null ? clamp(cursorEnd) : context.pos;
       const firstRange = completions[0]?.range;
       if (firstRange) {
         from = toPos(firstRange.startLineNumber, firstRange.startColumn);
@@ -5141,8 +5446,7 @@ const hasFolds = (cm, state) => {
   async function requestGhost(id, v, explicit = false) {
     if (ed.destroyed || !cmCache || !fimEnabled()) return;
     const copts = window.svCopts;
-    const kid = document.getElementById('kid')?.value;
-    if (!kid || copts?.scon === false) return;
+    if ((!isSvelteit && !CORE.kid()) || copts?.scon === false) return;
     if (!v.hasFocus || !v.state.selection.main.empty || v.state.readOnly) return;
     if (v.state.doc.length > 32_000) return;
     if (!explicit && dialogMode() === 'learning') return;
@@ -5151,20 +5455,16 @@ const hasFolds = (cm, state) => {
     const doc = v.state.doc;
     const line = doc.lineAt(pos);
     const triggerChars = typeof copts?.triggerc === 'string' ? (() => { try { return JSON.parse(copts.triggerc); } catch { return []; } })() : copts?.triggerc;
-    if (!explicit && !triggerChars?.some(c => line.text.endsWith(c))) return;
+    if (!explicit && !isSvelteit && !triggerChars?.some(c => line.text.endsWith(c))) return;
     const prevAb = ghostAborts.get(id);
     if (prevAb) prevAb.abort();
     const ctrl = new AbortController();
     ghostAborts.set(id, ctrl);
     const pfx = doc.sliceString(0, pos), sfx = doc.sliceString(pos);
     const prevLine = doc.line(Math.max(line.number - 1, 1)).text;
-    const req_id = Math.random().toString(36).slice(2);
     const origText = doc.toString();
     try {
-      const {completions} = await CORE.fetchJson('/ghost_', {
-        body: {id_: id, mtype: 'code', output: false, pfx, sfx, req_id, kid},
-        signal: ctrl.signal,
-      });
+      const {completions} = await CORE.requestFim({id, mtype: 'code', output: false, pfx, sfx, signal: ctrl.signal});
       if (!Array.isArray(completions) || !completions.length || ctrl.signal.aborted) return;
       const cur = views.get(id);
       if (!cur || cur.view !== v || !v.hasFocus || v.state.doc.toString() !== origText || v.state.selection.main.head !== pos || !v.state.selection.main.empty) return;
@@ -5227,8 +5527,7 @@ const hasFolds = (cm, state) => {
     if (!cmCache || !fimEnabled() || !v.state.selection.main.empty) return false;
     const {sigHelpField, setSigHelp} = ensureCMExtras(cmCache);
     if (v.state.field(sigHelpField, false)) return false;
-    const kid = document.getElementById('kid')?.value;
-    if (!kid) return false;
+    if (!isSvelteit && !CORE.kid()) return false;
     const prevAb = sigAborts.get(id);
     if (prevAb) prevAb.abort();
     const ctrl = new AbortController();
@@ -5238,10 +5537,7 @@ const hasFolds = (cm, state) => {
     const line = doc.lineAt(pos);
     const origText = doc.toString();
     try {
-      const {values} = await CORE.fetchJson('/sig_help_', {
-        body: {code: origText, line_no: line.number, col_no: pos - line.from, kid},
-        signal: ctrl.signal,
-      });
+      const {values} = await CORE.inspectCode({code: origText, cursorPos: pos, lineNo: line.number, colNo: pos - line.from, signal: ctrl.signal});
       if (ctrl.signal.aborted) return false;
       let items = [], active = 0;
       if (Array.isArray(values)) {
@@ -5290,17 +5586,13 @@ const hasFolds = (cm, state) => {
   async function runSuperComplete(id, v, hl, instr, from, to) {
     const rec = views.get(id);
     if (!rec || !cmCache || !fimEnabled()) return;
-    const kid = document.getElementById('kid')?.value;
-    if (!kid) return;
+    if (!isSvelteit && !CORE.kid()) return;
     v.dispatch({effects: rec.readOnlyComp.reconfigure(cmCache.state.EditorState.readOnly.of(true))});
     setCellSpinner(rec, true);
     try {
       const doc = v.state.doc;
       const pfx = doc.sliceString(0, from), sfx = doc.sliceString(to);
-      const {completions} = await CORE.fetchJson(hl ? '/supere_' : '/superc_', {
-        body: {id_: id, mtype: 'code', output: false, pfx, sfx, hl, instr, kid},
-        timeoutMs: 60000,
-      });
+      const {completions} = await CORE.requestFim({id, mtype: 'code', output: false, pfx, sfx, multiline: !hl, hl, instr, timeoutMs: 60000});
       const cur = views.get(id);
       if (cur && cur.view === v) {
         v.dispatch({effects: rec.readOnlyComp.reconfigure(cmCache.state.EditorState.readOnly.of(false))});
@@ -5624,6 +5916,7 @@ async function openCell(id, selSpec = null) {
     dirty: () => [...dirtyIds],
     source: () => cmCache?._source || 'pending',
     disable() {
+      CORE.setComposerHidden('craftC2', false);
       clearAutoEditGuard();
       ac.abort();
       for (const t of ghostTimers.values()) clearTimeout(t);
@@ -5635,7 +5928,7 @@ async function openCell(id, selSpec = null) {
       pendingAutoEdits.length = 0;
       unsubCells();
       ed.disable();
-      qsa('.editable.craft-c2, .editable[data-c2-save]').forEach(el => patch(el, {classes: {'craft-c2': false}, dataset: {c2Editing: null, c2Save: null}}));
+      qsa('.editable.craft-c2, .editable[data-c2-save], article.message[data-c2-save]').forEach(el => patch(el, {classes: {'craft-c2': false}, dataset: {c2Editing: null, c2Save: null}}));
       qsa('.card-out.craft-c2-traceback').forEach(el => el.classList.remove('craft-c2-traceback'));
       qsa('#craft-c2-tooltips').forEach(el => el.remove());
     },
@@ -5647,9 +5940,9 @@ async function openCell(id, selSpec = null) {
 (() => {
   window.craftInlineNote?.disable?.();
   window.craftInlineText?.disable?.();
-  if (window.__craftCMCore?.isSvelteit) return;
-  if (!window.__craftCMCore?.features?.init?.('markdown-editor', 'Inline Markdown & Raw Editor', 'Obsidian-style Live Preview CM6 editor for note, prompt, and raw cells')) return;
-  if (!document.querySelector(window.__craftCMCore.SOLVEIT.sel.dialog)) return;
+  const CORE = window.__craftCMCore;
+  if (!CORE?.features?.init?.('markdown-editor', 'Inline Markdown & Raw Editor', 'Obsidian-style Live Preview CM6 editor for note, prompt, and raw cells')) return;
+  if (!CORE.isSvelteit && !document.querySelector(CORE.SOLVEIT.sel.dialog)) return;
   if (!document.querySelector('script[data-craft-md="1"]')) {
     const s = document.createElement('script');
     s.src = '/static/.craft-assets/craft_md.js';

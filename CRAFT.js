@@ -1,4 +1,4 @@
-/* %% nbs/craft/03_hotkey_manager.ipynb #378fda2c */
+/* %% 03_hotkey_manager.ipynb #378fda2c */
 /* ── Hotkey manager bootstrap ──────────────────────────────────────
    The shared shortcut registry lives in hotkey_manager.js (served from
    ~/.craft-assets at /static/.craft-assets/hotkey_manager.js). Load it first so the sections below
@@ -15,10 +15,10 @@
     }
 })();
 
-/* %% nbs/craft/04_cm_core.ipynb #1cf3dd3a */
+/* %% 04_cm_core.ipynb #1cf3dd3a */
 window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cm_dark_pal": {"kw": "#f97583", "str": "#9ecbff", "re": "#dbedff", "num": "#79b8ff", "fn": "#b392f0", "tag": "#85e89d", "fg": "#e1e4e8", "inv": "#fdaeb7"}, "cm_light_pal": {"kw": "#d73a49", "str": "#032f62", "re": "#032f62", "num": "#005cc5", "fn": "#6f42c1", "tag": "#22863a", "fg": "#24292e", "inv": "#cb2431"}});
 
-/* %% nbs/craft/04_cm_core.ipynb #c38c2857 */
+/* %% 04_cm_core.ipynb #c38c2857 */
 (() => { /* iife:cmCore */
 /* #c38c2857 */
 window.__craftCMCore?.disable?.();
@@ -56,8 +56,9 @@ const LOCAL_CM_BASE = '/static/.craft-assets/cm6';
 
   const isMac = navigator.userAgentData?.platform === 'macOS' || /Mac/.test(navigator.userAgent);
   const isDark = () => document.documentElement.classList.contains('dark');
+  const isSvelteit = location.pathname.startsWith('/svelteit') || !!document.querySelector('main.notebook');
   const normId = id => String(id || '').replace(/^_/, '');
-  const getCellEl = id => document.getElementById('_' + normId(id));
+  const getCellEl = id => { const n = normId(id); return document.getElementById('_' + n) || (isSvelteit ? document.querySelector(`article.message[data-id="${n}"]`) : null); };
   const normalizeText = s => String(s ?? '').replace(/\r\n?/g, '\n');
 
   const notifyErr = (msg, tag = 'craft') => {
@@ -255,6 +256,17 @@ const langCache = window.__craftCM6Langs ??= new Map();
       editBtn: '.card-in [hx-post="/editor_"]',
       deleteBtn: '.uk-card-header button[title^="Delete"], .uk-card-header button[hx-post*="rm_msg"], .uk-card-header button[hx-post*="del_msg"]',
       running: '#dialog-container .editable[data-wait="true"], #dialog-container .htmx-request, #dialog-container [data-running="true"]',
+      ...(isSvelteit ? {
+        dialog: 'section.messages', cell: 'section.messages > article.message',
+        cellWithId: 'section.messages > article.message[data-id]',
+        primaryCell: 'section.messages > article.message[aria-current="true"], section.messages > article.message.selected',
+        selectedCell: '.selected, [aria-current="true"]', cardIn: '.pane.input', cardOut: '.pane.output',
+        cardInType: 'article.message[data-type]', codeCard: 'article.message[data-type="code"]',
+        noteCard: 'article.message[data-type="note"]', promptCard: 'article.message[data-type="prompt"]',
+        rawCard: 'article.message[data-type="raw"]', cardHeader: '.message-controls',
+        msgBody: '.body.message-body', msgContent: '[data-role="message-source"]',
+        collapseBtn: 'button.heading-toggle', running: 'article.message[data-running="true"]',
+      } : {}),
     }),
     api: Object.freeze({
       addAbove: '/add_above_',
@@ -270,8 +282,9 @@ const langCache = window.__craftCM6Langs ??= new Map();
       continuePrompt: '/continue_prompt_',
       editor: '/editor_',
       uploadAttachment: '/upload_attachment_',
+      rustyCells: '/rusty/api/cells/',
     }),
-    cardInOf: mtype => `.card-in[data-mtype="${mtype}"]`,
+    cardInOf: mtype => isSvelteit ? `article.message[data-type="${mtype}"]` : `.card-in[data-mtype="${mtype}"]`,
   });
 
   async function jumpToLastCell(exitFn) {
@@ -289,8 +302,8 @@ const langCache = window.__craftCM6Langs ??= new Map();
       last.querySelector(`div[hx-post^="${SOLVEIT.api.editor}"]`)?.click();
     }
   }
-  const MODAL_OPEN_SEL = '.uk-modal.uk-open, dialog.craft-overlay[open], dialog[data-craft-modal][open], .craft-overlay.open, [data-craft-modal].open';
-  const BLOCKED_SEL = `input,textarea,select,[contenteditable],.monaco-editor,#full_editor,${MODAL_OPEN_SEL},[role="dialog"]`;
+  const MODAL_OPEN_SEL = '.uk-modal.uk-open, dialog[open], dialog.craft-overlay[open], dialog[data-craft-modal][open], .craft-overlay.open, [data-craft-modal].open';
+  const BLOCKED_SEL = `input,textarea,select,[contenteditable],.monaco-editor,.composer .monaco-editor,#full_editor,${MODAL_OPEN_SEL},[role="dialog"]`;
   const kid = () => document.getElementById('kid')?.value || '';
   const typingBlocked = (extra = '') => !!document.activeElement?.closest(extra ? `${BLOCKED_SEL},${extra}` : BLOCKED_SEL);
 
@@ -599,7 +612,7 @@ async function saveInputContents({id, content, waitersMap, key = id, tag = 'craf
     e.matches(SOLVEIT.sel.selectedCell) && (includeOmitted || !e.classList.contains('craft-omitted'))
   );
   const primaryCell = () => qs(SOLVEIT.sel.primaryCell) || selectedCells()[0] || null;
-  const cellMtype = cell => cell?.querySelector(SOLVEIT.sel.cardIn)?.dataset.mtype || 'note';
+  const cellMtype = cell => cell?.dataset?.type || cell?.querySelector(SOLVEIT.sel.cardIn)?.dataset.mtype || 'note';
   const dlgKey = () => {
     const u = new URL(location.href);
     return u.searchParams.get('name') || u.pathname || 'default';
@@ -661,7 +674,7 @@ async function saveInputContents({id, content, waitersMap, key = id, tag = 'craf
     if (ta && typeof ta.value === 'string') return ta.value;
     const mtype = cellMtype(cell);
     if (mtype === 'code' || mtype === 'raw') {
-      const pre = cell.querySelector(':scope > .card-in .msg-content pre code, :scope > .card-in .msg-content pre');
+      const pre = cell.querySelector(isSvelteit ? '[data-role="message-source"] pre, pre.code' : ':scope > .card-in .msg-content pre code, :scope > .card-in .msg-content pre');
       if (pre) return pre.textContent || '';
     }
     if (rawOnly) return null;
@@ -671,7 +684,7 @@ async function saveInputContents({id, content, waitersMap, key = id, tag = 'craf
   }
 
   function headingLevel(cell) {
-    const h = cell?.querySelector(`${SOLVEIT.sel.noteCard} ${SOLVEIT.sel.msgContent} :is(h1,h2,h3,h4,h5,h6)`);
+    const h = cell?.querySelector(isSvelteit ? '[data-role="message-source"] :is(h1,h2,h3,h4,h5,h6)' : `${SOLVEIT.sel.noteCard} ${SOLVEIT.sel.msgContent} :is(h1,h2,h3,h4,h5,h6)`);
     return h ? Number(h.tagName[1]) || 0 : 0;
   }
 
@@ -712,6 +725,9 @@ async function saveInputContents({id, content, waitersMap, key = id, tag = 'craf
       if (signal) signal.removeEventListener('abort', onAbort);
     }
   }
+  const rustyCellsUrl = (path = dlgKey()) => `${SOLVEIT.api.rustyCells}${encodeURIComponent(path).replace(/%2F/g, '/')}`;
+  const rustyCells = ({path = dlgKey(), method = 'GET', body = null, signal = null, timeoutMs = 15000} = {}) =>
+    fetchJson(rustyCellsUrl(path), {method, body, signal, timeoutMs});
 
   function mountModal(tplOrEl, {refs = true, htmx = false, closeOnBackdrop = true, closeOnEscape = true, onOpen = null, onClose = null, signal = null} = {}) {
     const mounted = typeof tplOrEl === 'string' ? mountTpl(tplOrEl, {refs, htmx}) : {root: tplOrEl};
@@ -1395,6 +1411,7 @@ function createInlineEditor(cfg) {
    * @property {CraftFeaturesApi} features
    * @property {boolean} isMac
    * @property {() => boolean} isDark
+   * @property {boolean} isSvelteit
    * @property {(id: any) => string} normId
    * @property {(id: any) => HTMLElement|null} getCellEl
    * @property {(s: any) => string} normalizeText
@@ -1446,26 +1463,28 @@ function createInlineEditor(cfg) {
    * @property {(cell: Element|null) => number} headingLevel
    * @property {(paths: string|string[], fn: (ev: any) => void, opts?: {signal?: AbortSignal|null}) => () => void} onCellHtmx
    * @property {(url: string, opts?: Record<string, any>) => Promise<any>} fetchJson
+   * @property {(path?: string) => string} rustyCellsUrl
+   * @property {(opts?: {path?: string, method?: string, body?: any, signal?: AbortSignal|null, timeoutMs?: number}) => Promise<any>} rustyCells
    * @property {() => void} disable
    */
   /** @type {CraftCMCore} */
   window.__craftCMCore = {
     LOCAL_CM_BASE, CM_DEPS, CM_URLS, LANG_SPECS, LANG_ALIASES, langCache,
     SOLVEIT, features,
-    isMac, isDark, normId, getCellEl, normalizeText, notifyErr,
+    isMac, isDark, isSvelteit, normId, getCellEl, normalizeText, notifyErr,
     buildStyles, loadCoreCM, loadLang, codeLanguages, syncFindBoxToView, applySelection,
     installDirtyGuards, jumpToLastCell,
     MODAL_OPEN_SEL, kid, typingBlocked, htmxPost, patch, el, qs, qsa, on, rafOnce, store, mountTpl, offsetIn,
     saveInputContents, splitCellAt, switchCellMtype, runCellCmd, isAtVerticalEdge,
-    onDomChange, onCells, createInlineEditor, optimistic, allCells, selectedCells, primaryCell, cellMtype, dlgKey, sleep, notify, deleteCellEl, mountModal, mountMenu, mountBar, waitForHtmxSettle, waitForNewCell, getCellInputText, headingLevel, onCellHtmx, fetchJson,
+    onDomChange, onCells, createInlineEditor, optimistic, allCells, selectedCells, primaryCell, cellMtype, dlgKey, sleep, notify, deleteCellEl, mountModal, mountMenu, mountBar, waitForHtmxSettle, waitForNewCell, getCellInputText, headingLevel, onCellHtmx, fetchJson, rustyCellsUrl, rustyCells,
     disable() { _teardownDomObs(); _dirtyGuards.clear(); _teardownFollowRename(); },
   };
 })();
 
-/* %% nbs/craft/05_dialog_chrome.ipynb #6efd82c1 */
+/* %% 05_dialog_chrome.ipynb #6efd82c1 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn": "<button class=\"craft-nav-icon-btn\" type=\"button\" id=\"craft-mobile-toggle\" name=\"craft-mobile-toggle\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"craft-icon-phone\"><rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"2\"></rect><path d=\"M11 18h2\"></path></svg><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"craft-icon-desk\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"></rect><path d=\"M8 21h8M12 17v4\"></path></svg></button>", "launcher_root": "<dialog aria-label=\"Command palette\" id=\"solveit-launcher\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card solveit-launcher-card\"><input type=\"text\" placeholder=\"Run a command or open a dialog/file…\" autocomplete=\"off\" spellcheck=\"false\" aria-label=\"Search commands and files\" data-ref=\"input\"><ul role=\"listbox\" data-ref=\"list\"></ul></div></dialog>"});
 
-/* %% nbs/craft/05_dialog_chrome.ipynb #c87b8aba */
+/* %% 05_dialog_chrome.ipynb #c87b8aba */
 /* ── Mobile mode detection & view toggle ───────────────────────────────
    Auto-enables `html.craft-mobile` only on touch/mobile devices (`(hover: none)
    and (pointer: coarse)`), so shrinking a desktop window stays in desktop view.
@@ -1474,6 +1493,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn":
    `window.craftMobile.setMode('auto'|'mobile'|'desktop')`. */
 (() => {
   window.craftMobile?.disable?.();
+  if (window.__craftCMCore?.isSvelteit) return;
   if (!window.__craftCMCore.features.init('mobile-mode', 'Mobile mode toggle', 'Auto-detect touch layout & view switcher')) return;
   const {mountTpl, qs, on, store, patch} = window.__craftCMCore;
   const ac = new AbortController(), sig = {signal: ac.signal};
@@ -1559,16 +1579,16 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn":
   };
 })();
 
-/* %% nbs/craft/05_dialog_chrome.ipynb #816121ae */
+/* %% 05_dialog_chrome.ipynb #816121ae */
 /* Auto-hiding top nav is now pure CSS in Dialog Chrome CSS below; clean up any hot-reloaded listener from older builds. */
 window.craftAutoNav?.disable?.();
 delete window.craftAutoNav;
 
-/* %% nbs/craft/05_dialog_chrome.ipynb #a77b15e8 */
+/* %% 05_dialog_chrome.ipynb #a77b15e8 */
 /* Monaco is removed by craftNoMonaco below; clean up any hot-reloaded instance from older builds. */
 window.craftCompactMonaco?.disable?.();
 
-/* %% nbs/craft/05_dialog_chrome.ipynb #3cd92916 */
+/* %% 05_dialog_chrome.ipynb #3cd92916 */
 /* ── Launcher (⌘⇧P) ──────────────────────────────────────────────────
    One fuzzy box over commands (every hotkey-registry action, custom and
    Solveit built-in) and dialogs/files (whatever the file tree has loaded).
@@ -1652,11 +1672,12 @@ window.craftCompactMonaco?.disable?.();
   window.craftLauncher = { open, close, disable() { ac.abort(); modal?.destroy(); modal = null; } };
 })();
 
-/* %% nbs/craft/05_dialog_chrome.ipynb #098b8be2 */
+/* %% 05_dialog_chrome.ipynb #098b8be2 */
 /* ── Remove Monaco & #full_editor unconditionally ─────────────────── */
 (() => {
   window.craftIdleComposer?.disable?.();
   window.craftNoMonaco?.disable?.();
+  if (window.__craftCMCore?.isSvelteit) return;
   const {on} = window.__craftCMCore;
   const ac = new AbortController(), sig = {signal: ac.signal};
   let retryTimer = null, tries = 0, disposedReal = false;
@@ -1774,10 +1795,11 @@ window.craftCompactMonaco?.disable?.();
   };
 })();
 
-/* %% nbs/craft/05_dialog_chrome.ipynb #e5cec0de */
+/* %% 05_dialog_chrome.ipynb #e5cec0de */
 /* ── Accessibility: mirror uk-tooltip & fallback aria-labels on icon controls ── */
 (() => {
   window.craftA11y?.disable?.();
+  if (window.__craftCMCore?.isSvelteit) return;
   if (!window.__craftCMCore.features.init('a11y', 'Accessibility labels', 'Mirror uk-tooltip into aria-label on icon controls')) return;
   const {SOLVEIT, onDomChange} = window.__craftCMCore;
   const extractTip = raw => {
@@ -1843,10 +1865,10 @@ window.craftCompactMonaco?.disable?.();
   window.craftA11y = { refresh: () => labelControls(document), disable() { offDom?.(); offDom = null; document.removeEventListener('DOMContentLoaded', start); } };
 })();
 
-/* %% nbs/craft/06_file_tree.ipynb #654a40d5 */
+/* %% 06_file_tree.ipynb #654a40d5 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"ft_upload_icon": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg>", "ft_collapse_icon": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"7 20 12 15 17 20\"></polyline><polyline points=\"7 4 12 9 17 4\"></polyline><line x1=\"4\" y1=\"12\" x2=\"20\" y2=\"12\"></line></svg>", "ft_temp_editor": "<dialog id=\"solveit-temp-editor\" class=\"craft-ui craft-overlay\"><div class=\"solveit-temp-editor-bar\"><strong></strong><button type=\"button\" aria-label=\"Close editor\">×</button></div><iframe title=\"Temporary file editor\"></iframe></dialog>", "ft_create_form": "<form class=\"solveit-tree-create\"><input autocomplete=\"off\" spellcheck=\"false\" enterkeyhint=\"done\" aria-describedby=\"solveit-tree-create-error\" type=\"text\"><div id=\"solveit-tree-create-error\" role=\"alert\"></div></form>", "ft_upload_pop": "<div stack card role=\"dialog\" popover=\"auto\" class=\"craft-card solveit-tree-upload-pop\"><div class=\"solveit-tree-upload-head\"><span class=\"solveit-tree-upload-dest\"></span><button type=\"button\" class=\"solveit-tree-upload-x\" aria-label=\"Close\">×</button></div><div class=\"solveit-tree-upload-drop\">Drop files or folders here</div><div class=\"solveit-tree-upload-actions\"><button type=\"button\" secondary data-size=\"sm\" class=\"solveit-tree-upload-pick-files\">Files…</button><button type=\"button\" secondary data-size=\"sm\" class=\"solveit-tree-upload-pick-dir\">Folder…</button></div><input type=\"file\" class=\"solveit-tree-upload-input-files\" multiple hidden><input type=\"file\" class=\"solveit-tree-upload-input-dir\" webkitdirectory multiple hidden></div>", "ft_panel": "<aside id=\"solveit-file-tree-panel\" role=\"complementary\" aria-label=\"Files\"><div class=\"solveit-tree-brand\"><span class=\"solveit-tree-appname\">solveit</span></div><header><strong>Files</strong><kbd class=\"solveit-tree-shortcut\" data-hotkey=\"file-tree-toggle\">⌘B</kbd><button class=\"solveit-tree-new\" type=\"button\" aria-label=\"New dialog, file, or folder\" title=\"New dialog, file, or folder (name/ for folder)\">+</button><button class=\"solveit-tree-upload\" type=\"button\" aria-label=\"Upload files or folders\" title=\"Upload files or folders\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg></button><button class=\"solveit-tree-collapse\" type=\"button\" aria-label=\"Collapse all folders\" title=\"Collapse all folders\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"7 20 12 15 17 20\"></polyline><polyline points=\"7 4 12 9 17 4\"></polyline><line x1=\"4\" y1=\"12\" x2=\"20\" y2=\"12\"></line></svg></button><button class=\"solveit-tree-dots\" type=\"button\" aria-pressed=\"true\">.*</button><button class=\"solveit-tree-refresh\" type=\"button\" aria-label=\"Refresh files\" title=\"Refresh files\">↻</button><a href=\"/?at=.\" class=\"solveit-tree-home\" aria-label=\"Dialogs home\" title=\"Dialogs home\">⌂</a></header><input type=\"search\" placeholder=\"Filter loaded files…\" autocomplete=\"off\" class=\"solveit-tree-filter\"><div class=\"solveit-tree-status\" role=\"status\"></div><div class=\"solveit-tree-rootbar\" title=\"Right-click to create/paste/upload in root; drop here to move or upload to root\"><span class=\"solveit-tree-rootbar-path\">~/</span><span class=\"solveit-tree-rootbar-hint\">root · drop / right-click</span><button class=\"solveit-tree-row-upload\" type=\"button\" aria-label=\"Upload into root\" title=\"Upload into root\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg></button><button class=\"solveit-tree-row-more\" type=\"button\" aria-label=\"Actions for root\" title=\"New dialog, file, folder…\">⋯</button></div><div id=\"solveit-file-tree\" role=\"tree\"></div><div class=\"solveit-tree-resizer\" aria-hidden=\"true\" title=\"Drag to resize · Double-click to reset\"></div></aside>", "ft_menu": "<div popover=\"auto\" anchored role=\"menu\" class=\"craft-ui craft-menu solveit-tree-menu\"></div>", "ft_workspace": "<div class=\"solveit-tree-workspace\"></div>"});
 
-/* %% nbs/craft/06_file_tree.ipynb #bdd93cf1 */
+/* %% 06_file_tree.ipynb #bdd93cf1 */
 (() => { /* iife:fileTree */
 /* #bdd93cf1 */
 window.solveitFileTree?.disable?.();
@@ -3264,7 +3286,7 @@ async function toggle(focus = true) {
   else restoreOpen();
 })();
 
-/* %% nbs/craft/06_file_tree.ipynb #c8602651 */
+/* %% 06_file_tree.ipynb #c8602651 */
 (() => {
   window.craftDotPrompts?.disable?.();
   if (!window.__craftCMCore.features.init('dot-prompts', 'Dot-prompt markers', 'Compact empty or bare-dot prompt cells')) return;
@@ -3293,10 +3315,10 @@ async function toggle(focus = true) {
   window.craftDotPrompts = {refresh: () => markDotPrompts(), disable() { offDom?.(); }};
 })();
 
-/* %% nbs/craft/07_cell_presentation.ipynb #455c9f8a */
+/* %% 07_cell_presentation.ipynb #455c9f8a */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div popover=\"auto\" anchored role=\"menu\" id=\"craft-cell-action-menu\" class=\"craft-ui craft-menu craft-action-menu\"></div>", "action_trigger": "<button type=\"button\" class=\"craft-action-trigger\" aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"craft-cell-action-menu\">…</button>", "omit_marker": "<button type=\"button\" class=\"craft-omit-marker\"></button>"});
 
-/* %% nbs/craft/07_cell_presentation.ipynb #68ce4acb */
+/* %% 07_cell_presentation.ipynb #68ce4acb */
 (() => {
   window.craftCellChains?.disable();
   if (!window.__craftCMCore.features.init('cell-chains', 'Cell chains', 'Group consecutive notes, code, and prompts')) return;
@@ -3324,7 +3346,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
   sync();
 })();
 
-/* %% nbs/craft/07_cell_presentation.ipynb #958ca2ad */
+/* %% 07_cell_presentation.ipynb #958ca2ad */
 (() => {
   window.craftActionMenus?.disable();
   if (window.CRAFT_ACTION_MENUS === false || !window.__craftCMCore.features.init('action-menus', 'Compact action menus', 'Collapse card action strips into popover menu')) return;
@@ -3489,7 +3511,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
   sync();
 })();
 
-/* %% nbs/craft/07_cell_presentation.ipynb #b89894f9 */
+/* %% 07_cell_presentation.ipynb #b89894f9 */
 (() => {
   const {mountTpl, qs, qsa, on, onCells, notify, SOLVEIT, features} = window.__craftCMCore;
   const preserved = qsa('.editable.craft-omitted').map(e => e.id);
@@ -3621,7 +3643,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
   sync();
 })();
 
-/* %% nbs/craft/07_cell_presentation.ipynb #0ef67c86 */
+/* %% 07_cell_presentation.ipynb #0ef67c86 */
 (() => {
   window.craftParts?.disable();
   if (!window.__craftCMCore.features.init('cell-parts', 'Three-state part minimize', 'Cycle input/output between expanded, collapsed, and hidden')) return;
@@ -3762,13 +3784,14 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
   sync();
 })();
 
-/* %% nbs/craft/09_cell_insertion.ipynb #99c8fe76 */
+/* %% 09_cell_insertion.ipynb #99c8fe76 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"insert_trigger": "<button class=\"craft-nav-icon-btn\" type=\"button\" hidden popovertarget=\"craft-insert-preview-menu\" id=\"craft-insert-preview\" name=\"craft-insert-preview\"></button>", "insert_menu": "<div popover=\"auto\" anchored id=\"craft-insert-preview-menu\" class=\"craft-ui craft-menu\"><small>New cell type</small><button type=\"button\" data-kind=\"Code\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>Code</button><button type=\"button\" data-kind=\"Note\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>Note</button><button type=\"button\" data-kind=\"Raw\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>Raw</button><button type=\"button\" data-kind=\"Prompt\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>Prompt</button></div>", "desk_edge_below": "<button type=\"button\" class=\"craft-desk-edge\" data-edge=\"below\" aria-label=\"Insert cell below (drag to pick type)\"><span class=\"craft-desk-edge-pill\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6v12M6 12h12\"></path></svg><span class=\"craft-desk-edge-kind\"></span></span></button>", "desk_picker": "<div id=\"craft-desk-picker\" class=\"craft-type-picker\" popover=\"auto\" role=\"menu\"><div class=\"craft-type-picker-head craft-desk-picker-head\"></div><div class=\"craft-type-picker-opts craft-desk-picker-opts\"><button role=\"menuitem\" data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span><kbd>C</kbd></button><button role=\"menuitem\" data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span><kbd>N</kbd></button><button role=\"menuitem\" data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span><kbd>P</kbd></button><button role=\"menuitem\" data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span><kbd>R</kbd></button></div></div>", "optimistic_cell": "<div class=\"editable craft-opt-cell\" data-craft-optimistic=\"1\"><div class=\"uk-card uk-card-default msg-card card-in\"><div class=\"uk-card-header\"><nav class=\"monster-navbar\"><div class=\"grow\"><p></p></div></nav></div><div class=\"msg-body\"><div class=\"msg-content\"></div></div><form hidden><textarea name=\"content\"></textarea></form></div></div>", "empty_add": "<div id=\"craft-empty-add\"><span class=\"craft-empty-add-label\">Empty dialog — press a/b or add your first cell</span><div class=\"craft-empty-add-btns\"><button data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span></button><button data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span></button><button data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span></button><button data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span></button></div></div>", "cell_icon_Code": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>", "cell_icon_Note": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>", "cell_icon_Raw": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>", "cell_icon_Prompt": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>", "desk_icon_Code": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>", "desk_icon_Note": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>", "desk_icon_Raw": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>", "desk_icon_Prompt": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>"});
 window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code", "Note", "Prompt", "Raw"], "key_to_type": {"c": "Code", "n": "Note", "p": "Prompt", "r": "Raw"}, "slash_map": {"c": "Code", "code": "Code", "n": "Note", "note": "Note", "p": "Prompt", "prompt": "Prompt", "r": "Raw", "raw": "Raw"}});
 
-/* %% nbs/craft/09_cell_insertion.ipynb #6d845b7d */
+/* %% 09_cell_insertion.ipynb #6d845b7d */
 (() => {
   window.craftInsertPreview?.disable();
+  if (window.__craftCMCore?.isSvelteit) return;
   if (!window.__craftCMCore.features.init('insert-preview', 'Insert type picker', 'Typed A/B optimistic cell insertion')) return;
   if (!window.__craftCMCore.qs(window.__craftCMCore.SOLVEIT.sel.dialog)) return;
   const types = {Code: 1, Note: 1, Raw: 1, Prompt: 1};
@@ -4035,10 +4058,11 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   sync();
 })();
 
-/* %% nbs/craft/09_cell_insertion.ipynb #55053b2e */
+/* %% 09_cell_insertion.ipynb #55053b2e */
 /* ── Desktop UX: hover-edge drag-to-insert, click-margin escape, Shift+A/B seam picker & slash-morph ── */
 (() => {
   window.craftDesktopUX?.disable?.();
+  if (window.__craftCMCore?.isSvelteit) return;
   if (!window.__craftCMCore.features.init('desktop-ux', 'Desktop insertion UX', 'Hover-edge drag handle, Shift+A/B seam picker, slash-morph')) return;
   const {mountTpl, qs, on, SOLVEIT} = window.__craftCMCore;
   if (!qs(SOLVEIT.sel.dialog)) return;
@@ -4290,9 +4314,10 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   };
 })();
 
-/* %% nbs/craft/09_cell_insertion.ipynb #dc465295 */
+/* %% 09_cell_insertion.ipynb #dc465295 */
 (() => {
   window.craftImageDrop?.disable();
+  if (window.__craftCMCore?.isSvelteit) return;
   if (!window.__craftCMCore.features.init('image-drop', 'Image drop upload', 'Drop images onto code/note/prompt cards')) return;
   const {on, notify: coreNotify, SOLVEIT, kid, htmxPost, getCellInputText} = window.__craftCMCore;
   const target = e => e.target.closest?.(`${SOLVEIT.sel.cell} > .card-in:is([data-mtype="code"],[data-mtype="note"],[data-mtype="prompt"])`);
@@ -4364,14 +4389,15 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   }};
 })();
 
-/* %% nbs/craft/10_code_editor_c2.ipynb #e2023303 */
+/* %% 10_code_editor_c2.ipynb #e2023303 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"c2_tooltip_portal": "<div id=\"craft-c2-tooltips\" class=\"craft-c2-tooltips\"></div>", "c2_ai_form": "<form class=\"craft-ui craft-c2-ai-form\"><input name=\"query\" autocomplete=\"off\" placeholder=\"Enter your query... (Enter to apply, Esc to cancel)\" type=\"text\" class=\"craft-c2-ai-input\"></form>", "c2_spinner": "<span spinner class=\"craft-ui craft-c2-spinner\">Loading…</span>", "c2_sighelp": "<div class=\"craft-c2-sighelp\"><div class=\"craft-c2-sig-head\"><span class=\"craft-c2-sig-label\"></span><span class=\"craft-c2-sig-nav\" hidden><button type=\"button\" data-dir=\"-1\">▲</button><span class=\"craft-c2-sig-count\"></span><button type=\"button\" data-dir=\"1\">▼</button></span></div><div class=\"craft-c2-sig-meta\" hidden></div><pre class=\"craft-c2-sig-doc\" hidden></pre></div>"});
 
-/* %% nbs/craft/10_code_editor_c2.ipynb #d0e1d53d */
+/* %% 10_code_editor_c2.ipynb #d0e1d53d */
 (() => { /* iife:craftC2 */
 /* #d0e1d53d */
 window.craftC2?.disable();
   const CORE = window.__craftCMCore;
+  if (CORE?.isSvelteit) return;
   if (!CORE.features.init('code-editor', 'Inline Code Editor (C2)', 'CodeMirror 6 inline editing for code cells')) return;
   const {SOLVEIT, mountTpl, qsa, on, store, patch, isMac, normId, LANG_ALIASES, langCache, isDark, buildStyles} = CORE;
   const staticHlText = new WeakMap(), smartSelHist = new WeakMap();
@@ -5598,10 +5624,11 @@ async function openCell(id, selSpec = null) {
   sync();
 })();
 
-/* %% nbs/craft/11_markdown_editor.ipynb #6c51ec83 */
+/* %% 11_markdown_editor.ipynb #6c51ec83 */
 (() => {
   window.craftInlineNote?.disable?.();
   window.craftInlineText?.disable?.();
+  if (window.__craftCMCore?.isSvelteit) return;
   if (!window.__craftCMCore?.features?.init?.('markdown-editor', 'Inline Markdown & Raw Editor', 'Obsidian-style Live Preview CM6 editor for note, prompt, and raw cells')) return;
   if (!document.querySelector(window.__craftCMCore.SOLVEIT.sel.dialog)) return;
   if (!document.querySelector('script[data-craft-md="1"]')) {
@@ -5612,14 +5639,15 @@ async function openCell(id, selSpec = null) {
   }
 })();
 
-/* %% nbs/craft/12_mobile.ipynb #83f4bb08 */
+/* %% 12_mobile.ipynb #83f4bb08 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mb_bar": "<nav id=\"craft-mbar\" aria-label=\"Mobile toolbar\" data-mode=\"idle\"><div class=\"craft-mbar-row\" data-row=\"idle\"><button type=\"button\" data-act=\"nav\" aria-label=\"Menu\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h16M4 12h16M4 18h16\"></path></svg><span>Menu</span></button><button type=\"button\" data-act=\"files\" aria-label=\"Files\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z\"></path></svg><span>Files</span></button></div><div class=\"craft-mbar-row\" data-row=\"edit\"><button type=\"button\" data-act=\"tab\" aria-label=\"Tab\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12h13m-4-4 4 4-4 4M20 6v12\"></path></svg><span>Tab</span></button><span class=\"craft-mbar-spacer\"></span><button type=\"button\" data-act=\"run\" aria-label=\"Run\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 5v14l11-7z\"></path></svg><span>Run</span></button><button type=\"button\" data-act=\"done\" aria-label=\"Done\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"></path></svg><span>Done</span></button></div></nav>", "mb_backdrop": "<div id=\"craft-mobile-backdrop\" class=\"craft-mobile-backdrop\"></div>", "mb_jump_btn": "<button type=\"button\" aria-label=\"Jump to bottom\" id=\"craft-scroll-bottom\" name=\"craft-scroll-bottom\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14m-6-6 6 6 6-6\"></path></svg></button>", "mb_picker": "<div id=\"craft-edge-picker\" class=\"craft-type-picker\" popover=\"auto\" role=\"menu\" aria-label=\"Insert cell\"><div class=\"craft-type-picker-head craft-edge-picker-head\"></div><div class=\"craft-type-picker-opts craft-edge-picker-opts\"><button role=\"menuitem\" data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span></button><button role=\"menuitem\" data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span></button><button role=\"menuitem\" data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span></button><button role=\"menuitem\" data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span></button></div></div>", "mb_bulge_above": "<button type=\"button\" data-edge=\"above\" tabindex=\"-1\" aria-label=\"Insert cell above\" class=\"craft-edge-bulge\"><svg aria-hidden=\"true\" viewbox=\"0 0 36 10\" width=\"36\" height=\"10\"><path class=\"craft-edge-stroke\" d=\"M0 9 C9 9 12 1.5 18 1.5 C24 1.5 27 9 36 9\"></path></svg></button>", "mb_bulge_below": "<button type=\"button\" data-edge=\"below\" tabindex=\"-1\" aria-label=\"Insert cell below\" class=\"craft-edge-bulge\"><svg aria-hidden=\"true\" viewbox=\"0 0 36 10\" width=\"36\" height=\"10\"><path class=\"craft-edge-stroke\" d=\"M0 1 C9 1 12 8.5 18 8.5 C24 8.5 27 1 36 1\"></path></svg></button>"});
 
-/* %% nbs/craft/12_mobile.ipynb #87343c83 */
+/* %% 12_mobile.ipynb #87343c83 */
 (() => { /* iife:mobileBar */
 /* #87343c83 */
 window.craftMobileBar?.disable();
   const CORE = window.__craftCMCore;
+  if (CORE?.isSvelteit) return;
   if (!CORE.features.init('mobile-bar', 'Mobile Bottom Toolbar', 'Mobile editing bar, cell-edge insertion bulges, and tap-to-select')) return;
   const root = document.documentElement;
   const {SOLVEIT, mountTpl, qs, qsa, on, htmxPost, patch, rafOnce, onDomChange, sleep, waitForNewCell, notify, kid} = CORE;
@@ -6069,10 +6097,10 @@ window.craftMobileBar?.disable();
   };
 })();
 
-/* %% nbs/craft/13_context_control.ipynb #1dc6810b */
+/* %% 13_context_control.ipynb #1dc6810b */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"ctx_staging_bar": "<div id=\"craft-ab-bar\" class=\"craft-ui\" role=\"region\" aria-label=\"All-But context staging\"><span class=\"craft-ab-summary\" data-ref=\"summary\"></span><select aria-label=\"Context presets\" data-ref=\"preset\" class=\"craft-ab-preset\"><option value=\"\">Presets…</option></select><button data-ref=\"save\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-save\">Save preset</button><button data-ref=\"perm\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-perm\">Apply perm</button><button data-ref=\"run\" type=\"button\" data-size=\"xs\" class=\"craft-ab-run\">Run prompt</button><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-cancel\">Cancel</button></div>", "ctx_recover_bar": "<div id=\"craft-ab-recover\" class=\"craft-ui\" role=\"alert\"><span class=\"craft-ab-rec-msg\" data-ref=\"msg\">Pre-All-But cell visibility snapshot detected.</span><button data-ref=\"restore\" type=\"button\" data-size=\"xs\">Restore pre-All-But visibility</button><button data-ref=\"dismiss\" type=\"button\" secondary data-size=\"xs\">Dismiss</button></div>", "ctx_meter": "<button type=\"button\" aria-label=\"Active AI context budget\" id=\"craft-ctx-meter\" class=\"craft-ctx-meter\" title=\"Active AI context budget (click to preview what the AI sees)\" name=\"craft-ctx-meter\"><span class=\"craft-ctx-meter-val\" data-ref=\"val\">0 tok</span></button>", "ctx_preview_modal": "<dialog aria-label=\"What the AI Sees preview\" id=\"craft-ai-preview\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-ctx-prev-card\"><div class=\"craft-modal-head\"><strong>What the AI Sees</strong><span class=\"craft-ctx-prev-total\" data-ref=\"total\"></span><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-ctx-prev-note\">Approximation of dialog cells sent to the AI. Server-side system prompts, tool schemas, and CRAFT.ipynb injections are not inspectable from the client.</div><div class=\"craft-ctx-prev-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"heat\" type=\"button\" secondary data-size=\"xs\">Toggle heat strip</button><button data-ref=\"savePreset\" type=\"button\" secondary data-size=\"xs\">Save as preset</button><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "ctx_tb_fix_btn": "<button type=\"button\" class=\"craft-tb-fix-btn\" title=\"Insert a prompt below and run All-But scoped to this failing cell and traceback\">Ask AI about this error</button>"});
 
-/* %% nbs/craft/13_context_control.ipynb #8e750387 */
+/* %% 13_context_control.ipynb #8e750387 */
 (() => { /* iife:craftContext */
 /* #8e750387 */
 window.craftContext?.disable?.();
@@ -6706,7 +6734,7 @@ window.craftContext = {
 };
 })();
 
-/* %% nbs/craft/14_font_settings.ipynb #6c6c311e */
+/* %% 14_font_settings.ipynb #6c6c311e */
 (() => {
   window.craftFonts?.disable?.();
   const CORE = window.__craftCMCore;
@@ -6758,13 +6786,14 @@ window.craftContext = {
   };
 })();
 
-/* %% nbs/craft/15_structural_ops.ipynb #c190c6dc */
+/* %% 15_structural_ops.ipynb #c190c6dc */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"struct_batch_bar": "<div id=\"craft-batch-bar\" class=\"craft-ui\" role=\"toolbar\" aria-label=\"Multi-cell batch actions\"><span class=\"craft-batch-count\" data-ref=\"count\">0 selected</span><button data-act=\"allbut\" type=\"button\" secondary data-size=\"xs\">All-But</button><button data-act=\"omit\" type=\"button\" secondary data-size=\"xs\">Omit</button><button data-act=\"hide\" type=\"button\" secondary data-size=\"xs\">Hide AI</button><button data-act=\"partition\" type=\"button\" secondary data-size=\"xs\">Partition</button><button data-act=\"merge\" data-ref=\"mergeBtn\" type=\"button\" secondary data-size=\"xs\">Merge</button><button data-act=\"up\" aria-label=\"Move selection up\" type=\"button\" secondary data-size=\"xs\" title=\"Move up (Alt+Up)\">↑</button><button data-act=\"down\" aria-label=\"Move selection down\" type=\"button\" secondary data-size=\"xs\" title=\"Move down (Alt+Down)\">↓</button><button data-act=\"send\" type=\"button\" secondary data-size=\"xs\">Send to…</button><button data-act=\"delete\" type=\"button\" danger data-size=\"xs\">Delete</button></div>", "struct_partition_modal": "<dialog aria-label=\"Partition Dialog\" id=\"craft-partition-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Partition Dialog</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><div class=\"craft-ctx-prev-note\">Note: Each Solveit dialog owns its own kernel (kid). The newly created dialog will start with a fresh kernel state.</div><div class=\"craft-part-modes\" data-ref=\"modes\"><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"split\" checked><span> Split here — keep cells above, move cut &amp; below to new dialog</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"fork\"><span> Fork from here — duplicate dialog and drop everything below cut</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"extract\"><span> Extract selection — copy or move selected cells to new dialog</span></label></div><div class=\"craft-part-field\"><label class=\"craft-part-lbl\">New dialog name</label><input placeholder=\"new_dialog.ipynb\" data-ref=\"name\" type=\"text\"></div><div class=\"craft-part-extra\" data-ref=\"extractOpts\"><label class=\"craft-part-opt\"><input type=\"checkbox\" data-ref=\"moveSel\"><span> Remove extracted cells from current dialog (move)</span></label><label class=\"craft-part-opt\"><input type=\"checkbox\" data-ref=\"leaveLink\" checked><span> Leave a note with a link to the new dialog</span></label></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button><button data-ref=\"go\" type=\"button\" data-size=\"xs\">Create dialog</button></div></div></dialog>", "struct_send_modal": "<dialog aria-label=\"Send cells to another dialog\" id=\"craft-send-dialog-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Send Cell(s) to Another Dialog</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><input placeholder=\"Filter dialogs…\" data-ref=\"filter\" type=\"text\"><label class=\"craft-part-opt\"><input type=\"checkbox\" data-ref=\"moveFlag\"><span> Move (delete from current dialog after copying)</span></label><div class=\"craft-send-list\" data-ref=\"list\"></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button></div></div></dialog>"});
 
-/* %% nbs/craft/15_structural_ops.ipynb #f52d5c1c */
+/* %% 15_structural_ops.ipynb #f52d5c1c */
 (() => { /* iife:craftStruct */
 /* #f52d5c1c */
 window.craftStruct?.disable?.();
+if (window.__craftCMCore?.isSvelteit) return;
 if (!document.getElementById('dialog-container')) return;
 
 const CORE = window.__craftCMCore;
@@ -7224,10 +7253,10 @@ window.craftStruct = {
 };
 })();
 
-/* %% nbs/craft/16_navigation_reference.ipynb #6ff334b4 */
+/* %% 16_navigation_reference.ipynb #6ff334b4 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"nav_minimap": "<aside id=\"craft-minimap\" class=\"craft-ui\" role=\"navigation\" aria-label=\"Dialog outline and minimap\"><div class=\"craft-rail-head\"><strong>Outline</strong><button type=\"button\" aria-label=\"Close outline rail\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-rail-list\" data-ref=\"list\"></div></aside>", "nav_ref_pane": "<aside id=\"craft-ref-pane\" class=\"craft-ui\" role=\"complementary\" aria-label=\"Pinned reference cells\"><div class=\"craft-ref-resizer\" aria-hidden=\"true\" title=\"Drag to resize reference pane\" data-ref=\"resizer\"></div><div class=\"craft-rail-head\"><strong>Reference Pane</strong><button type=\"button\" aria-label=\"Close reference pane\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-ref-list\" data-ref=\"list\"></div></aside>"});
 
-/* %% nbs/craft/16_navigation_reference.ipynb #79923e1b */
+/* %% 16_navigation_reference.ipynb #79923e1b */
 (() => { /* iife:craftNavRef */
 /* #79923e1b */
 window.craftNavRef?.disable?.();
@@ -7492,10 +7521,11 @@ window.craftNavRef = {
 };
 })();
 
-/* %% nbs/craft/17_cell_history.ipynb #d8270fe6 */
+/* %% 17_cell_history.ipynb #d8270fe6 */
 (() => {
   window.craftHistory?.disable?.();
   const CORE = window.__craftCMCore;
+  if (!CORE || CORE.isSvelteit) return;
   if (!CORE || !CORE.qs(CORE.SOLVEIT.sel.dialog) || !CORE.features.init('cell-history', 'Cell History', 'Session cell version snapshots and AI edit diff review')) return;
   const {SOLVEIT, qs} = CORE;
   let loading = null;
@@ -7528,7 +7558,7 @@ window.craftNavRef = {
   if (qs(`${SOLVEIT.sel.cell}[data-diff]`)) load();
 })();
 
-/* %% nbs/craft/18_tts_reader.ipynb #cc0d8e58 */
+/* %% 18_tts_reader.ipynb #cc0d8e58 */
 (() => {
   window.craftTTS?.disable?.();
   const CORE = window.__craftCMCore;
@@ -7569,7 +7599,7 @@ window.craftNavRef = {
   };
 })();
 
-/* %% nbs/craft/19_bug_capture.ipynb #35f3f088 */
+/* %% 19_bug_capture.ipynb #35f3f088 */
 (() => {
   window.craftBugCapture?.disable?.();
   const CORE = window.__craftCMCore;

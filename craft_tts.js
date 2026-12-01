@@ -1,7 +1,7 @@
-/* %% nbs/craft/18_tts_reader.ipynb #eaf85955 */
+/* %% 18_tts_reader.ipynb #eaf85955 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"tts_bar": "<div id=\"craft-tts-bar\" class=\"craft-ui\" role=\"region\" aria-label=\"Text-to-speech player\"><button type=\"button\" aria-label=\"Previous cell\" data-ref=\"prev\" class=\"craft-tts-btn\" title=\"Previous cell\">⏮</button><button type=\"button\" aria-label=\"Play or pause\" data-ref=\"play\" class=\"craft-tts-btn\" title=\"Play / Pause\">⏸</button><button type=\"button\" aria-label=\"Next cell\" data-ref=\"next\" class=\"craft-tts-btn\" title=\"Next cell\">⏭</button><select aria-label=\"Reading speed\" data-ref=\"rate\" class=\"craft-tts-rate\"><option value=\"1\">1.0×</option><option value=\"1.25\">1.25×</option><option value=\"1.5\">1.5×</option><option value=\"1.75\">1.75×</option><option value=\"2\">2.0×</option></select><span class=\"craft-tts-status\" data-ref=\"status\"></span><button type=\"button\" aria-label=\"Stop reading\" data-ref=\"stop\" class=\"craft-tts-btn\" title=\"Stop\">×</button></div>"});
 
-/* %% nbs/craft/18_tts_reader.ipynb #ffd7c180 */
+/* %% 18_tts_reader.ipynb #ffd7c180 */
 (() => { /* iife:craftTTS */
 /* #ffd7c180 */
 window.craftTTS?.disable?.();

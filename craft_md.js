@@ -1,10 +1,11 @@
-/* %% nbs/craft/11_markdown_editor.ipynb #65ff7306 */
+/* %% 11_markdown_editor.ipynb #65ff7306 */
 (() => { /* iife:craftMd */
 /* #65ff7306 */
 window.craftInlineNote?.disable?.();
   window.craftInlineText?.disable?.();
   window.craftMd?.disable?.();
   const CORE = window.__craftCMCore;
+  if (CORE?.isSvelteit) return;
   if (!CORE?.features?.isEnabled?.('markdown-editor')) return;
   const {SOLVEIT, LOCAL_CM_BASE, CM_DEPS, isMac, isDark, normId, getCellEl, normalizeText} = CORE;
   if (!document.querySelector(SOLVEIT.sel.dialog)) return;

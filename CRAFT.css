@@ -306,7 +306,7 @@ dialog::backdrop { background: oklch(from var(--n2) l c h / .4); }
 :is(button, a[button])[data-size="sm"] { --pad-block: 4px; --pad-inline: 10px; font-size: 12.5px; }
 }
 
-/* %% nbs/craft/01_theme_and_tokens.ipynb #36e355dc */
+/* %% 01_theme_and_tokens.ipynb #36e355dc */
 /* ══ Solveit "borderless" restyle · Tokyo Night Pure ══════════════════
    Intent: cells float on one continuous canvas, full width, minimal chrome,
    separated by spacing and faint tone steps rather than boxes.
@@ -418,7 +418,8 @@ html.dark[class*="uk-theme-"] {
 
 @layer craft-theme {
 html.dark,
-html.dark[class*="uk-theme-"] {
+html.dark[class*="uk-theme-"],
+html:has(main.notebook) {
   /* Semantic color tokens (Tokyo Night Pure) */
   --craft-bg: #1f2030;
   --craft-surface: #1a1b26;
@@ -455,6 +456,69 @@ html.dark[class*="uk-theme-"] {
   --craft-copy-bg: #16161ee6;
   --craft-shadow: 0 8px 24px #000a;
 }
+
+}
+/* ── Svelteit (/svelteit/dialog_) native token & surface mapping ───── */
+html:has(main.notebook) {
+  --color-background: var(--craft-bg);
+  --color-surface: var(--craft-recessed);
+  --color-text: var(--craft-fg);
+  --color-muted: var(--craft-muted);
+  --color-border: var(--craft-border);
+  --color-accent: var(--craft-accent);
+  --color-on-accent: var(--craft-recessed);
+  --n-3: var(--craft-recessed);
+  --n-2: var(--craft-surface);
+  --n-1: var(--craft-border);
+  --n1: var(--craft-muted);
+  --n2: var(--craft-fg);
+  --font: var(--craft-prose-family);
+  --font-mono: var(--craft-code-family);
+  --prose-leading: var(--craft-prose-lh);
+}
+@media (hover: none) and (pointer: coarse), (max-width: 640px) {
+  html:has(main.notebook) {
+    --craft-prose: 15px;
+    --craft-code: 13.5px;
+  }
+}
+@media (max-width: 640px) { body:has(main.notebook) #craft-bug-help-btn { display: none !important; } }
+html:has(main.notebook) main.notebook {
+  background: var(--craft-bg);
+  color: var(--craft-fg);
+  font-family: var(--craft-prose-family);
+}
+html:has(main.notebook) header.notebook-header {
+  background: var(--craft-recessed);
+  border-bottom: 1px solid var(--craft-border-soft);
+}
+main.notebook article.message [prose] {
+  font-family: var(--craft-prose-family);
+  font-size: var(--craft-prose);
+  line-height: var(--craft-prose-lh);
+  font-weight: 360;
+  font-stretch: 75%;
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1, "onum" 0;
+  color: var(--craft-fg);
+}
+main.notebook article.message [prose] :is(strong, b, th, h1, h2, h3, h4, h5, h6) {
+  font-weight: 650;
+  color: var(--craft-fg-strong);
+}
+main.notebook article.message pre.code,
+main.notebook article.message code {
+  font-family: var(--craft-code-family);
+  font-size: var(--craft-code);
+  line-height: var(--craft-code-lh);
+}
+main.notebook article.message[data-type="code"] .pane.input,
+main.notebook section.composer {
+  background: var(--craft-recessed);
+  border-color: var(--craft-border);
+}
+main.notebook article.message.selected {
+  box-shadow: inset 2px 0 0 var(--craft-accent);
 }
 
 /* ── 1. Canvas and scroller ─────────────────────────────────────────── */
@@ -571,7 +635,7 @@ div.editable[data-diff="added"] { background: transparent !important; }
   background-color: var(--craft-bg) !important;
 }
 
-/* %% nbs/craft/01_theme_and_tokens.ipynb #7030195b */
+/* %% 01_theme_and_tokens.ipynb #7030195b */
 /* Input code uses --craft-code (section 2); line-height comes from the global rule there */
 .card-in .msg-content pre {
   font-size: var(--craft-code);
@@ -639,7 +703,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 .msg-card[data-mtype="note"] { background: transparent !important; }
 
-/* %% nbs/craft/01_theme_and_tokens.ipynb #8d5b9ad0 */
+/* %% 01_theme_and_tokens.ipynb #8d5b9ad0 */
 /* ── 13. Tokyo Night cohesion for Solveit-native overlays & panels ─────
    Base surfaces, borders, buttons, tabs, and inputs now inherit from the
    remapped FrankenUI/Tailwind theme tokens above; only structural/accent
@@ -918,31 +982,36 @@ html.craft-mobile .craft-menu::before {
 html.craft-mobile .craft-ui.craft-menu button, html.craft-mobile .craft-menu button { padding: 12px 14px; font-size: 15px; border-radius: 8px; }
 
 /* ── Per-cell-type typography bindings (Font Settings 4.1) ────────── */
-.msg-card.card-in[data-mtype="prompt"] :is(.msg-content, .msg-content .prose) {
+.msg-card.card-in[data-mtype="prompt"] :is(.msg-content, .msg-content .prose),
+main.notebook article.message[data-type="prompt"] .pane.input [prose] {
   font-family: var(--craft-font-prompt-family) !important;
   font-size: var(--craft-font-prompt-size) !important;
   line-height: var(--craft-font-prompt-lh) !important;
   font-weight: var(--craft-font-prompt-weight) !important;
 }
-.msg-card.card-out[data-mtype="prompt"] :is(.msg-content, .msg-content .prose) {
+.msg-card.card-out[data-mtype="prompt"] :is(.msg-content, .msg-content .prose),
+main.notebook article.message[data-type="prompt"] .pane.output [prose] {
   font-family: var(--craft-font-response-family) !important;
   font-size: var(--craft-font-response-size) !important;
   line-height: var(--craft-font-response-lh) !important;
   font-weight: var(--craft-font-response-weight) !important;
 }
-.msg-card.card-in[data-mtype="note"] :is(.msg-content, .msg-content .prose) {
+.msg-card.card-in[data-mtype="note"] :is(.msg-content, .msg-content .prose),
+main.notebook article.message[data-type="note"] [prose] {
   font-family: var(--craft-font-note-family) !important;
   font-size: var(--craft-font-note-size) !important;
   line-height: var(--craft-font-note-lh) !important;
   font-weight: var(--craft-font-note-weight) !important;
 }
-.msg-card[data-mtype="code"] :is(.msg-content pre, .msg-content code, .craft-c2-host .cm-editor) {
+.msg-card[data-mtype="code"] :is(.msg-content pre, .msg-content code, .craft-c2-host .cm-editor),
+main.notebook article.message[data-type="code"] :is(pre.code, code) {
   font-family: var(--craft-font-code-family) !important;
   font-size: var(--craft-font-code-size) !important;
   line-height: var(--craft-font-code-lh) !important;
   font-weight: var(--craft-font-code-weight) !important;
 }
-.msg-card[data-mtype="raw"] :is(.msg-content, .msg-content pre, .msg-content code) {
+.msg-card[data-mtype="raw"] :is(.msg-content, .msg-content pre, .msg-content code),
+main.notebook article.message[data-type="raw"] :is([data-role="message-source"], pre, code) {
   font-family: var(--craft-font-raw-family) !important;
   font-size: var(--craft-font-raw-size) !important;
   line-height: var(--craft-font-raw-lh) !important;
@@ -963,7 +1032,7 @@ html.craft-mobile .craft-ui.craft-menu button, html.craft-mobile .craft-menu but
   font-size: 12px;
 }
 
-/* %% nbs/craft/03_hotkey_manager.ipynb #4ae55718 */
+/* %% 03_hotkey_manager.ipynb #4ae55718 */
 /* ── Hotkey manager modal (overlay/card/header/body/footer/buttons via answerui + primitives) ── */
 /* Native <dialog> renders in the browser top layer; no z-index needed. */
 .hk-modal { width: min(560px, calc(100vw - 32px)); max-height: 74vh; display: flex; flex-direction: column; font-size: 13px; line-height: 1.4; }
@@ -984,7 +1053,7 @@ html.craft-mobile .craft-ui.craft-menu button, html.craft-mobile .craft-menu but
 
 html.craft-mobile .hk-overlay { padding: 8px; }
 
-/* %% nbs/craft/04_cm_core.ipynb #cm6_shared_css */
+/* %% 04_cm_core.ipynb #cm6_shared_css */
 /* ── Shared CodeMirror 6 editor base (.craft-cm-host on C2 & Markdown/Raw) ── */
 .craft-cm-host { position: relative; min-height: 18px; }
 .craft-cm-host .cm-editor, .craft-cm-host .cm-editor.cm-focused { background: transparent !important; outline: none !important; }
@@ -1019,7 +1088,7 @@ html.craft-mobile .hk-overlay { padding: 8px; }
 html.craft-mobile .craft-cm-host .cm-content { white-space: pre-wrap !important; overflow-wrap: anywhere; word-break: normal; flex-shrink: 1 !important; min-width: 0; }
 html.craft-mobile .craft-cm-host .cm-search :is(input, button) { font-size: 14px; padding: 6px 8px; }
 
-/* %% nbs/craft/05_dialog_chrome.ipynb #e965a7e0 */
+/* %% 05_dialog_chrome.ipynb #e965a7e0 */
 /* Reserve top-right space inside desktop top nav so #craft-mobile-toggle never overlaps navbar buttons. */
 html:not(.craft-mobile) .uk-container > nav.monster-navbar {
   padding-right: 44px !important;
@@ -1187,7 +1256,7 @@ html.craft-mobile #solveit-launcher ul { max-height: 60dvh; }
 html.craft-mobile #solveit-launcher li { padding: 11px 12px; font-size: 14px; }
 html.craft-mobile #solveit-launcher li .hint { display: none; }
 
-/* %% nbs/craft/06_file_tree.ipynb #445de251 */
+/* %% 06_file_tree.ipynb #445de251 */
 /* ── Lightweight file tree prototype ─────────────────────────────────── */
 .solveit-tree-row-more { display: none; }
 .solveit-tree-workspace {
@@ -1382,7 +1451,7 @@ html.craft-mobile #solveit-temp-editor .solveit-temp-editor-bar { flex-basis: 48
 html.craft-mobile #solveit-temp-editor .solveit-temp-editor-bar strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 html.craft-mobile #solveit-temp-editor .solveit-temp-editor-bar button { min-width: 44px; min-height: 44px; font-size: 1.8rem; }
 
-/* %% nbs/craft/07_cell_presentation.ipynb #86a51619 */
+/* %% 07_cell_presentation.ipynb #86a51619 */
 .editable.craft-chain-next { margin-bottom: 0 !important; padding-bottom: 0 !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 .editable.craft-chain-prev { margin-top: 0 !important; padding-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
 .editable.craft-chain-next > .msg-card { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
@@ -1649,7 +1718,7 @@ html.craft-mobile .msg-card > .uk-card-header nav > div.grow > p,
 html.craft-mobile .msg-card[data-mtype="prompt"] > .uk-card-header nav > div.grow > p > span { opacity: 1; }
 html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { padding: 6px 10px; font-size: 13px; }
 
-/* %% nbs/craft/08_tables.ipynb #e0f93c6f */
+/* %% 08_tables.ipynb #e0f93c6f */
 /* ── 16. Tables (typrose prose layer + answerstyle code-output layer) ── */
 .editable > .msg-card,
 .editable > .msg-card > .msg-body,
@@ -1657,7 +1726,7 @@ html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { pa
 .editable > .msg-card .msg-content .prose { min-width: 0; max-width: 100%; }
 
 /* Prose & markdown tables (notes, prompts, prompt replies) — typrose / answerstyle [prose] */
-.msg-card:not([data-mtype="code"]) .msg-content table {
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table {
   display: block; width: fit-content; max-width: 100%; overflow-x: auto;
   -webkit-overflow-scrolling: touch; border-collapse: collapse;
   margin: 0.75em 0; background: transparent; border: 0;
@@ -1667,38 +1736,38 @@ html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { pa
   font-variant-numeric: tabular-nums lining-nums !important;
   color: var(--craft-fg);
 }
-.msg-card:not([data-mtype="code"]) .msg-content table caption {
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table caption {
   width: max-content; max-width: 100%; padding: 0 0.5em 0.375em;
   color: var(--craft-muted); text-align: start;
 }
-.msg-card:not([data-mtype="code"]) .msg-content table :is(th, td) {
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table :is(th, td) {
   overflow-wrap: break-word; border: 0;
 }
-.msg-card:not([data-mtype="code"]) .msg-content table :is(th, td):not([align]) { text-align: start; }
-.msg-card:not([data-mtype="code"]) .msg-content table thead {
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table :is(th, td):not([align]) { text-align: start; }
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table thead {
   border-bottom: 1px solid var(--craft-border);
 }
-.msg-card:not([data-mtype="code"]) .msg-content table thead th {
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table thead th {
   color: var(--craft-fg-strong); font-weight: 600; vertical-align: bottom;
   padding: 0 0.5em 0.375em; background: transparent;
 }
-.msg-card:not([data-mtype="code"]) .msg-content table thead th :is(strong, code) { color: inherit; }
-.msg-card:not([data-mtype="code"]) .msg-content table tbody tr {
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table thead th :is(strong, code) { color: inherit; }
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table tbody tr {
   border-bottom: 1px solid var(--craft-border-soft);
 }
-.msg-card:not([data-mtype="code"]) .msg-content table tbody tr:last-child { border-bottom: 0; }
-.msg-card:not([data-mtype="code"]) .msg-content table tbody td {
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table tbody tr:last-child { border-bottom: 0; }
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table tbody td {
   vertical-align: baseline; padding: 0.375em 0.5em;
 }
-.msg-card:not([data-mtype="code"]) .msg-content table tfoot {
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table tfoot {
   border-top: 1px solid var(--craft-border);
 }
-.msg-card:not([data-mtype="code"]) .msg-content table tfoot td {
+:is(.msg-card:not([data-mtype="code"]) .msg-content, main.notebook article.message:not([data-type="code"]) [prose]) table tfoot td {
   vertical-align: top; padding: 0.375em 0.5em;
 }
 
 /* Code-cell tabular outputs — answerstyle [table-frame] + table[table] */
-.card-out[data-mtype="code"] .msg-content table {
+:is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table {
   display: block; width: fit-content; max-width: 100%; max-height: 480px;
   overflow: auto; -webkit-overflow-scrolling: touch;
   border-collapse: separate; border-spacing: 0;
@@ -1708,36 +1777,36 @@ html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { pa
   font-stretch: normal; font-feature-settings: "tnum" 1, "lnum" 1, "onum" 0;
   font-variant-numeric: tabular-nums lining-nums; color: var(--craft-fg);
 }
-.card-out[data-mtype="code"] .msg-content table :is(th, td) {
+:is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table :is(th, td) {
   padding: 0.35em 0.75em; white-space: nowrap; border: 0;
 }
-.card-out[data-mtype="code"] .msg-content table :is(th, td):not([align]) { text-align: start; }
-.card-out[data-mtype="code"] .msg-content table :is(th, td)[num] {
+:is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table :is(th, td):not([align]) { text-align: start; }
+:is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table :is(th, td)[num] {
   text-align: end; font-variant-numeric: tabular-nums;
 }
-.card-out[data-mtype="code"] .msg-content table thead { position: sticky; top: 0; z-index: 2; }
-.card-out[data-mtype="code"] .msg-content table thead th {
+:is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table thead { position: sticky; top: 0; z-index: 2; }
+:is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table thead th {
   background: var(--craft-recessed); color: var(--craft-fg-strong);
   font-weight: 600; vertical-align: bottom;
   border-bottom: 1px solid var(--craft-border);
 }
-.card-out[data-mtype="code"] .msg-content table :is(tbody tr + tr > *, tfoot tr > *) {
+:is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table :is(tbody tr + tr > *, tfoot tr > *) {
   border-top: 1px solid var(--craft-border-soft);
 }
-.card-out[data-mtype="code"] .msg-content table:has(> thead) > tbody th {
+:is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table:has(> thead) > tbody th {
   background: var(--craft-surface-alt); color: var(--craft-fg);
   font-weight: 500; border-right: 1px solid var(--craft-border);
 }
-.card-out[data-mtype="code"] .msg-content table tfoot th { font-weight: 600; }
-.card-out[data-mtype="code"] .msg-content table caption {
+:is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table tfoot th { font-weight: 600; }
+:is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table caption {
   caption-side: bottom; padding: 0.35em 0.75em;
   color: var(--craft-muted); font-size: 0.875em; text-align: start;
 }
 
 /* Mobile height cap for code-output tables */
-html.craft-mobile .card-out[data-mtype="code"] .msg-content table { max-height: 60dvh; }
+html.craft-mobile :is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table { max-height: 60dvh; }
 
-/* %% nbs/craft/09_cell_insertion.ipynb #fc377b4a */
+/* %% 09_cell_insertion.ipynb #fc377b4a */
 html:not(.craft-mobile) #dialog-container > .editable.craft-desk-host {
   position: relative;
   overflow: visible !important; content-visibility: visible !important; contain: none !important;
@@ -1856,7 +1925,7 @@ html.craft-mobile #craft-edge-picker .craft-edge-picker-opts { align-items: stre
 html.craft-mobile #craft-edge-picker button { flex-direction: column; justify-content: center; gap: 3px; min-width: 60px; padding: 8px 6px; border-radius: 10px; }
 html.craft-mobile #craft-edge-picker button:is([data-hot], :active) { transform: scale(1.06); }
 
-/* %% nbs/craft/10_code_editor_c2.ipynb #95488b8b */
+/* %% 10_code_editor_c2.ipynb #95488b8b */
 /* ── C2 inline CodeMirror 6 cells (base .cm-* & save-dot in 04_cm_core) ── */
 .editable:has(> .card-in[data-mtype="code"]):not([data-diff]):not(:has([data-diff])) .card-in[data-mtype="code"] .msg-content pre {
   padding: 4px 15px 4px 4px !important;
@@ -1937,7 +2006,7 @@ html.craft-mobile :is(.craft-c2-host, .craft-c2-tooltips) .cm-tooltip-autocomple
 html.craft-mobile :is(.craft-c2-host, .craft-c2-tooltips) .cm-completionDetail { max-width: 38vw; }
 html.craft-mobile .craft-c2-ai-input { font-size: 16px; padding: 8px; }
 
-/* %% nbs/craft/11_markdown_editor.ipynb #4bbf1253 */
+/* %% 11_markdown_editor.ipynb #4bbf1253 */
 /* ── Inline Markdown & Raw CM6 cells (base .cm-* & save-dot in 04_cm_core) ── */
 .editable > .card-in:is([data-mtype="note"], [data-mtype="prompt"], [data-mtype="raw"]),
 .editable > .card-out[data-mtype="prompt"] { position: relative; }
@@ -2043,7 +2112,7 @@ html.craft-mobile .craft-c2-ai-input { font-size: 16px; padding: 8px; }
 
 html.craft-mobile .craft-md-host.craft-md-mono { --craft-mono-lh: 1.4; --craft-cm-pad-y: 6px; }
 
-/* %% nbs/craft/12_mobile.ipynb #bc5b5037 */
+/* %% 12_mobile.ipynb #bc5b5037 */
 /* ══ Mobile ══════════════════════════════════════════════════════════════
    Everything below is scoped to `html.craft-mobile`, which CRAFT.js sets for
    touch-only devices (or when toggled manually). Desktop never matches these rules.
@@ -2090,7 +2159,7 @@ html.craft-mobile #dialog-container .msg-content :is(iframe, .jp-OutputArea, .ou
 html.craft-mobile #dialog-container .editable { min-width: 0; max-width: 100%; }
 html.craft-mobile .msg-card .uk-card-header :is(button, .uk-btn, a) { min-height: 28px; }
 
-/* %% nbs/craft/12_mobile.ipynb #dcf12f8d */
+/* %% 12_mobile.ipynb #dcf12f8d */
 /* ── Top/bottom brace-style cell-edge bulges & drag-to-insert picker ── */
 html.craft-mobile #dialog-container > .editable:has(> .craft-edge-bulge) {
   position: relative; z-index: 2;
@@ -2137,7 +2206,7 @@ html.craft-mobile .craft-edge-bulge .craft-edge-stroke {
 }
 html.craft-mobile .craft-edge-bulge[data-active="true"] .craft-edge-stroke { stroke: var(--craft-green); stroke-width: 2.5; }
 
-/* %% nbs/craft/12_mobile.ipynb #9d851ab8 */
+/* %% 12_mobile.ipynb #9d851ab8 */
 /* ── Bottom toolbar: floating scroll-hiding pill when idle, full-width bar when editing ── */
 html.craft-mobile #craft-mbar {
   display: block; position: fixed; z-index: 990;
@@ -2205,7 +2274,7 @@ html.craft-mobile #craft-scroll-bottom {
 html.craft-mobile #craft-scroll-bottom.visible { opacity: 1; pointer-events: auto; transform: none; }
 html.craft-mobile #craft-scroll-bottom:active { background: var(--craft-hover); color: var(--craft-accent); }
 
-/* %% nbs/craft/13_context_control.ipynb #bdde4402 */
+/* %% 13_context_control.ipynb #bdde4402 */
 /* ── Context Control, All-But, Budget Meter & Preview (13_context_control) ── */
 html.craft-ab-staging #dialog-container > .editable:not(.craft-ab-included) {
   opacity: 0.28 !important;
@@ -2358,7 +2427,7 @@ html.craft-ctx-heat-on #dialog-container > .editable.craft-ctx-heat-cell > .card
 }
 .craft-tb-fix-btn:hover { background: color-mix(in srgb, var(--craft-red) 28%, var(--craft-recessed)); }
 
-/* %% nbs/craft/14_font_settings.ipynb #e80018f9 */
+/* %% 14_font_settings.ipynb #e80018f9 */
 /* ── Font Settings Modal (14_font_settings) ────────────────────────── */
 .craft-font-card { width: min(620px, 92vw); max-height: 80vh; display: flex; flex-direction: column; overflow: hidden; }
 .craft-font-main { display: flex; flex-direction: column; overflow-y: auto; }
@@ -2384,7 +2453,7 @@ html.craft-ctx-heat-on #dialog-container > .editable.craft-ctx-heat-cell > .card
 .craft-font-preview.is-code     { font-family: var(--craft-font-code-family);     font-size: var(--craft-font-code-size);     line-height: var(--craft-font-code-lh);     font-weight: var(--craft-font-code-weight);     background: var(--craft-recessed); padding: 8px 10px; border-radius: 4px; }
 .craft-font-preview.is-raw      { font-family: var(--craft-font-raw-family);      font-size: var(--craft-font-raw-size);      line-height: var(--craft-font-raw-lh);      font-weight: var(--craft-font-raw-weight);      background: var(--craft-recessed); padding: 8px 10px; border-radius: 4px; }
 
-/* %% nbs/craft/15_structural_ops.ipynb #60d73213 */
+/* %% 15_structural_ops.ipynb #60d73213 */
 /* ── Structural Ops: Batch Bar, Partition, Send, Reorder (15_structural_ops) ── */
 #craft-batch-bar {
   position: fixed;
@@ -2434,7 +2503,7 @@ html.craft-mobile #craft-batch-bar {
   background: var(--craft-accent); box-shadow: 0 0 8px var(--craft-accent);
 }
 
-/* %% nbs/craft/16_navigation_reference.ipynb #db5fc237 */
+/* %% 16_navigation_reference.ipynb #db5fc237 */
 /* ── Minimap, Sticky Reference Pane, Stale & Scratch Badges (16_navigation_reference) ── */
 #craft-minimap, #craft-ref-pane {
   position: fixed;
@@ -2518,7 +2587,7 @@ html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index:
   background: color-mix(in srgb, var(--craft-recessed) 60%, var(--craft-bg)) !important;
 }
 
-/* %% nbs/craft/17_cell_history.ipynb #f1730052 */
+/* %% 17_cell_history.ipynb #f1730052 */
 /* ── Cell Version History & AI Edit Review (17_cell_history) ──────── */
 .craft-diff-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
@@ -2553,7 +2622,7 @@ html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index:
   font-family: var(--craft-code-family); font-size: 10.5px; color: var(--craft-fg);
 }
 
-/* %% nbs/craft/18_tts_reader.ipynb #910da447 */
+/* %% 18_tts_reader.ipynb #910da447 */
 /* ── Text-to-Speech Reader (18_tts_reader) ────────────────────────── */
 .editable.craft-tts-active {
   box-shadow: inset 3px 0 0 var(--craft-cyan) !important;
@@ -2588,7 +2657,7 @@ html.craft-mobile #craft-tts-bar {
 .craft-tts-rate { width: auto !important; height: 24px !important; padding: 0 20px 0 6px !important; font-size: 11px !important; }
 .craft-tts-status { font-family: var(--craft-code-family); font-size: 10.5px; color: var(--craft-cyan); }
 
-/* %% nbs/craft/19_bug_capture.ipynb #b19a0005 */
+/* %% 19_bug_capture.ipynb #b19a0005 */
 .craft-bug-help-btn {
   position: fixed;
   right: 16px;

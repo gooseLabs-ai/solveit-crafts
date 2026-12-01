@@ -13,6 +13,7 @@ import json, shutil, subprocess
 from collections import defaultdict
 from fastcore.nbio import read_nb
 from fastcore.utils import *
+from fastcore.meta import delegates
 from fastcore.xml import FT, ft, to_xml
 import fastcore.xml as fx
 
@@ -251,7 +252,9 @@ def stage_dist(
         staged.append(rel)
     return staged
 
+from solveit_actions.deploy import deploy_files
+
+@delegates(deploy_files)
 def deploy_dist(dist_dir=DEFAULT_DIST_DIR, **kwargs):
     "Deploy built CRAFT `dist_dir` into `/app/data/` via `solveit_actions.deploy_files`."
-    from solveit_actions import deploy_files
     return deploy_files(dist_deploy_files(dist_dir), **kwargs)

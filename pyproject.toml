@@ -22,6 +22,8 @@ craft-cdp = "craft_dev.cli:main"
 [dependency-groups]
 dev = [
     "nbdev>=3.0",
+    "fastaistyle>=0.0.21",
+    "aidialog>=0.0.45",
 ]
 
 [tool.nbdev]

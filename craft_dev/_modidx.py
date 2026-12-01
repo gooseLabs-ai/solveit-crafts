@@ -43,9 +43,8 @@ d = { 'settings': {'branch': 'main', 'doc_baseurl': '/', 'doc_host': '', 'git_ur
                                'craft_dev.cdp.smoke_dialog': ('cdp.html#smoke_dialog', 'craft_dev/cdp.py')},
             'craft_dev.chrome_ext': { 'craft_dev.chrome_ext.build_chrome_ext': ( 'chrome_ext.html#build_chrome_ext',
                                                                                  'craft_dev/chrome_ext.py')},
-            'craft_dev.cli': { 'craft_dev.cli._add_dialog_args': ('cli.html#_add_dialog_args', 'craft_dev/cli.py'),
-                               'craft_dev.cli._print_inspect_report': ('cli.html#_print_inspect_report', 'craft_dev/cli.py'),
-                               'craft_dev.cli.build_parser': ('cli.html#build_parser', 'craft_dev/cli.py'),
+            'craft_dev.cli': { 'craft_dev.cli._print_inspect_report': ('cli.html#_print_inspect_report', 'craft_dev/cli.py'),
+                               'craft_dev.cli._usage': ('cli.html#_usage', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_auth': ('cli.html#cmd_auth', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_auth_status': ('cli.html#cmd_auth_status', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_build': ('cli.html#cmd_build', 'craft_dev/cli.py'),
@@ -53,4 +52,5 @@ d = { 'settings': {'branch': 'main', 'doc_baseurl': '/', 'doc_host': '', 'git_ur
                                'craft_dev.cli.cmd_deploy': ('cli.html#cmd_deploy', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_inspect': ('cli.html#cmd_inspect', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_smoke': ('cli.html#cmd_smoke', 'craft_dev/cli.py'),
-                               'craft_dev.cli.main': ('cli.html#main', 'craft_dev/cli.py')}}}
+                               'craft_dev.cli.main': ('cli.html#main', 'craft_dev/cli.py'),
+                               'craft_dev.cli.parse_command': ('cli.html#parse_command', 'craft_dev/cli.py')}}}

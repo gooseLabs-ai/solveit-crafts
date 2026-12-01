@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "ticket-*"
+      - "support/*"
   pull_request:
   workflow_dispatch:
 
@@ -23,7 +24,7 @@ jobs:
           node-version: "lts/*"
 
       - name: Run build and extension notebook tests
-        run: uv run --no-project --with fastcore --with nbdev nbdev-test --file-re '^(03_build|05_chrome_ext)\.ipynb$'
+        run: uv run --no-project --with fastcore --with 'nbdev[exec]' nbdev-test --file-re '^(03_build|05_chrome_ext)\.ipynb$'
 
       - name: Build and stage CRAFT dist assets
         run: >-

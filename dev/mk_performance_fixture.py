@@ -9,9 +9,11 @@ Covers:
   nbdev export, heading_collapsed, raw cells, and an ANSI traceback output.
 """
 
-import hashlib, json, math, random
-from pathlib import Path
-from fastcore.nbio import mk_cell, new_nb, validate_nb, write_nb
+import hashlib, math, random
+from aidialog.dialog import Dialog, Message
+from fastcore.script import call_parse, is_cli
+from fastcore.utils import Path, dumps
+from fastcore.xml import Table, Thead, Tbody, Tr, Th, Td, to_xml
 
 
 def _cid(tag: str) -> str:
@@ -48,7 +50,7 @@ def _html_table(rows: int, cols: int, seed: int) -> str:
     rng = random.Random(seed + 1000)
     hdrs = ['idx', 'metric', 'baseline_ms', 'craft_ms', 'rss_mb', 'heap_mb', 'dom_nodes', 'layouts', 'ratio', 'status'][:cols]
     metrics = ['boot', 'scroll', 'edit_code', 'edit_md', 'htmx_swap', 'table_sort', 'filter_tree', 'outline_jump', 'ctx_meter', 'diff_view']
-    th = ''.join(f'<th>{h}</th>' for h in hdrs)
+    th = [Th(h) for h in hdrs]
     trs = []
     for r in range(rows):
         b_ms = rng.uniform(2.0, 120.0)
@@ -65,8 +67,8 @@ def _html_table(rows: int, cols: int, seed: int) -> str:
             f'{c_ms / b_ms:.2f}x',
             'pass' if c_ms <= b_ms * 1.05 else 'watch',
         ][:cols]
-        trs.append('<tr>' + ''.join(f'<td>{v}</td>' for v in cells) + '</tr>')
-    return f'<table class="dataframe"><thead><tr>{th}</tr></thead><tbody>' + ''.join(trs) + '</tbody></table>'
+        trs.append(Tr(*[Td(v) for v in cells]))
+    return to_xml(Table(Thead(Tr(*th)), Tbody(*trs), klass='dataframe'), indent=False)
 
 
 def _stream_out(text: str) -> dict:
@@ -77,8 +79,6 @@ def _html_out(html: str, plain: str = '<HTML Table>') -> dict:
     return {'output_type': 'display_data', 'data': {'text/html': html, 'text/plain': plain}, 'metadata': {}}
 
 
-def _md_reply(md: str) -> dict:
-    return {'output_type': 'display_data', 'data': {'text/markdown': md}, 'metadata': {}}
 
 
 def _traceback_out() -> dict:
@@ -98,21 +98,10 @@ def _traceback_out() -> dict:
     }
 
 
-def _note(tag: str, src: str, **meta):
-    return mk_cell(src, cell_type='markdown', id=_cid(tag), metadata=meta)
-
-
-def _code(tag: str, src: str, outputs=None, **meta):
-    return mk_cell(src, cell_type='code', id=_cid(tag), metadata=meta, outputs=outputs or [])
-
-
-def _prompt(tag: str, prompt_txt: str, reply_md: str, **meta):
-    m = {'solveit_ai': True, **meta}
-    return mk_cell(f'%%prompt\n{prompt_txt}', cell_type='code', id=_cid(tag), metadata=m, outputs=[_md_reply(reply_md)])
-
-
-def _raw(tag: str, src: str, **meta):
-    return mk_cell(src, cell_type='raw', id=_cid(tag), metadata=meta)
+def _note(tag: str, src: str, **meta): return Message(src, id=_cid(tag), msg_type='note', meta=meta or None)
+def _code(tag: str, src: str, outputs=None, **meta): return Message(src, output=outputs or [], id=_cid(tag), msg_type='code', meta=meta or None)
+def _prompt(tag: str, prompt_txt: str, reply_md: str, **meta): return Message(prompt_txt, output=reply_md, id=_cid(tag), msg_type='prompt', meta=meta or None)
+def _raw(tag: str, src: str, **meta): return Message(src, id=_cid(tag), msg_type='raw', meta=meta or None)
 
 
 def _timed_workload_code(idx: int, label: str, target_sec: float, extra_body: str = '') -> str:
@@ -131,7 +120,12 @@ def _timed_workload_code(idx: int, label: str, target_sec: float, extra_body: st
     )
 
 
-def build_performance_fixture(out_path: Path) -> dict:
+DEFAULT_OUT = Path(__file__).resolve().parent / 'performance_fixture.ipynb'
+
+@call_parse
+def build_performance_fixture(
+    out_path: Path = DEFAULT_OUT, # Output path for the generated Solveit dialog fixture
+) -> dict:
     cells = []
 
     # ── Header & Overview (pinned + normal notes) ──
@@ -358,22 +352,20 @@ def build_performance_fixture(out_path: Path) -> dict:
         "Use `craft-cdp` or Chrome Task Manager to compare this dialog between vanilla Solveit, deployed CRAFT, and CRAFT + the `chrome-ext/` Monaco blocker.",
     ))
 
-    nb = new_nb(cells=cells, meta={'solveit': {'mode': 'learning', 'use_tools': True}})
-    validate_nb(nb)
-    write_nb(nb, out_path)
-    return {
+    out_path = Path(out_path)
+    dlg = Dialog(messages=cells, meta={'solveit': {'mode': 'learning', 'use_tools': True}})
+    dlg.validate()
+    dlg.save(out_path)
+    res = {
         'path': str(out_path),
         'total_cells': len(cells),
-        'code_cells': sum(1 for c in cells if c.cell_type == 'code' and not c.metadata.get('solveit_ai')),
-        'prompt_cells': sum(1 for c in cells if c.metadata.get('solveit_ai')),
-        'markdown_cells': sum(1 for c in cells if c.cell_type == 'markdown'),
-        'raw_cells': sum(1 for c in cells if c.cell_type == 'raw'),
+        'code_cells': sum(1 for c in cells if c.msg_type == 'code'),
+        'prompt_cells': sum(1 for c in cells if c.msg_type == 'prompt'),
+        'markdown_cells': sum(1 for c in cells if c.msg_type == 'note'),
+        'raw_cells': sum(1 for c in cells if c.msg_type == 'raw'),
         'md_tables': md_tbl_idx,
         'html_tables': html_tbl_idx,
         'size_kb': round(out_path.stat().st_size / 1024, 1),
     }
-
-
-if __name__ == '__main__':
-    out = Path(__file__).resolve().parent / 'performance_fixture.ipynb'
-    print(json.dumps(build_performance_fixture(out), indent=2))
+    if is_cli(): print(dumps(res, indent=2))
+    return res

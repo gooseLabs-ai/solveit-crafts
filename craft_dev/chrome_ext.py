@@ -6,7 +6,6 @@
 __all__ = ['DEFAULT_CHROME_EXT_DIR', 'EXT_MANIFEST', 'EXT_RULES', 'EMPTY_GRAMMAR_JSON', 'MONACO_STUB_JS', 'build_chrome_ext']
 
 # %% ../nbs/05_chrome_ext.ipynb #a96ef95c
-import json
 from fastcore.utils import *
 
 from .build import REPO_ROOT, _check_js_syntax
@@ -175,16 +174,14 @@ def build_chrome_ext(
     "Generate the unpacked Manifest V3 Chrome/Vivaldi extension that stubs Solveit's Monaco requests."
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    files = {
-        'manifest.json': json.dumps(EXT_MANIFEST, indent=2) + '\n',
-        'rules.json': json.dumps(EXT_RULES, indent=2) + '\n',
-        'monaco_stub.mjs': MONACO_STUB_JS,
-        'empty_grammar.json': json.dumps(EMPTY_GRAMMAR_JSON, indent=2) + '\n',
-    }
+    json_files = {'manifest.json': EXT_MANIFEST, 'rules.json': EXT_RULES, 'empty_grammar.json': EMPTY_GRAMMAR_JSON}
     written = {}
-    for name, content in files.items():
+    for name, data in json_files.items():
         p = out_dir/name
-        p.mk_write(content)
+        p.write_json(data, indent=2)
         written[name] = p.stat().st_size
+    p = out_dir/'monaco_stub.mjs'
+    p.mk_write(MONACO_STUB_JS)
+    written['monaco_stub.mjs'] = p.stat().st_size
     if check_js: _check_js_syntax(out_dir/'monaco_stub.mjs')
     return written

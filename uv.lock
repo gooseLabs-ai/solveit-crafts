@@ -7,6 +7,18 @@ resolution-markers = [
 ]
 
 [[package]]
+name = "aidialog"
+version = "0.0.45"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "fastcore" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2e/94/d9becfe00601cbb4f3dad1930848f44b631eeed3803887e45449ed156d9b/aidialog-0.0.45.tar.gz", hash = "sha256:85b7af3e050855d8747acf40e4a079e54de9f662cda392188a774778e43b8a1f", size = 46962, upload-time = "2026-11-30T06:36:36.688Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/df/52/53ed4a9efb492d9bd68093f9b8a3eeb14d99aa80cfa3435edf5e5431c51a/aidialog-0.0.45-py3-none-any.whl", hash = "sha256:78c7cf72f2bb629592304c772ec10746d09556d86e6d26b43addd5e1a7c2381f", size = 47044, upload-time = "2026-11-30T06:36:35.066Z" },
+]
+
+[[package]]
 name = "anyio"
 version = "4.16.0"
 source = { registry = "https://pypi.org/simple" }
@@ -122,6 +134,8 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "aidialog" },
+    { name = "fastaistyle" },
     { name = "nbdev" },
 ]
 
@@ -135,7 +149,11 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "nbdev", specifier = ">=3.0" }]
+dev = [
+    { name = "aidialog", specifier = ">=0.0.45" },
+    { name = "fastaistyle", specifier = ">=0.0.21" },
+    { name = "nbdev", specifier = ">=3.0" },
+]
 
 [[package]]
 name = "execnb"
@@ -174,6 +192,21 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/aa/17/3ad0e9e7a411024d1300ae02aeca71c5bdf21f7c7ddd18adac5e44c851ea/fast5ever-0.1.7-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:d031c3a4bbb17f667250139e465fe2709e3e1d1071323e660f00929fd121b183", size = 544065, upload-time = "2026-10-05T07:45:21.579Z" },
     { url = "https://files.pythonhosted.org/packages/6e/12/6abe18cb3129fa65c38dd1298db3a140b43b32e71ebb9b8b08da4b5ce460/fast5ever-0.1.7-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:9f17c54f1fc5ee8baa94989bc9d07ccb4969f2f35d516da92dd1532f720b058e", size = 497307, upload-time = "2026-10-05T07:45:22.841Z" },
     { url = "https://files.pythonhosted.org/packages/ff/6e/108f1d22e5ba6398a9b065f33e4812756c91313e8ca062625a7ec01458cc/fast5ever-0.1.7-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:f4517b08089ae7bbf790acb23ed6a479400cecc2739574a5fbcf14ff5103f31d", size = 544407, upload-time = "2026-10-05T07:45:24.346Z" },
+]
+
+[[package]]
+name = "fastaistyle"
+version = "0.0.21"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "fastcore" },
+    { name = "ipython" },
+    { name = "pyflakes" },
+    { name = "rgapi" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f8/16/77d3c7777e381e68b4648c62bc584c792db0fcb12b2d587ced5d03ca96bf/fastaistyle-0.0.21.tar.gz", hash = "sha256:2cbd3b7f04e7bd665e05e066240e642e000d3036de3f3d776ba23ec9de63ff10", size = 40447, upload-time = "2026-11-29T05:24:19.462Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e5/48/92b7dec63b6aeefcb9a20f7b6c2a167c11e9fcf2d226494cba9083a0f0c0/fastaistyle-0.0.21-py3-none-any.whl", hash = "sha256:048b1bf6c71cba6cf0e9e106afbb6b9bb9a363eea1c82d64a4726bba87fe9b69", size = 29125, upload-time = "2026-11-29T05:24:18.137Z" },
 ]
 
 [[package]]
@@ -593,6 +626,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pyflakes"
+version = "4.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/9b/43/f4566b992ab97abd18426aeba516a83c7a833230614a2c3f4d3e9d8ff0f0/pyflakes-4.1.0.tar.gz", hash = "sha256:592beb57058eb82eb190fb7514f2081c555c51000b029ff71286a681e6cf2f83", size = 67243, upload-time = "2026-10-28T20:10:02.469Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fd/52/98c9a0e4718abe887121279457bc7140115df22d714b7183880eb61e359f/pyflakes-4.1.0-py2.py3-none-any.whl", hash = "sha256:b2e05e6bac8e49b67be2a6ffa63422c60f7193fc72e8180255907b41ec997dc1", size = 66258, upload-time = "2026-10-28T20:10:01.109Z" },
+]
+
+[[package]]
 name = "pygments"
 version = "2.21.0"
 source = { registry = "https://pypi.org/simple" }
@@ -684,6 +726,26 @@ wheels = [
 ]
 
 [[package]]
+name = "rgapi"
+version = "0.2.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "fastcore" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/99/61/80e6eb6343cfa03c713a80d2bef9d940743c123028ceaa783a17e0543b37/rgapi-0.2.4.tar.gz", hash = "sha256:28d95d62edc599ff4e2fe9dc42f53437d1ec9c09557971abf2cf5f470efecedf", size = 68996, upload-time = "2026-11-06T23:20:00.509Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ea/48/14f168413fe3398662a14ca7839c7c7a473c1e1eccde895c53ee5a2ec039/rgapi-0.2.4-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:412fc954204937458ab6f1c7ab32373552b8018268816937603e3c708a0e848e", size = 1470784, upload-time = "2026-11-06T23:19:43.587Z" },
+    { url = "https://files.pythonhosted.org/packages/9c/7c/a801808bd180b98d516806223a0f86ff1013573a93e7f26081f23183a9e8/rgapi-0.2.4-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:efdc855764cc87ea1d38a0830879db714ed14c2ba303aac9d0ec9b2719515841", size = 1588473, upload-time = "2026-11-06T23:19:45.729Z" },
+    { url = "https://files.pythonhosted.org/packages/e0/ec/502e9aa9a3ccbbbe4e6e45ca01ed815cad5559c3597caecc670e7100cb36/rgapi-0.2.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:6555abcd624580ab50fc97759d0b35c354067086b474f64686fa3da9974c2af1", size = 1618587, upload-time = "2026-11-06T23:19:47.868Z" },
+    { url = "https://files.pythonhosted.org/packages/30/88/45dba24cafda1508309c926226146d783fbf633b451d9601d548bfcad3f0/rgapi-0.2.4-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:33d249242b3038e8f7f4d6420cb887b2c87bdb94614fc3ac952339ce17a69005", size = 1461878, upload-time = "2026-11-06T23:19:49.534Z" },
+    { url = "https://files.pythonhosted.org/packages/96/f2/bcae2c9bd4f76289aecd6b8ebe1be8cfcbadcc5a780f766a6a6d7fa71d14/rgapi-0.2.4-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:11fc10b2aa4d3c94f19fe2db6f4b67be98dbbcc895e3f750716e6e3475afe1bc", size = 1584865, upload-time = "2026-11-06T23:19:51.799Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/39/8dcf4baf46f40aea30e8aa1703c16f3fbf55bcc5fe805e5707f324effdea/rgapi-0.2.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:add436a3e9fde5c35c38edad24c442f306af70560e64b81b11e43369b48f8b64", size = 1614595, upload-time = "2026-11-06T23:19:53.767Z" },
+    { url = "https://files.pythonhosted.org/packages/46/85/280b06f140a22eb3e45bf59bb82b8319b7bb8d59e8546c26293a40bae53e/rgapi-0.2.4-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:49adb849f042f022da9e5d0a155a3636d3f647799886056b88f99c6591d38ebe", size = 1462736, upload-time = "2026-11-06T23:19:55.53Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/5f/7c299fbbb001e4a735270de6f2e61dd8e541b10ae93dee00f902cd754ead/rgapi-0.2.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:b6ec599b7bc8e8e729abf1e9b4a8d75737366610cf0807d9452efe3a20ccd39d", size = 1584869, upload-time = "2026-11-06T23:19:57.309Z" },
+    { url = "https://files.pythonhosted.org/packages/da/3e/e17c1999ab1f54d6d48d88e0a2630251794489f6597f702b8cd773845c59/rgapi-0.2.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:33d89314a24ed23e90c2319e32ee0e74d2b5cb9a233344758e9901404428c138", size = 1615308, upload-time = "2026-11-06T23:19:58.982Z" },
+]
+
+[[package]]
 name = "setuptools"
 version = "84.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -705,47 +767,61 @@ wheels = [
 name = "solveit-actions"
 source = { editable = "../solveit-actions" }
 dependencies = [
+    { name = "fast5ever" },
     { name = "fastcdp" },
     { name = "fastcore" },
     { name = "fastspec" },
-    { name = "httpx" },
+    { name = "fasttransport" },
+    { name = "httpx2" },
     { name = "jupyasyncclient" },
     { name = "solveit-connect" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "fast5ever", specifier = ">=0.1.7" },
     { name = "fastcdp", specifier = ">=0.0.32" },
     { name = "fastcore", specifier = ">=2.3.1" },
     { name = "fastspec" },
-    { name = "httpx", specifier = ">=0.27.0" },
+    { name = "fasttransport", specifier = ">=0.0.4" },
+    { name = "httpx2", specifier = ">=2.16.2" },
     { name = "jupyasyncclient", specifier = ">=0.2.32" },
     { name = "solveit-connect", editable = "../solveit-connect" },
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "nbdev", extras = ["exec"], specifier = ">=3.3.33" }]
+dev = [
+    { name = "fastaistyle" },
+    { name = "nbdev", extras = ["exec"], specifier = ">=3.3.33" },
+]
 
 [[package]]
 name = "solveit-connect"
 source = { editable = "../solveit-connect" }
 dependencies = [
     { name = "clikernel" },
+    { name = "fast5ever" },
     { name = "fastcore" },
-    { name = "httpx" },
+    { name = "fasttransport" },
+    { name = "httpx2" },
     { name = "jupyasyncclient" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "clikernel", specifier = ">=0.2.21" },
+    { name = "fast5ever", specifier = ">=0.1.7" },
     { name = "fastcore", specifier = ">=2.3.1" },
-    { name = "httpx", specifier = ">=0.27.0" },
+    { name = "fasttransport", specifier = ">=0.0.4" },
+    { name = "httpx2", specifier = ">=2.16.2" },
     { name = "jupyasyncclient", specifier = ">=0.2.32" },
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "nbdev", extras = ["exec"], specifier = ">=3.3.33" }]
+dev = [
+    { name = "fastaistyle", specifier = ">=0.0.20" },
+    { name = "nbdev", extras = ["exec"], specifier = ">=3.3.33" },
+]
 
 [[package]]
 name = "stack-data"

@@ -8,11 +8,12 @@ __all__ = ['ROOT_ASSET_NAMES', 'HEALTH_PROBE_JS', 'InspectReport', 'resolve_loca
            'ainspect_dialog', 'inspect_dialog', 'asmoke_dialog', 'smoke_dialog']
 
 # %% ../nbs/01_cdp.ipynb #f2d6010f
-import asyncio, json
+import json
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from urllib.parse import unquote
 from fastcore.meta import delegates
+from fastcore.script import CliError
 from fastcore.utils import *
 import fast5ever
 from fast5ever import Element, Text
@@ -203,7 +204,7 @@ async def ainspect_dialog(
 ):
     "Load a Solveit page via `fastcdp` and return a structured `InspectReport`."
     target_url = url or default_target_url()
-    if not target_url: raise SystemExit("Pass --url or run `craft-cdp auth` first.")
+    if not target_url: raise CliError("Pass --url or run `craft-cdp auth` first.")
     auth_path = ensure_auth(session_file or auth_file)
     assets_dir = Path(assets_dir).resolve() if assets_dir else default_assets_dir()
 
@@ -231,7 +232,7 @@ async def ainspect_dialog(
 @delegates(ainspect_dialog)
 def inspect_dialog(**kwargs):
     "Synchronous wrapper around `ainspect_dialog`."
-    return asyncio.run(ainspect_dialog(**kwargs))
+    return run_sync(ainspect_dialog(**kwargs))
 
 # %% ../nbs/01_cdp.ipynb #8a0d758a
 _OPTIONAL_SOLVEIT_SELS = frozenset({'promptCard', 'rawCard', 'cardOut', 'codeCard', 'noteCard', 'tblRow', 'ansiRed', 'skipActive', 'running'})
@@ -400,4 +401,4 @@ async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='lo
 @delegates(asmoke_dialog)
 def smoke_dialog(**kwargs):
     "Synchronous wrapper around `asmoke_dialog`."
-    return asyncio.run(asmoke_dialog(**kwargs))
+    return run_sync(asmoke_dialog(**kwargs))

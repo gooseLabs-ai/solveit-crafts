@@ -1297,6 +1297,7 @@ html.craft-mobile #solveit-launcher li .hint { display: none; }
   border-right: 1px solid #ffffff10;
   box-shadow: 8px 0 24px #0008;
 }
+body:has(main.notebook) > #solveit-file-tree-panel { position: fixed; top: 0; left: 0; bottom: 0; z-index: 1090; }
 #solveit-file-tree-panel.resizing { transition: none; user-select: none; }
 #solveit-file-tree-panel > :not(#solveit-file-tree):not(.solveit-tree-resizer) { flex: 0 0 auto; }
 #solveit-file-tree-panel .solveit-tree-resizer {
@@ -1452,8 +1453,8 @@ html.craft-mobile #solveit-temp-editor .solveit-temp-editor-bar strong { min-wid
 html.craft-mobile #solveit-temp-editor .solveit-temp-editor-bar button { min-width: 44px; min-height: 44px; font-size: 1.8rem; }
 
 /* %% 07_cell_presentation.ipynb #86a51619 */
-.editable.craft-chain-next { margin-bottom: 0 !important; padding-bottom: 0 !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
-.editable.craft-chain-prev { margin-top: 0 !important; padding-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+:is(.editable, main.notebook article.message).craft-chain-next { margin-bottom: 0 !important; padding-bottom: 0 !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+:is(.editable, main.notebook article.message).craft-chain-prev { margin-top: 0 !important; padding-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
 .editable.craft-chain-next > .msg-card { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 .editable.craft-chain-prev > .msg-card { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
 .editable.craft-chain-prev > .card-in:is([data-mtype="prompt"], [data-mtype="code"]) > .uk-card-header [data-tokens] { display: none !important; }
@@ -1615,13 +1616,13 @@ html.craft-mobile #dialog-container .editable { border-radius: 0 !important; }
 }
 
 
-.editable.craft-omitted { display: none !important; }
+:is(.editable, main.notebook article.message).craft-omitted { display: none !important; }
 .craft-omit-marker { display: block; flex: none; width: fit-content; margin: 2px 0; padding: 1px 6px; border: 0; border-radius: 3px; background: transparent; color: #9a9eb5; font: inherit; font-size: 11px; line-height: 18px; cursor: pointer; }
 .craft-omit-marker:hover { color: var(--craft-fg); }
 .craft-omit-marker:focus-visible { outline: 1px solid var(--craft-accent); outline-offset: 1px; }
 
 
-.msg-card.craft-part-hidden { display: none !important; }
+:is(.msg-card, main.notebook article.message .pane).craft-part-hidden { display: none !important; }
 .craft-part-restore { justify-self: start; margin: 0; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: #9a9eb5; font: inherit; line-height: 18px; cursor: pointer; }
 .craft-part-restore:hover { color: var(--craft-fg); }
 .craft-part-restore:focus-visible { outline: 1px solid var(--craft-accent); }
@@ -2624,7 +2625,7 @@ html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index:
 
 /* %% 18_tts_reader.ipynb #910da447 */
 /* ── Text-to-Speech Reader (18_tts_reader) ────────────────────────── */
-.editable.craft-tts-active {
+:is(.editable, main.notebook article.message).craft-tts-active {
   box-shadow: inset 3px 0 0 var(--craft-cyan) !important;
   background: color-mix(in srgb, var(--craft-cyan) 6%, transparent) !important;
 }
@@ -2648,6 +2649,9 @@ html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index:
 html.craft-mobile #craft-tts-bar {
   left: 50%; right: auto; transform: translateX(-50%);
   bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 640px) {
+  body:has(main.notebook) #craft-tts-bar { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 .craft-tts-btn {
   border: 0; background: transparent; color: var(--craft-fg);
@@ -2679,6 +2683,7 @@ html.craft-mobile #craft-tts-bar {
 }
 .craft-bug-help-btn:hover { opacity: 1; transform: translateY(-1px); color: var(--craft-accent, #7aa2f7); }
 .craft-bug-help-btn[hidden] { display: none !important; }
+body:has(main.notebook) .craft-bug-help-btn { bottom: 68px; }
 #craft-bug-overlay { align-items: center; justify-content: center; z-index: 1100; }
 .craft-bug-card { width: min(520px, 92vw); max-height: min(88dvh, 88vh); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 16px 18px !important; border-radius: 10px !important; }
 html.craft-mobile #craft-bug-overlay { align-items: flex-start; padding: 12px 0 calc(var(--craft-kb, 0px) + 12px); box-sizing: border-box; overflow-y: auto; }

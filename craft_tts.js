@@ -7,7 +7,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"tts_bar": "<div id=
 window.craftTTS?.disable?.();
 const CORE = window.__craftCMCore;
 if (!CORE || !CORE.qs(CORE.SOLVEIT.sel.dialog) || !CORE.features.isEnabled('tts-reader')) return;
-const {SOLVEIT, qs, qsa, on, store, mountBar, notifyErr, normId, getCellEl, allCells, primaryCell, cellMtype} = CORE;
+const {SOLVEIT, qs, qsa, on, store, mountBar, notifyErr, normId, getCellEl, allCells, primaryCell, cellMtype, getCellInputText} = CORE;
 const ac = new AbortController(), sig = {signal: ac.signal};
 const RATE_KEY = 'craft-tts-rate';
 
@@ -16,13 +16,13 @@ function extractSpeakableText(cell, preferOutput = false) {
   if (!cell) return '';
   const mtype = cellMtype(cell);
   if (mtype === 'code' && !preferOutput) {
-    const code = cell.querySelector(`${SOLVEIT.sel.cardIn} ${SOLVEIT.sel.msgContent} pre`)?.textContent || '';
+    const code = getCellInputText?.(cell) || cell.querySelector(`${SOLVEIT.sel.cardIn} :is(${SOLVEIT.sel.msgContent} pre, pre.code)`)?.textContent || '';
     const lines = code.trim() ? code.trim().split('\n').length : 0;
     return lines ? `Python code block, ${lines} ${lines === 1 ? 'line' : 'lines'}.` : '';
   }
-  const targetCard = (preferOutput && cell.querySelector(`${SOLVEIT.sel.cardOut} ${SOLVEIT.sel.msgContent}`)) ||
-                     (mtype === 'prompt' && cell.querySelector(`${SOLVEIT.sel.cardOut} ${SOLVEIT.sel.msgContent}`)) ||
-                     cell.querySelector(`${SOLVEIT.sel.cardIn} ${SOLVEIT.sel.msgContent}`);
+  const paneContent = p => p && (p.querySelector(`${SOLVEIT.sel.msgContent}, [prose]`) || p.querySelector(SOLVEIT.sel.msgBody) || p);
+  const outPane = cell.querySelector(SOLVEIT.sel.cardOut), inPane = cell.querySelector(SOLVEIT.sel.cardIn);
+  const targetCard = ((preferOutput || mtype === 'prompt') && paneContent(outPane)) || paneContent(inPane);
   if (!targetCard) return '';
   const clone = targetCard.cloneNode(true);
   for (const pre of qsa('pre', clone)) {
@@ -178,7 +178,7 @@ function speakCurrentChunk() {
 
 function readCells(cells, preferOutput = false) {
   if (!window.speechSynthesis) return notifyErr('Text-to-speech is not available in this browser.', 'craftTTS');
-  const list = cells.filter(Boolean).map(c => ({id: normId(c.id), preferOutput})).filter(item => item.id);
+  const list = cells.filter(Boolean).map(c => ({id: normId(c.dataset?.id || c.id), preferOutput})).filter(item => item.id);
   if (!list.length) return notifyErr('No readable cell selected.', 'craftTTS');
   queue = list; cellIdx = 0; chunks = []; chunkIdx = 0; playing = true; paused = false;
   // Initiate speech synchronously inside the user-gesture handler (required for mobile Safari)

@@ -8,7 +8,7 @@ window.craftBugCapture?.disable?.();
 
 const CORE = window.__craftCMCore;
 if (!CORE || !CORE.features.isEnabled('bug-capture')) return;
-const {on, store, mountTpl, mountModal, notify, kid, onDomChange, fetchJson} = CORE;
+const {on, store, mountTpl, mountModal, notify, kid, dlgKey, allCells, isSvelteit, onDomChange, fetchJson} = CORE;
 const ac = new AbortController(), sig = {signal: ac.signal};
 
 const ENABLED_KEY = 'craft-bug-capture:enabled';
@@ -331,7 +331,7 @@ function ensureModal() {
           url: location.href,
           viewport: {width: window.innerWidth, height: window.innerHeight},
           user_agent: navigator.userAgent,
-          dialog_id: typeof kid === 'function' ? kid() : null,
+          dialog_id: (typeof kid === 'function' && kid()) || (typeof dlgKey === 'function' && dlgKey()) || null,
           console_errors: recentErrors.slice(),
           dom_html: modal.inc_dom.checked ? serializeCleanDom() : '',
           screenshot_data_url: modal.inc_shot.checked ? await captureBestEffortScreenshot() : null,
@@ -362,7 +362,8 @@ function ensureModal() {
 
 function openModal() {
   const m = ensureModal();
-  m.meta.textContent = `${location.pathname} · ${window.innerWidth}×${window.innerHeight} · ${recentErrors.length} recent console error(s)`;
+  const ctxTag = isSvelteit ? `svelteit · ${allCells?.().length ?? 0} cells · ` : '';
+  m.meta.textContent = `${location.pathname} · ${ctxTag}${window.innerWidth}×${window.innerHeight} · ${recentErrors.length} recent console error(s)`;
   m.status.className = 'craft-bug-status';
   m.status.textContent = '';
   m.open();
@@ -398,8 +399,8 @@ function injectMenuToggle() {
     ul.appendChild(item.root);
   }
 }
-injectMenuToggle();
-const stopMenuObs = onDomChange?.(injectMenuToggle);
+let stopMenuObs = null;
+if (!isSvelteit) { injectMenuToggle(); stopMenuObs = onDomChange?.(injectMenuToggle); }
 
 window.__hotkeyRegister?.({
   id: 'craft-bug-toggle-icon',

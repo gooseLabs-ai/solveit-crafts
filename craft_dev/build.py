@@ -4,18 +4,20 @@
 
 # %% auto #0
 __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'CRAFT_ROOT_ASSETS', 'CRAFT_SUB_ASSETS', 'CRAFT_ASSET_FILES',
-           'svg_icon', 'craft_overlay', 'craft_card', 'craft_menu', 'craft_btn', 'craft_input', 'ft_templates_js',
-           'ft_config_js', 'extract_nb_assets', 'build_dist', 'sync_dist_to_root', 'dist_deploy_files', 'stage_dist',
-           'deploy_dist']
+           'svg_icon', 'craft_overlay', 'craft_card', 'craft_menu', 'craft_btn', 'craft_input', 'answerui_scoped_css',
+           'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'build_dist', 'sync_dist_to_root',
+           'dist_deploy_files', 'stage_dist', 'deploy_dist']
 
 # %% ../nbs/03_build.ipynb #29e848b3
-import json, shutil, subprocess
+import json, re, shutil, subprocess
 from collections import defaultdict
 from fastcore.nbio import read_nb
 from fastcore.utils import *
 from fastcore.meta import delegates
 from fastcore.xml import FT, ft, to_xml
 import fastcore.xml as fx
+import answerui.all as aui
+from answerui.registry import reg as aui_reg
 
 def _find_repo_root():
     in_file = '__file__' in globals()
@@ -44,29 +46,67 @@ def svg_icon(paths, size=15, sw=1.6, **kw):
 def _cls(*parts): return ' '.join(p.strip() for p in parts if p and p.strip())
 
 def craft_overlay(*kids, cls='', **kw):
-    "Native `<dialog>` modal overlay `FT` component (`craft-overlay`)."
-    return fx.Dialog(*kids, klass=_cls('craft-overlay', cls), **kw)
+    "Native `<dialog>` modal overlay `FT` component (`craft-ui craft-overlay`)."
+    return aui.Dialog(*kids, cls=_cls('craft-ui craft-overlay', cls), **kw)
 
 def craft_card(*kids, cls='', **kw):
-    "Elevated dialog/popover card `FT` component (`uk-card craft-card`)."
-    return fx.Div(*kids, klass=_cls('uk-card craft-card', cls), **kw)
+    "Elevated `answerui` card `FT` component (`craft-card`)."
+    return aui.Card(*kids, cls=_cls('craft-card', cls), **kw)
 
 def craft_menu(*kids, cls='', **kw):
-    "Floating popover/context menu `FT` component (`craft-menu`, native `popover='auto'` by default)."
-    kw.setdefault('popover', 'auto')
-    return fx.Div(*kids, klass=_cls('craft-menu', cls), **kw)
+    "Floating `answerui` popover menu `FT` component (`craft-ui craft-menu`)."
+    return aui.Popover(*kids, cls=_cls('craft-ui craft-menu', cls), **kw)
 
 def craft_btn(*kids, variant='default', size='sm', cls='', **kw):
-    "FrankenUI-styled button `FT` component (`uk-btn uk-btn-<variant>`)."
-    v = f'uk-btn-{variant}' if variant else ''
-    s = f'uk-btn-{size}' if size else ''
+    "`answerui`-styled button `FT` component."
     kw.setdefault('type', 'button')
-    return fx.Button(*kids, klass=_cls('uk-btn', v, s, cls), **kw)
+    if variant in ('default', 'secondary'): kw.setdefault('secondary', True)
+    elif variant in ('quiet', 'ghost'): kw.setdefault('quiet', True)
+    elif variant == 'danger': kw.setdefault('danger', True)
+    if size: kw.setdefault('data_size', size)
+    if c := _cls(cls): kw['cls'] = c
+    return aui.Button(*kids, **kw)
 
 def craft_input(cls='', **kw):
-    "FrankenUI-styled input `FT` component (`uk-input`)."
+    "`answerui`-styled input `FT` component."
     kw.setdefault('type', 'text')
-    return fx.Input(klass=_cls('uk-input', cls), **kw)
+    if c := _cls(cls): kw['cls'] = c
+    return aui.Input(**kw)
+
+_AUI_COMPONENTS = (
+    'Button.base', 'Button.secondary', 'Button.quiet', 'Button.icon-only',
+    'text-controls', 'Input.base', 'Textarea.base', 'Select.base',
+    'Group.base', 'Toolbar.base', 'Group.inset',
+    'Switch.base', 'choice-controls', 'Checkbox.base', 'Radio.base', 'Range.base',
+    'Field.base', 'Fieldset.base', 'Card.base', 'Badge.base', 'Badge.secondary',
+    'notice', 'Alert.base', 'Spinner.base', 'Popover.base', 'Dialog.base', 'Tooltip.base',
+)
+
+def _rule_css(r): return (r.css() if callable(r.css) else r.css).strip()
+
+def answerui_scoped_css():
+    "Build `answerui` CSS scoped to `.craft-ui` so Solveit's host page is untouched."
+    parts = [
+        _rule_css(r) for k, r in aui_reg.layers['tokens'].items() if k != 'fonts' and r.css
+    ] + [
+        _rule_css(r) for r in aui_reg.layers['layout'].values() if r.css
+    ] + [
+        _rule_css(aui_reg.layers['components'][k])
+        for k in _AUI_COMPONENTS if k in aui_reg.layers['components'] and aui_reg.layers['components'][k].css
+    ] + [
+        _rule_css(r) for r in aui_reg.layers['utilities'].values() if r.css
+    ]
+    body = re.sub(r':root\b', ':scope', '\n'.join(p for p in parts if p))
+    return (
+        '/* ── answerui (scoped to .craft-ui) ───────────────────────────── */\n'
+        'html.dark .craft-ui { color-scheme: dark; }\n'
+        'html:not(.dark) .craft-ui { color-scheme: light; }\n'
+        '@scope (.craft-ui) {\n'
+        f'{body}\n'
+        ':is(button, a[button])[data-size="xs"] { --pad-block: 2px; --pad-inline: 8px; font-size: 12px; }\n'
+        ':is(button, a[button])[data-size="sm"] { --pad-block: 4px; --pad-inline: 10px; font-size: 12.5px; }\n'
+        '}'
+    )
 
 # %% ../nbs/03_build.ipynb #d9f7c149
 def ft_templates_js(tpls, var='__craftTpl'):
@@ -121,6 +161,7 @@ def extract_nb_assets(nb_path):
         if kind == 'ft':
             if ft_ns is None:
                 ft_ns = {k: getattr(fx, k) for k in dir(fx) if not k.startswith('_')}
+                ft_ns.update({k: getattr(aui, k) for k in aui_reg.elements if hasattr(aui, k)})
                 ft_ns.update(L=L, merge=merge, listify=listify, svg_icon=svg_icon, craft_overlay=craft_overlay,
                     craft_card=craft_card, craft_menu=craft_menu, craft_btn=craft_btn, craft_input=craft_input,
                     ft_templates_js=ft_templates_js, ft_config_js=ft_config_js)
@@ -176,6 +217,7 @@ def build_dist(
             for target, items in extract_nb_assets(nb_p).items():
                 for cid, code in items:
                     chunks[target].append(f"/* %% {rel} #{cid} */\n{code}")
+    if 'CRAFT.css' in chunks: chunks['CRAFT.css'].insert(0, answerui_scoped_css())
 
     report = {}
     for target, parts in sorted(chunks.items()):

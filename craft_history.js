@@ -1,5 +1,5 @@
 /* %% nbs/craft/17_cell_history.ipynb #b2c07f30 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hist_modal": "<dialog class=\"craft-overlay\" id=\"craft-history-modal\" aria-label=\"Cell Version History\"><div class=\"uk-card craft-card craft-hist-card\"><div class=\"craft-modal-head\"><strong>Cell History (Session)</strong><span class=\"craft-ctx-prev-total\" data-ref=\"cellLabel\"></span><button type=\"button\" class=\"craft-modal-x\" aria-label=\"Close\" data-ref=\"close\">×</button></div><div class=\"craft-hist-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button class=\"uk-btn uk-btn-primary uk-btn-xs\" data-ref=\"done\" type=\"button\">Close</button></div></div></dialog>", "hist_diff_bar": "<div class=\"craft-diff-bar\"><span class=\"craft-diff-tag\" data-ref=\"tag\"></span><button class=\"uk-btn uk-btn-primary uk-btn-xs\" data-ref=\"accept\" type=\"button\">Accept</button><button class=\"uk-btn uk-btn-default uk-btn-xs craft-btn-danger\" data-ref=\"revert\" type=\"button\">Revert</button><details class=\"craft-diff-details\" data-ref=\"details\"><summary class=\"uk-btn uk-btn-default uk-btn-xs craft-diff-sum\">Toggle diff</summary><div class=\"craft-diff-box\" data-ref=\"diffBox\"></div></details></div>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hist_modal": "<dialog aria-label=\"Cell Version History\" id=\"craft-history-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-hist-card\"><div class=\"craft-modal-head\"><strong>Cell History (Session)</strong><span class=\"craft-ctx-prev-total\" data-ref=\"cellLabel\"></span><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-hist-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "hist_diff_bar": "<div class=\"craft-ui craft-diff-bar\"><span class=\"craft-diff-tag\" data-ref=\"tag\"></span><button data-ref=\"accept\" type=\"button\" data-size=\"xs\">Accept</button><button data-ref=\"revert\" type=\"button\" danger data-size=\"xs\">Revert</button><details class=\"craft-diff-details\" data-ref=\"details\"><summary class=\"craft-diff-sum\" button secondary data-size=\"xs\">Toggle diff</summary><div class=\"craft-diff-box\" data-ref=\"diffBox\"></div></details></div>"});
 
 /* %% nbs/craft/17_cell_history.ipynb #4625dbf6 */
 (() => { /* iife:craftHistory */
@@ -173,7 +173,7 @@ function openHistory(cell) {
       el('div', {cls: 'craft-hist-meta'},
         el('span', {cls: 'craft-hist-time'}, `${tStr} · ${s.source}`),
         i > 0 ? el('button', {
-          type: 'button', cls: 'uk-btn uk-btn-default uk-btn-xs',
+          type: 'button', secondary: true, 'data-size': 'xs',
           onClick: async () => { if (await restoreText(id, s.text)) modal.close(); },
         }, 'Restore') : el('span', {cls: 'craft-hist-cur'}, 'latest'),
       ),

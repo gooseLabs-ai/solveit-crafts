@@ -1,5 +1,5 @@
 /* %% nbs/craft/03_hotkey_manager.ipynb #ea005e0d */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dialog class=\"craft-overlay hk-overlay\" aria-label=\"Keyboard shortcuts\"><div class=\"uk-card craft-card hk-modal\"><header class=\"uk-modal-header hk-head\"><strong>Keyboard shortcuts</strong><span class=\"hk-sub\">Click Change to rebind · Esc cancels · ⊘ also disables a Solveit row's original key</span><button class=\"hk-close\" type=\"button\" aria-label=\"Close\">×</button></header><div class=\"uk-modal-body hk-body\"></div><footer class=\"uk-modal-footer hk-foot\"><span>Overrides are saved in this browser.</span><button class=\"uk-btn uk-btn-default uk-btn-sm hk-reset-all\" type=\"button\">Reset all</button></footer></div></dialog>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dialog aria-label=\"Keyboard shortcuts\" class=\"craft-ui craft-overlay hk-overlay\"><div stack card class=\"craft-card hk-modal\"><header class=\"hk-head\"><strong>Keyboard shortcuts</strong><span class=\"hk-sub\">Click Change to rebind · Esc cancels · ⊘ also disables a Solveit row's original key</span><button class=\"hk-close\" type=\"button\" aria-label=\"Close\">×</button></header><div class=\"hk-body\"></div><footer class=\"hk-foot\"><span>Overrides are saved in this browser.</span><button type=\"button\" secondary data-size=\"sm\" class=\"hk-reset-all\">Reset all</button></footer></div></dialog>"});
 
 /* %% nbs/craft/03_hotkey_manager.ipynb #8b08b80e */
 (() => { /* iife:hotkeyManager */
@@ -179,11 +179,11 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
       ? mkEl('span', {cls: 'hk-combo hk-capturing'}, 'Press keys…')
       : mkEl('span', {cls: 'hk-combo'}, comboParts(effective(id)).map(p => mkEl('kbd', {}, p)));
     const reset = overrides[id] && mkEl('button', {
-      type: 'button', cls: 'uk-btn uk-btn-default uk-btn-sm hk-reset', title: 'Reset to default',
+      type: 'button', secondary: true, 'data-size': 'sm', cls: 'hk-reset', title: 'Reset to default',
       onclick: () => { delete overrides[id]; save(); refreshChips(); renderRows(); },
     }, '↺');
     const sup = spec.builtin && overrides[id] && mkEl('button', {
-      type: 'button', cls: 'uk-btn uk-btn-default uk-btn-sm hk-suppress' + (isSuppressed(id) ? ' on' : ''),
+      type: 'button', secondary: true, 'data-size': 'sm', cls: 'hk-suppress' + (isSuppressed(id) ? ' on' : ''),
       'aria-pressed': String(isSuppressed(id)),
       title: isSuppressed(id) ? `Original ${formatCombo(spec.combo)} disabled — click to re-enable` : `Also disable original ${formatCombo(spec.combo)}`,
       onclick: () => { const o = norm(overrides[id]); o.suppress = !o.suppress; overrides[id] = o; save(); renderRows(); },
@@ -192,7 +192,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
       mkEl('span', {cls: 'hk-label'}, spec.label),
       combo,
       mkEl('span', {cls: 'hk-msg'}),
-      mkEl('button', {type: 'button', cls: 'hk-change', onclick: () => { capturing = isCap ? null : id; renderRows(); }}, isCap ? 'Cancel' : 'Change'),
+      mkEl('button', {type: 'button', secondary: true, 'data-size': 'sm', cls: 'hk-change', onclick: () => { capturing = isCap ? null : id; renderRows(); }}, isCap ? 'Cancel' : 'Change'),
       reset, sup);
   }
 

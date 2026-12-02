@@ -48,7 +48,7 @@ HEALTH_PROBE_JS = r"""(() => {
     'craftC2', 'craftMd', 'craftOmit', 'craftParts', 'craftActionMenus', 'craftCellChains',
     'craftNoMonaco', 'craftInsertPreview', 'craftDesktopUX', 'craftImageDrop',
     'craftMobile', 'craftMobileBar', 'craftContext', 'craftFonts', 'craftStruct', 'craftNavRef',
-    'craftHistory', 'craftTTS', 'craftBugCapture', 'solveitHotkeys', 'solveitFileTree', '__hotkeyRegister',
+    'craftHistory', 'craftBugCapture', 'craftDiag', 'solveitHotkeys', 'solveitFileTree', '__hotkeyRegister',
   ];
   const globalStatus = {};
   for (const name of globals) {
@@ -352,6 +352,55 @@ async def _smoke_file_tree(page):
         except Exception: closed = False
     return bool(opened and expanded and filtered and focus_kept and clear_focus and closed), f"{detail}, closed={closed}"
 
+_EDIT_PARITY_JS = r"""(async kind => {
+  const C = window.__craftCMCore, wait = ms => new Promise(r => setTimeout(r, ms));
+  /* Words that occur once in the source, so each maps to one spot in the view and in the editor. */
+  const uniqueWords = src => [...new Set(src.match(/[A-Za-z]{4,}/g) || [])].filter(w => src.split(w).length === 2);
+  const [cell, words] = C.allCells({visible: true}).filter(c => C.cellMtype(c) === kind)
+    .map(c => [c, uniqueWords(C.getSource(C.normId(c.id))).slice(0, 12)]).sort((a, b) => b[1].length - a[1].length)[0] || [];
+  if (!words?.length) return {skip: `no visible ${kind} cell with distinct words`};
+  const id = C.normId(cell.id), ed = kind === 'code' ? window.craftC2 : window.craftMd;
+  cell.scrollIntoView({block: 'start'});
+  const KEYS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStretch', 'letterSpacing', 'color'];
+  /* Pixel tolerances; vertical allows for sub-pixel line heights adding up over a cell. */
+  const TOL = {x: 1, y: 2, width: 1};
+  const measure = root => {
+    const out = {}, origin = cell.getBoundingClientRect(), walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walker.nextNode());) for (const w of words) {
+      const i = w in out ? -1 : n.data.indexOf(w);
+      if (i < 0) continue;
+      const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + w.length);
+      const b = r.getBoundingClientRect(), cs = getComputedStyle(n.parentElement);
+      out[w] = {x: Math.round(b.left - origin.left), y: Math.round(b.top - origin.top), width: Math.round(b.width), ...Object.fromEntries(KEYS.map(k => [k, cs[k]]))};
+    }
+    return out;
+  };
+  const view = measure(cell.querySelector(`${C.SOLVEIT.sel.cardIn} :is([prose], pre[data-role="message-source"], .msg-content)`));
+  await ed.edit(id); await wait(800);
+  /* Put the cursor at the start, as a click would, so a table or formula at the end of the cell is measured drawn, not raw. */
+  ed.view()?.dispatch({selection: {anchor: 0}}); await wait(300);
+  const host = cell.querySelector('.cm-content');
+  if (!host) return {fail: `editor did not open on ${id}`};
+  /* CRAFT reveals Markdown syntax on the cursor's line, so words there may move by design. */
+  const st = ed.view()?.state, active = st ? st.doc.lineAt(st.selection.main.head).text : '', edit = measure(host);
+  await ed.exit(id); await wait(300);
+  const diffs = [];
+  for (const [w, v] of Object.entries(view)) {
+    const e = edit[w];
+    if (!e) { if (!active.includes(w)) diffs.push(`${w}: missing in editor`); continue; }
+    if (active.includes(w)) continue;
+    for (const k of Object.keys(v)) if (k in TOL ? Math.abs(v[k] - e[k]) > TOL[k] : v[k] !== e[k]) diffs.push(`${w}.${k}: ${v[k]} -> ${e[k]}`);
+  }
+  return {id, words: Object.keys(view).length, diffs};
+})"""
+
+async def _smoke_edit_parity(page, kind):
+    "Open CRAFT's editor on a visible `kind` cell and compare each sampled word's position and text style with the rendered view."
+    r = await page.eval(f"{_EDIT_PARITY_JS}({json.dumps(kind)})")
+    if 'skip' in r: return True, f"skipped ({r['skip']})"
+    if 'fail' in r: return False, r['fail']
+    return not r['diffs'], f"id={r['id']}, {r['words']} words" + (f", diffs={r['diffs'][:6]}" if r['diffs'] else '')
+
 # %% ../nbs/01_cdp.ipynb #24aa049c
 async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='local', assets_dir=None, wait_ms=2000,
     screenshot_dir=None, headed=False, mobile=False):
@@ -382,6 +431,10 @@ async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='lo
                 ok, det, hid = await _smoke_click_editor(page, 'note', 'craftMd')
                 full_ed_ok = full_ed_ok and hid
                 record('note-cell-click-edit', ok, det)
+
+                for kind in ('note', 'prompt', 'code'):
+                    ok, det = await _smoke_edit_parity(page, kind)
+                    record(f'{kind}-view-edit-parity', ok, det)
 
                 ok, det = await _smoke_native_dialog(page)
                 record('native-dialog-modal', ok, det)

@@ -7,7 +7,7 @@ Reference for the cell-level and workflow features implemented in `nbs/craft/`.
 - **Source of truth:** Features live in numbered notebooks under `nbs/craft/` (`00_architecture.ipynb` through `19_bug_capture.ipynb`). Numeric prefixes fix JavaScript initialization order and CSS cascade order.
 - **Build directives:** Notebooks export assets via `#| export_css CRAFT.css`, `#| export_js CRAFT.js`, `#| export_js_iife <target> <group>`, and `#| export_ft <target>` (for `TEMPLATES` and `CONFIG` built with helpers in [`nbs/03_build.ipynb`](nbs/03_build.ipynb)).
 - **Build and verification:** Run `uv run craft-cdp build --sync` (compiles `nbs/craft/*.ipynb` into `dist/`, checks JS with `node --check` and `tsc` when installed, syncs built files to the repo root, and rebuilds `chrome-ext/`), `uv run nbdev-test nbs/craft`, and `uv run craft-cdp smoke`.
-- **Shared runtime primitives (`window.__craftCMCore`):** [`nbs/craft/04_cm_core.ipynb`](nbs/craft/04_cm_core.ipynb) provides `SOLVEIT` (DOM selectors and HTMX endpoints), `onCells`, `features`, `createInlineEditor` (with `pointerEdit` option), `htmxPost`, `kid`, `normId`, `getCellEl`, `onDomChange`, `store`, `mountTpl`, `mountModal`, `mountMenu`, `mountBar`, `el`, `qs`, `qsa`, `on`, `notifyErr`, `typingBlocked`, `saveInputContents`, `splitCellAt`, `switchCellMtype`, and `runCellCmd`. On-demand features export into lazy sub-assets (`craft_fonts.js`, `craft_history.js`, `craft_tts.js`, `craft_bug_capture.js`) loaded from `/static/.craft-assets/` on first trigger.
+- **Shared runtime primitives (`window.__craftCMCore`):** [`nbs/craft/04_cm_core.ipynb`](nbs/craft/04_cm_core.ipynb) provides `SOLVEIT` (DOM selectors and HTMX endpoints), `onCells`, `features`, `createInlineEditor` (with `pointerEdit` option), `htmxPost`, `kid`, `normId`, `getCellEl`, `onDomChange`, `store`, `mountTpl`, `mountModal`, `mountMenu`, `mountBar`, `el`, `qs`, `qsa`, `on`, `notifyErr`, `typingBlocked`, `saveInputContents`, `splitCellAt`, `switchCellMtype`, and `runCellCmd`. On-demand features export into lazy sub-assets (`craft_fonts.js`, `craft_history.js`, `craft_bug_capture.js`) loaded from `/static/.craft-assets/` on first trigger; `craft_history.js` loads at page start.
 - **Hotkeys and launcher:** Register user-facing actions with `window.__hotkeyRegister({id, label, group, combo, handler})`. The command launcher (`#solveit-launcher`, `Mod+Shift+P`) lists registered actions automatically.
 - **Theming and mobile:** Features use `--craft-*` CSS tokens from [`nbs/craft/01_theme_and_tokens.ipynb`](nbs/craft/01_theme_and_tokens.ipynb) (`@layer craft-theme, craft-components, craft-mobile;`) and keep feature-specific `html.craft-mobile` overrides in their owning notebook.
 - **Client-side boundary:** Solveit's server owns LLM prompt assembly, kernel execution, and notebook persistence. Features that change AI context or notebook contents call Solveit's HTMX and fetch endpoints (`/set_contents_`, `/add_runq_`, `/split_at_`, `/set_mtyp_`, `/upsert_msg_`, `/upload_file_`, and hide-from-AI toggles).
@@ -95,11 +95,11 @@ Implemented in [`nbs/craft/16_navigation_reference.ipynb`](nbs/craft/16_navigati
 Implemented in [`nbs/craft/16_navigation_reference.ipynb`](nbs/craft/16_navigation_reference.ipynb). Pins up to 2 cells via the cell `…` menu into a resizable docked right-hand pane that refreshes when the source cell changes.
 
 ### 3.3 Per-Cell Version History & AI Edit Review
-Implemented in [`nbs/craft/17_cell_history.ipynb`](nbs/craft/17_cell_history.ipynb) and lazy-loaded from `/static/.craft-assets/craft_history.js` (or loaded on startup when `data-diff` cells are present).
+Implemented in [`nbs/craft/17_cell_history.ipynb`](nbs/craft/17_cell_history.ipynb) and loaded at page start from `/static/.craft-assets/craft_history.js`, so snapshots cover the whole session.
 
-- Hooks `onCellHtmx([SOLVEIT.api.setContents, SOLVEIT.api.addRunq])` to record up to 25 input snapshots per cell in `sessionStorage` once loaded.
-- Adds inline Diff, Accept, and Revert controls on AI-modified cells (`data-diff`).
-- Provides a *Cell history* modal (`mountModal('hist_modal')`) in the cell `…` menu to restore prior snapshots via `/set_contents_`.
+- Records up to 25 input snapshots per cell in `sessionStorage`. Classic hooks `onCellHtmx([SOLVEIT.api.setContents, SOLVEIT.api.addRunq])`; Svelteit records each change to a cell's saved source.
+- Adds inline Diff, Accept, and Revert controls on AI-modified cells (`data-diff`). Classic only: Svelteit does not mark AI-edited cells.
+- Provides a *Cell history* modal (`mountModal('hist_modal')`) in the cell `…` menu: each snapshot shows its source as a badge, can be compared with the latest one, and can be restored (`/set_contents_` on Classic, the messages API on Svelteit).
 
 ### 3.4 Stale-Output Badges
 Implemented in [`nbs/craft/16_navigation_reference.ipynb`](nbs/craft/16_navigation_reference.ipynb). Marks code cells edited since their last run in the current session with an amber stale badge. Tracks per-cell edit vs. run timestamps only and does not analyze cross-cell Python variable dependencies.
@@ -117,17 +117,16 @@ Implemented in [`nbs/craft/14_font_settings.ipynb`](nbs/craft/14_font_settings.i
 - Configures font family, size, line height, and weight independently for **Prompt**, **Assistant response**, **Note**, **Code**, and **Raw** cells via `--craft-font-*` and `--craft-code*` CSS custom properties on `:root`.
 - Includes live preview inside the modal, per-browser persistence via `CORE.store`, a **Copy as CRAFT.css snippet** export, and a reset-to-defaults action.
 
-### 4.2 Text-to-Speech (TTS) Reader
-Implemented in [`nbs/craft/18_tts_reader.ipynb`](nbs/craft/18_tts_reader.ipynb) and lazy-loaded from `/static/.craft-assets/craft_tts.js`. Uses the browser's Web Speech API (`window.speechSynthesis`).
-
-- Triggered from the cell `…` menu (*Read aloud*, *Read from here*) or via launcher/hotkeys.
-- Strips Markdown syntax and bare URLs, replaces code blocks and tables with brief spoken placeholders, chunks long cells by sentence, and highlights the active cell (`.craft-tts-active`).
-- Displays a floating player bar with Prev, Play/Pause, Next, speed (`1.0×`–`2.0×`), status, and Stop.
-
-### 4.3 Accessibility
+### 4.2 Accessibility
 `window.craftA11y` in [`nbs/craft/05_dialog_chrome.ipynb`](nbs/craft/05_dialog_chrome.ipynb) adds `aria-label` attributes to icon-only navbar buttons. CSS rules across `01_theme_and_tokens.ipynb`, `06_file_tree.ipynb`, `07_cell_presentation.ipynb`, `08_tables.ipynb`, and `09_cell_insertion.ipynb` add `:focus-visible` focus rings and keyboard access to hover-only controls.
 
-### 4.4 In-App Bug Capture
+### 4.3 In-App Bug Capture
 Implemented in [`nbs/craft/19_bug_capture.ipynb`](nbs/craft/19_bug_capture.ipynb) and lazy-loaded from `/static/.craft-assets/craft_bug_capture.js`. Disabled by default; enable via the launcher's *Toggle bug-report help icon* or `window.craftBugCapture.setEnabled(true)`.
 
 Captures title, description, URL, viewport, dialog ID, recent console errors, client-sanitized DOM HTML, and an optional screenshot, then submits `POST /api/tickets` to `window.CRAFT_SUPPORT_ENDPOINT || 'https://solveit-goose-ops.pla.sh/api/tickets'`.
+
+### 4.4 Diagnostics
+Implemented in [`nbs/craft/20_diagnostics.ipynb`](nbs/craft/20_diagnostics.ipynb) as `window.craftDiag`.
+
+- **Stale-file check:** the build stamps `CRAFT.js` (`window.__craftBuild`) and `CRAFT.css` (`--craft-build`) with one hash, and sub-assets load with it as a `?v=` query. On page load, CRAFT compares the loaded stamps with the server's. On a mismatch it refreshes the browser's cached copies and shows a notice asking for a reload.
+- **Debug report:** *Save a debug report* (cell `…` menu or launcher) writes a JSON snapshot to `.craft-debug/` on the instance: build stamps, window size and theme, the selected cell's view and editor block positions and text styles, saved CRAFT settings, and the last 60 clicks and keys and 20 page errors. Typed characters are recorded only as `char`.

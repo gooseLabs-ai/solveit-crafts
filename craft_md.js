@@ -37,7 +37,7 @@ window.craftInlineNote?.disable?.();
   };
   const hasDiff = el => Boolean(el?.dataset.diff && el.dataset.diff !== 'added');
   const isWaiting = card => isSvelteit
-    ? Boolean(card?.closest?.('article.message')?.dataset.running === 'true')
+    ? Boolean(card?.closest?.('article.message')?.querySelector('.status.running, [data-streaming]'))
     : Boolean(card?.dataset.wait === 'true' || card?.querySelector('[data-wait="true"]'));
   const getCellText = (el, part = 'in') => CORE.getSource(cellId(el), part);
 
@@ -187,6 +187,24 @@ window.craftInlineNote?.disable?.();
     const tableLineDeco = Decoration.line({class: 'craft-md-table-line'});
     const mathDeco = Decoration.mark({class: 'craft-md-math'});
     const headingLineDecos = [1, 2, 3, 4, 5, 6].map(n => Decoration.line({class: `craft-md-h craft-md-h${n}`}));
+    /* Svelteit's gap above a prose block, in its `--sp` unit (0.8em): set by the block's type, or by the heading before it. Tables keep CRAFT's 0.75em margin, and display math has KaTeX's 1em; each collapses with the next block's gap. A heading's em is its own size; other blocks use the prose size, because a code block's fence line has a smaller font. */
+    const BLOCK_GAP = {h1: 1.4, h2: 1.4, h3: 1.2, h4: 1.25, h5: 1.25, h6: 1.25, quote: 1.5};
+    const GAP_AFTER = {h1: 1.5, h2: 1, h3: .5, h4: .5, h5: .5, h6: .5};
+    const blockKind = name => {
+      const h = /Heading(\d)$/.exec(name);
+      return h ? `h${h[1]}` : {BulletList: 'list', OrderedList: 'list', Blockquote: 'quote', Table: 'table'}[name] || 'p';
+    };
+    const MATH_BLOCK = /^(?:\$\$|\\\[)[ \t]*\n([\s\S]*?)\n[ \t]*(?:\$\$|\\\])$/;
+    const gapCss = (prev, kind) => {
+      const sp = GAP_AFTER[prev] ?? (prev === 'p' && kind === 'list' ? .25 : BLOCK_GAP[kind] ?? 1);
+      const own = {table: .75, math: Math.max(1, .8 * (GAP_AFTER[prev] ?? 0))}[kind] ?? .8 * sp;
+      const f = Math.max(own, {table: .75, math: 1}[prev] ?? 0);
+      return `calc(${/^h\d$/.test(kind) ? '1em' : 'var(--craft-prose)'} * ${+f.toFixed(3)})`;
+    };
+    const gapDeco = css => Decoration.line({class: 'craft-md-gap', attributes: {style: `--craft-gap: ${css}`}});
+    const blankLineDeco = Decoration.line({class: 'craft-md-blank'});
+    const listHangDeco = Decoration.mark({class: 'craft-md-syntax craft-md-list-hang'});
+    const listNumHangDeco = Decoration.mark({class: 'craft-md-list-num craft-md-list-hang'});
 
     class BulletWidget extends WidgetType {
       eq() { return true; }
@@ -214,6 +232,78 @@ window.craftInlineNote?.disable?.();
       }
       ignoreEvent() { return false; }
     }
+
+    /* KaTeX output, in the same `.math` element the Svelteit view uses. KaTeX comes from `craftDollarMath`'s loader, which the view has usually loaded already. */
+    class MathWidget extends WidgetType {
+      constructor(tex, display) { super(); this.tex = tex; this.display = display; }
+      eq(o) { return o.tex === this.tex && o.display === this.display; }
+      toDOM(edView) {
+        const node = CORE.el(this.display ? 'div' : 'span', {cls: `math ${this.display ? 'display' : 'inline'}`, 'data-mathed': 'true'}, this.tex);
+        window.craftDollarMath?.load().then(k => { k.render(this.tex, node, {throwOnError: false, displayMode: this.display}); edView.requestMeasure(); }).catch(() => {});
+        return node;
+      }
+      ignoreEvent() { return false; }
+    }
+
+    class TableWidget extends WidgetType {
+      constructor(src, build) { super(); this.src = src; this.build = build; }
+      eq(o) { return o.src === this.src; }
+      toDOM() { return this.build(); }
+      ignoreEvent() { return false; }
+    }
+    class PadWidget extends WidgetType {
+      constructor(text) { super(); this.text = text; }
+      eq(o) { return o.text === this.text; }
+      toDOM() { return CORE.el('span', {cls: 'craft-md-table-pad'}, this.text); }
+    }
+    /* A table drawn from the editor's own parse, inside a `[prose]` box so the view's table styles apply: header and body rows, column alignment from the delimiter row, and inline formatting in cells. */
+    const INLINE_TAGS = {StrongEmphasis: 'strong', Emphasis: 'em', Strikethrough: 'del', InlineCode: 'code', Link: 'a'};
+    const INLINE_MARKS = new Set(['EmphasisMark', 'StrikethroughMark', 'CodeMark', 'LinkMark', 'URL', 'LinkTitle', 'LinkLabel']);
+    const inlineDom = (doc, node) => {
+      const out = document.createDocumentFragment();
+      let pos = node.from;
+      for (let ch = node.firstChild; ch; ch = ch.nextSibling) {
+        if (ch.from > pos) out.append(doc.sliceString(pos, ch.from));
+        const tag = INLINE_TAGS[ch.name], url = ch.getChild('URL');
+        if (tag) out.append(CORE.el(tag, url ? {href: doc.sliceString(url.from, url.to)} : {}, inlineDom(doc, ch)));
+        else if (!INLINE_MARKS.has(ch.name)) out.append(doc.sliceString(ch.from, ch.to));
+        pos = ch.to;
+      }
+      if (node.to > pos) out.append(doc.sliceString(pos, node.to));
+      return out;
+    };
+    const tableDom = (doc, table) => {
+      const delim = table.getChild('TableDelimiter');
+      const aligns = (delim ? doc.sliceString(delim.from, delim.to) : '').split('|').map(s => s.trim()).filter(Boolean)
+        .map(s => s.endsWith(':') ? (s.startsWith(':') ? 'center' : 'right') : s.startsWith(':') ? 'left' : '');
+      /* The parser makes no node for an empty cell, so two pipes in a row stand for one. */
+      const row = (r, tag) => {
+        const cells = [];
+        let open = false;
+        for (let ch = r.firstChild; ch; ch = ch.nextSibling) {
+          if (ch.name === 'TableCell') { cells.push(ch); open = false; }
+          else if (ch.name === 'TableDelimiter') { if (open) cells.push(null); open = true; }
+        }
+        return CORE.el('tr', {}, cells.map((c, i) => CORE.el(tag, {align: aligns[i]}, c && inlineDom(doc, c))));
+      };
+      const head = table.getChild('TableHeader'), body = table.getChildren('TableRow');
+      return CORE.el('div', {prose: true}, CORE.el('table', {}, head && CORE.el('thead', {}, row(head, 'th')), body.length ? CORE.el('tbody', {}, body.map(r => row(r, 'td'))) : null));
+    };
+    /* Code colours come from the view. Svelteit colours its rendered code with Shiki and has no public API for it, so the editor copies each line's token styles from the view's coloured copy, matched by line text. A line not in the view, edited since the last save, keeps CRAFT's colours. A public Svelteit highlighter would replace this. */
+    const viewCodeColours = edView => {
+      const out = new Map();
+      for (const line of edView.dom.closest('.pane')?.querySelectorAll('[prose] pre > code[data-highlighted] span.line') || []) {
+        const toks = [];
+        let pos = 0;
+        for (const s of line.childNodes) {
+          const len = s.textContent.length;
+          if (s.nodeType === 1 && s.getAttribute('style')) toks.push([pos, pos + len, s.getAttribute('style')]);
+          pos += len;
+        }
+        if (!out.has(line.textContent)) out.set(line.textContent, toks);
+      }
+      return out;
+    };
 
     class CheckboxWidget extends WidgetType {
       constructor(checked, from, to) { super(); this.checked = checked; this.from = from; this.to = to; }
@@ -269,6 +359,36 @@ window.craftInlineNote?.disable?.();
       const addMark = (from, to, deco) => {
         if (from < to && from >= 0 && to <= doc.length) decos.push(deco.range(from, to));
       };
+      /* Shows `widget` in place of lines `first` to `last`, the first line holding it and the rest taking no space, unless the cursor is on one of them. */
+      const showRendered = (first, last, widget) => {
+        if ([...activeLines].some(l => l >= first && l <= last) || !addReplace(doc.line(first).from, doc.line(first).to, Decoration.replace({widget}))) return false;
+        for (let l = first + 1; l <= last; l++) {
+          const ln = doc.line(l);
+          decos.push(blankLineDeco.range(ln.from));
+          if (ln.from < ln.to) addReplace(ln.from, ln.to, hideDeco);
+        }
+        return true;
+      };
+      /* Pads each raw table cell to its column's width, for display only, so the pipes line up. */
+      const alignTable = (first, last) => {
+        const rows = [], widths = [];
+        for (let l = first; l <= last; l++) {
+          const line = doc.line(l), cuts = [...line.text.matchAll(/(?<!\\)\|/g)].map(m => m.index);
+          if (line.text.trimStart()[0] !== '|') cuts.unshift(-1);
+          cuts.slice(1).forEach((c, k) => { widths[k] = Math.max(widths[k] || 0, c - cuts[k] - 1); });
+          rows.push([line, cuts]);
+        }
+        for (const [line, cuts] of rows) {
+          const fill = /^[\s|:-]+$/.test(line.text) ? '-' : ' ';
+          cuts.slice(1).forEach((c, k) => {
+            const n = widths[k] - (c - cuts[k] - 1);
+            /* In the delimiter row, dashes go before an alignment colon. */
+            const at = fill === '-' && line.text[c - 1] === ':' ? c - 1 : c;
+            if (n > 0) decos.push(Decoration.widget({widget: new PadWidget(fill.repeat(n)), side: 1}).range(line.from + at));
+          });
+        }
+      };
+      let codeColours;
 
       const tree = lang.syntaxTree(st);
 
@@ -329,6 +449,8 @@ window.craftInlineNote?.disable?.();
                   addReplace(line.from, line.to, Decoration.replace({widget: new FenceLabelWidget(isFirst ? langLabel : '')}));
                 } else if (isFirst || isLast) {
                   addMark(line.from, line.to, syntaxDimDeco);
+                } else if (isSvelteit) {
+                  for (const [a, b, style] of (codeColours ??= viewCodeColours(edView)).get(line.text) || []) addMark(line.from + a, line.from + b, Decoration.mark({class: 'craft-md-shiki', attributes: {style}}));
                 }
               }
               return;
@@ -380,24 +502,31 @@ window.craftInlineNote?.disable?.();
                 return;
               }
               const markText = doc.sliceString(ref.from, ref.to);
+              /* On Svelteit the marker and its spaces hang in the list indent (see the layout pass below). */
+              let end = ref.to;
+              if (isSvelteit) while (end < line.to && doc.sliceString(end, end + 1) === ' ') end++;
               if (markText === '-' || markText === '*' || markText === '+') {
-                if (!activeLines.has(line.number)) addReplace(ref.from, ref.to, bulletDeco);
-                else addMark(ref.from, ref.to, syntaxDimDeco);
+                if (!activeLines.has(line.number)) addReplace(ref.from, end, bulletDeco);
+                else addMark(ref.from, end, isSvelteit ? listHangDeco : syntaxDimDeco);
               } else {
-                addMark(ref.from, ref.to, listNumDeco);
+                addMark(ref.from, end, isSvelteit ? listNumHangDeco : listNumDeco);
               }
               return;
             }
 
             /* Tables */
             if (name === 'Table') {
-              const l1 = Math.max(doc.lineAt(ref.from).number, vLine1), l2 = Math.min(doc.lineAt(ref.to).number, vLine2);
+              const first = doc.lineAt(ref.from).number, last = doc.lineAt(Math.max(ref.from, ref.to - 1)).number;
+              /* On Svelteit a table shows drawn, as in the view, unless the cursor is in it; then its raw rows show with the pipes lined up. */
+              if (isSvelteit && showRendered(first, last, new TableWidget(doc.sliceString(ref.from, ref.to), tableDom.bind(null, doc, ref.node)))) return false;
+              const l1 = Math.max(first, vLine1), l2 = Math.min(last, vLine2);
               for (let l = l1; l <= l2; l++) {
                 if (!tableLines.has(l)) {
                   tableLines.add(l);
                   decos.push(tableLineDeco.range(doc.line(l).from));
                 }
               }
+              if (isSvelteit) alignTable(first, last);
               return;
             }
             if (name === 'TableHeader') { addMark(ref.from, ref.to, tableHeadDeco); return; }
@@ -506,6 +635,10 @@ window.craftInlineNote?.disable?.();
       const inCode = (a, b) => codeRanges.some(([cf, ct]) => a < ct && b > cf);
       const tokenRe = /(#_[0-9a-f]{6,12})\b|(\$\$[^$\n]+\$\$|\\\[[^\n]+\\\]|\\\([^\n]+\\\))/g;
       const multiSpaceRe = /(?<=\S) {2,}(?=\S)/g;
+      /* On Svelteit, math shows rendered, as in the view, unless the selection touches it. */
+      const mathToken = (from, to, tex, display) => {
+        if (!(isSvelteit && !selOverlaps(from, to) && addReplace(from, to, Decoration.replace({widget: new MathWidget(tex, display)})))) addMark(from, to, mathDeco);
+      };
       for (const {from: vFrom, to: vTo} of edView.visibleRanges) {
         const l1 = doc.lineAt(vFrom).number, l2 = doc.lineAt(vTo).number;
         for (let l = l1; l <= l2; l++) {
@@ -519,8 +652,13 @@ window.craftInlineNote?.disable?.();
             if (m[1]) {
               addMark(mf, mt, Decoration.mark({class: 'craft-md-msgref', attributes: {'data-href': m[1], title: `Jump to ${m[1]} (${isMac ? '⌘' : 'Ctrl'}+Click)`}}));
             } else if (m[2]) {
-              addMark(mf, mt, mathDeco);
+              mathToken(mf, mt, m[2].slice(2, -2), m[2][1] !== '(');
             }
+          }
+          /* Svelteit also renders single-dollar math (see `craftDollarMath`). */
+          if (isSvelteit && window.craftDollarMath) for (const d of line.text.matchAll(window.craftDollarMath.pattern)) {
+            const mf = line.from + d.index, mt = mf + d[0].length;
+            if (!inCode(mf, mt)) mathToken(mf, mt, d[1], false);
           }
           if (!tableLines.has(l)) {
             multiSpaceRe.lastIndex = 0;
@@ -529,6 +667,42 @@ window.craftInlineNote?.disable?.();
               if (!inCode(sf, st) && !selOverlaps(sf, st)) addReplace(sf + 1, st, hideDeco);
             }
           }
+        }
+      }
+
+      /* Svelteit: the view's gap above each block, no height for the blank lines it drops, and its indent per list level, so text keeps its place when editing starts. A blank line holding the cursor keeps its height. */
+      if (isSvelteit) {
+        const lastLine = node => doc.lineAt(Math.max(node.from, node.to - 1)).number;
+        const hideBlanks = (from, to) => { for (let l = from; l < to; l++) if (!activeLines.has(l) && !doc.line(l).text.trim()) decos.push(blankLineDeco.range(doc.line(l).from)); };
+        const blockStarts = new Set();
+        let prev = null, next = 1;
+        for (let n = tree.topNode.firstChild; n; n = n.nextSibling) {
+          const first = doc.lineAt(n.from).number, last = lastLine(n);
+          const tex = n.name === 'Paragraph' ? MATH_BLOCK.exec(doc.sliceString(n.from, n.to))?.[1] : undefined;
+          const kind = tex === undefined ? blockKind(n.name) : 'math';
+          hideBlanks(next, first);
+          if (prev) decos.push(gapDeco(gapCss(prev, kind)).range(doc.line(first).from));
+          /* A `$$` or `\[` block shows rendered, in its opening line, unless the cursor is on one of its lines. */
+          if (tex !== undefined) showRendered(first, last, new MathWidget(tex, true));
+          blockStarts.add(first);
+          prev = kind; next = last + 1;
+        }
+        hideBlanks(next, doc.lines + 1);
+        /* The view keeps a closing table's bottom margin. */
+        if (prev === 'table') decos.push(Decoration.line({attributes: {style: 'padding-bottom: calc(var(--craft-prose) * .75) !important'}}).range(doc.line(next - 1).from));
+        const depth = new Map();
+        tree.iterate({enter(ref) {
+          if (ref.name !== 'ListItem') return;
+          let d = 0;
+          for (let p = ref.node; p; p = p.parent) if (p.name === 'ListItem') d++;
+          const first = doc.lineAt(ref.from).number;
+          for (let l = first; l <= lastLine(ref.node); l++) depth.set(l, d);
+          if (!blockStarts.has(first)) decos.push(gapDeco('calc(var(--craft-prose) * .2)').range(doc.line(first).from));
+        }});
+        for (const [l, d] of depth) {
+          const line = doc.line(l), indent = /^\s*/.exec(line.text)[0].length;
+          decos.push(Decoration.line({attributes: {style: `padding-left: calc(${d} * 2.075em) !important`}}).range(line.from));
+          if (indent) addReplace(line.from, line.from + indent, hideDeco);
         }
       }
 
@@ -1128,7 +1302,9 @@ window.craftInlineNote?.disable?.();
   const applySoftBreaksToCells = cells => {
     for (const el of cells) if (['note', 'prompt'].includes(getKind(el))) applySoftBreaksToCard(getCard(el));
   };
-  const unsubSoftBreaks = CORE.onCells(applySoftBreaksToCells, {attrs: ['data-mtype', 'data-md-editing'], initial: true});
+  const unsubSoftBreaks = CORE.onCells(applySoftBreaksToCells, {attrs: ['data-mtype', 'data-md-editing']});
+  /* The first pass needs raw sources. Svelteit loads them asynchronously, and until then `getSource` returns rendered text, which has no newlines. */
+  Promise.resolve(isSvelteit && CORE.sv.ensure()).then(() => applySoftBreaksToCells(CORE.allCells()));
 
   window.craftMd = {
     manages: (id, part = 'in') => managesPart(getCellEl(id), partOf(part)),

@@ -9,7 +9,7 @@ __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'CRAFT_ROOT
            'dist_deploy_files', 'stage_dist', 'deploy_dist']
 
 # %% ../nbs/03_build.ipynb #29e848b3
-import json, re, shutil, subprocess
+import hashlib, json, re, shutil, subprocess
 from collections import defaultdict
 from fastcore.nbio import read_nb
 from fastcore.utils import *
@@ -31,7 +31,7 @@ REPO_ROOT = _find_repo_root()
 DEFAULT_DIST_DIR = REPO_ROOT/'dist'
 DEFAULT_CRAFT_NBS_DIR = REPO_ROOT/'nbs'/'craft'
 CRAFT_ROOT_ASSETS = ('CRAFT.css', 'CRAFT.js')
-CRAFT_SUB_ASSETS = ('craft_md.js', 'hotkey_manager.js', 'hotkey_builtins.js', 'craft_fonts.js', 'craft_history.js', 'craft_tts.js', 'craft_bug_capture.js')
+CRAFT_SUB_ASSETS = ('craft_md.js', 'hotkey_manager.js', 'hotkey_builtins.js', 'craft_fonts.js', 'craft_history.js', 'craft_bug_capture.js')
 CRAFT_ASSET_FILES = (*CRAFT_ROOT_ASSETS, *CRAFT_SUB_ASSETS)
 _EXPORT_RE = re.compile(r'^#\|\s*export[_-](js[_-]iife|js|css|ft)\s+(\S+)(?:\s+(\S+))?\s*$')
 _PREFIX_RE = re.compile(r'^(\d+)_')
@@ -219,11 +219,14 @@ def build_dist(
                     chunks[target].append(f"/* %% {rel} #{cid} */\n{code}")
     if 'CRAFT.css' in chunks: chunks['CRAFT.css'].insert(0, answerui_scoped_css())
 
+    texts = {target: '\n\n'.join(parts) + '\n' for target, parts in sorted(chunks.items())}
+    # One stamp in `CRAFT.js` and `CRAFT.css` lets the page tell a stale cached copy from the deployed build.
+    stamp = hashlib.sha1(''.join(texts.values()).encode()).hexdigest()[:12]
+    if 'CRAFT.js' in texts: texts['CRAFT.js'] = f"window.__craftBuild = '{stamp}';\n" + texts['CRAFT.js']
+    if 'CRAFT.css' in texts: texts['CRAFT.css'] = f':root {{ --craft-build: "{stamp}"; }}\n' + texts['CRAFT.css']
     report = {}
-    for target, parts in sorted(chunks.items()):
-        text = '\n\n'.join(parts) + '\n'
-        dest = out_dir/target
-        dest.mk_write(text)
+    for target, text in texts.items():
+        (out_dir/target).mk_write(text)
         report[target] = {'source': 'nb', 'lines': len(text.splitlines())}
 
     for name in CRAFT_ASSET_FILES:

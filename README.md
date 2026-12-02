@@ -33,7 +33,7 @@ Use `--dest DIR` to install into a different data root or a disposable test dire
 | `CRAFT.css` | Theme, dialog layout, desktop/mobile responsive styles, tables, and styles for both inline editors |
 | `CRAFT.js` | Shared `__craftCMCore` helpers, C2 code editor, Monaco removal (`craftNoMonaco`), insertion picker, desktop/mobile controls, file tree, launcher, navigation controls, cell presentation, and image drop |
 | `craft_md.js` | Inline note, prompt, prompt-response, and raw editors |
-| `craft_fonts.js`, `craft_history.js`, `craft_tts.js`, `craft_bug_capture.js` | Lazy-loaded sub-assets for Font Settings, Cell History, TTS Reader, and Bug Capture (loaded on first trigger) |
+| `craft_fonts.js`, `craft_history.js`, `craft_bug_capture.js` | Lazy-loaded sub-assets for Font Settings, Cell History, and Bug Capture (loaded on first trigger; Cell History at page start) |
 | `hotkey_manager.js` | Rebindable action registry, shortcut dispatcher, and settings menu; overrides stored per browser |
 | `hotkey_builtins.js` | Snapshot of Solveit's built-in shortcuts; update it when upstream bindings change |
 | `vscode-icons/` | File/folder icons and their license |
@@ -136,7 +136,7 @@ Non-code UI and prose use Encode Sans variable webfonts from jsDelivr (`google/f
 
 ## Working on it
 
-Source notebooks live in `nbs/craft/` and compile into `dist/` via `craft_dev` (`uv run craft-cdp build`). The top-level shipped files (`CRAFT.css`, `CRAFT.js`, `craft_md.js`, `craft_fonts.js`, `craft_history.js`, `craft_tts.js`, `craft_bug_capture.js`, `hotkey_manager.js`, `hotkey_builtins.js`) are kept in sync with `dist/` via `uv run craft-cdp build --sync` so `setup.sh` works on any Solveit instance without requiring Python, `uv`, or Node.
+Source notebooks live in `nbs/craft/` and compile into `dist/` via `craft_dev` (`uv run craft-cdp build`). The top-level shipped files (`CRAFT.css`, `CRAFT.js`, `craft_md.js`, `craft_fonts.js`, `craft_history.js`, `craft_bug_capture.js`, `hotkey_manager.js`, `hotkey_builtins.js`) are kept in sync with `dist/` via `uv run craft-cdp build --sync` so `setup.sh` works on any Solveit instance without requiring Python, `uv`, or Node.
 
 ```bash
 uv run craft-cdp build --sync                                       # compile nbs/craft/*.ipynb -> dist/, check JS (+ tsc if installed), sync root, rebuild chrome-ext/

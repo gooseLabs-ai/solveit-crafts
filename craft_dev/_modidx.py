@@ -30,6 +30,7 @@ d = { 'settings': {'branch': 'main', 'doc_baseurl': '/', 'doc_host': '', 'git_ur
                                'craft_dev.cdp._iter_elements': ('cdp.html#_iter_elements', 'craft_dev/cdp.py'),
                                'craft_dev.cdp._patch_block': ('cdp.html#_patch_block', 'craft_dev/cdp.py'),
                                'craft_dev.cdp._smoke_click_editor': ('cdp.html#_smoke_click_editor', 'craft_dev/cdp.py'),
+                               'craft_dev.cdp._smoke_edit_parity': ('cdp.html#_smoke_edit_parity', 'craft_dev/cdp.py'),
                                'craft_dev.cdp._smoke_file_tree': ('cdp.html#_smoke_file_tree', 'craft_dev/cdp.py'),
                                'craft_dev.cdp._smoke_native_dialog': ('cdp.html#_smoke_native_dialog', 'craft_dev/cdp.py'),
                                'craft_dev.cdp.ainspect_dialog': ('cdp.html#ainspect_dialog', 'craft_dev/cdp.py'),

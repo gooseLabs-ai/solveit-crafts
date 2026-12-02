@@ -1,4 +1,4 @@
-/* %% 11_markdown_editor.ipynb #65ff7306 */
+/* %% nbs/craft/11_markdown_editor.ipynb #65ff7306 */
 (() => { /* iife:craftMd */
 /* #65ff7306 */
 window.craftInlineNote?.disable?.();
@@ -6,7 +6,7 @@ window.craftInlineNote?.disable?.();
   window.craftMd?.disable?.();
   const CORE = window.__craftCMCore;
   if (!CORE?.features?.isEnabled?.('markdown-editor')) return;
-  const {SOLVEIT, LOCAL_CM_BASE, CM_DEPS, isMac, isDark, isSvelteit, normId, cellId, getCellEl, normalizeText} = CORE;
+  const {SOLVEIT, CM_DEPS, isMac, isDark, isSvelteit, normId, cellId, getCellEl, normalizeText} = CORE;
   if (!isSvelteit && !document.querySelector(SOLVEIT.sel.dialog)) return;
   CORE.setComposerHidden('craftMd', true);
   const CARD_IN_SEL = `${SOLVEIT.sel.cardIn}:is([data-mtype="note"],[data-mtype="prompt"],[data-mtype="raw"])`;
@@ -149,13 +149,10 @@ window.craftInlineNote?.disable?.();
     /* ── CM6 & Markdown bundle loader (shares single CM6 core via __craftCMCore) ── */
   const loadMdCM = () => window.__craftCM6MdPromise ??= (async () => {
     const cm = CORE.buildStyles(await CORE.loadCoreCM());
-    const local = cm._source === 'local';
-    const [lm, lezerMd] = local
-      ? await Promise.all([import(`${LOCAL_CM_BASE}/lang-markdown.js`), import(`${LOCAL_CM_BASE}/markdown.js`)])
-      : await Promise.all([
-          import(`https://esm.sh/@codemirror/lang-markdown@6.3.2?${CM_DEPS}`),
-          import(`https://esm.sh/@lezer/markdown@1.8.1`),
-        ]);
+    const [lm, lezerMd] = await Promise.all([
+      import(`https://esm.sh/@codemirror/lang-markdown@6.3.2?${CM_DEPS}`),
+      import(`https://esm.sh/@lezer/markdown@1.8.1`),
+    ]);
     const mdLangExt = lm.markdown({base: lm.markdownLanguage, codeLanguages: CORE.codeLanguages(cm)});
     const livePreviewExt = buildLivePreview(cm);
     return {cm, lm, lezerMd, mdLangExt, mdCodeDarkStyle: cm.mdCodeDarkStyle, mdCodeLightStyle: cm.mdCodeLightStyle, livePreviewExt};
@@ -920,7 +917,6 @@ window.craftInlineNote?.disable?.();
 
 /* #64e072f8 */
 /* ── Preserve single newlines in rendered markdown (notes & prompts) ──── */
-  const SOFT_BR_CARD_IN = `${SOLVEIT.sel.cardIn}:is([data-mtype="note"],[data-mtype="prompt"])`;
   const BLOCK_TAGS = new Set(['P', 'UL', 'OL', 'BLOCKQUOTE', 'PRE', 'TABLE', 'DIV', 'HR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'FIGURE', 'DETAILS']);
   const SKIP_TAGS = new Set(['PRE', 'SCRIPT', 'STYLE', 'SVG', 'MATH', 'TEXTAREA']);
 
@@ -1009,15 +1005,19 @@ window.craftInlineNote?.disable?.();
     return items;
   }
 
+  /* Svelteit re-renders a cell's blocks in place, so a pass is current only while the source and the rendered text are what it left. */
+  const softBrDone = new WeakMap();
   function applySoftBreaksToCard(card) {
     if (!card || card.dataset.mdEditing === 'true') return;
     const mc = card.querySelector(`:scope > ${SOLVEIT.sel.msgBody} > ${SOLVEIT.sel.msgContent}`);
-    if (!mc || mc.dataset.craftBreaks === '1') return;
-    const el = card.closest(SOLVEIT.sel.cell);
-    const raw = getCellText(el, 'in');
-    if (!raw || !/[^\n]\n[^\n]/.test(raw)) { mc.dataset.craftBreaks = '1'; return; }
+    const prose = mc?.querySelector(':scope > :is(.prose, [prose])') || mc;
+    if (!prose) return;
+    const raw = getCellText(card.closest(SOLVEIT.sel.cell), 'in');
+    const done = softBrDone.get(prose);
+    if (done?.raw === raw && done.text === prose.textContent) return;
+    const mark = () => softBrDone.set(prose, {raw, text: prose.textContent});
+    if (!raw || !/[^\n]\n[^\n]/.test(raw)) return mark();
 
-    const prose = mc.querySelector(':scope > .prose') || mc;
     const masked = maskCodeFences(raw);
     let rawPos = 0;
 
@@ -1122,17 +1122,13 @@ window.craftInlineNote?.disable?.();
       }
     }
 
-    mc.dataset.craftBreaks = '1';
+    mark();
   }
 
   const applySoftBreaksToCells = cells => {
-    if (isSvelteit) return;
-    for (const el of cells) {
-      const card = el.querySelector(SOFT_BR_CARD_IN);
-      if (card) applySoftBreaksToCard(card);
-    }
+    for (const el of cells) if (['note', 'prompt'].includes(getKind(el))) applySoftBreaksToCard(getCard(el));
   };
-  const unsubSoftBreaks = isSvelteit ? () => {} : CORE.onCells(applySoftBreaksToCells, {attrs: ['data-mtype', 'data-md-editing'], initial: true});
+  const unsubSoftBreaks = CORE.onCells(applySoftBreaksToCells, {attrs: ['data-mtype', 'data-md-editing'], initial: true});
 
   window.craftMd = {
     manages: (id, part = 'in') => managesPart(getCellEl(id), partOf(part)),

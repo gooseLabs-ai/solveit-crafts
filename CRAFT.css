@@ -306,7 +306,7 @@ dialog::backdrop { background: oklch(from var(--n2) l c h / .4); }
 :is(button, a[button])[data-size="sm"] { --pad-block: 4px; --pad-inline: 10px; font-size: 12.5px; }
 }
 
-/* %% 01_theme_and_tokens.ipynb #36e355dc */
+/* %% nbs/craft/01_theme_and_tokens.ipynb #36e355dc */
 /* ══ Solveit "borderless" restyle · Tokyo Night Pure ══════════════════
    Intent: cells float on one continuous canvas, full width, minimal chrome,
    separated by spacing and faint tone steps rather than boxes.
@@ -321,9 +321,9 @@ dialog::backdrop { background: oklch(from var(--n2) l c h / .4); }
 @layer craft-theme {
 :root {
   /* Type scale; CRAFT.js reads --craft-code for inline editors. */
-  --craft-prose: 14px;
+  --craft-prose: 16px;
   --craft-prose-lh: 1.45;
-  --craft-code: 12.5px;
+  --craft-code: 14px;
   --craft-code-lh: 1.35;
   --craft-prose-family: 'Craft Encode Sans', -apple-system, sans-serif;
   --craft-code-family: 'Craft Iosevka', monospace;
@@ -342,7 +342,7 @@ dialog::backdrop { background: oklch(from var(--n2) l c h / .4); }
   --craft-font-note-lh: var(--craft-prose-lh);
   --craft-font-note-weight: 360;
   --craft-font-code-family: var(--craft-code-family);
-  --craft-font-code-size: var(--craft-code);
+  --craft-font-code-size: var(--craft-prose);
   --craft-font-code-lh: var(--craft-code-lh);
   --craft-font-code-weight: 400;
   --craft-font-raw-family: var(--craft-code-family);
@@ -356,6 +356,7 @@ dialog::backdrop { background: oklch(from var(--n2) l c h / .4); }
   --craft-surface: #ffffff;
   --craft-surface-alt: #f6f8fa;
   --craft-recessed: #f6f8fa;
+  --craft-raised: #f6f8fa;
   --craft-hover: #eaeef2;
   --craft-fg: #24292e;
   --craft-fg-strong: #1f2328;
@@ -418,13 +419,13 @@ html.dark[class*="uk-theme-"] {
 
 @layer craft-theme {
 html.dark,
-html.dark[class*="uk-theme-"],
-html:has(main.notebook) {
+html.dark[class*="uk-theme-"] {
   /* Semantic color tokens (Tokyo Night Pure) */
   --craft-bg: #1f2030;
   --craft-surface: #1a1b26;
   --craft-surface-alt: #181926;
   --craft-recessed: #16161e;
+  --craft-raised: #25273a;
   --craft-hover: #292e42;
   --craft-fg: #cfc9c2;
   --craft-fg-strong: #ffffff;
@@ -458,23 +459,21 @@ html:has(main.notebook) {
 }
 
 }
-/* ── Svelteit (/svelteit/dialog_) native token & surface mapping ───── */
-html:has(main.notebook) {
-  --color-background: var(--craft-bg);
-  --color-surface: var(--craft-recessed);
-  --color-text: var(--craft-fg);
-  --color-muted: var(--craft-muted);
-  --color-border: var(--craft-border);
-  --color-accent: var(--craft-accent);
-  --color-on-accent: var(--craft-recessed);
-  --n-3: var(--craft-recessed);
-  --n-2: var(--craft-surface);
-  --n-1: var(--craft-border);
-  --n1: var(--craft-muted);
-  --n2: var(--craft-fg);
-  --font: var(--craft-prose-family);
-  --font-mono: var(--craft-code-family);
-  --prose-leading: var(--craft-prose-lh);
+/* ── Svelteit (/svelteit/dialog_): CRAFT's palette and type as answerui tokens ── */
+/* Svelteit recomputes answerui's neutral ladder on `[ui]` and every `[ui-tone]` element, so the mapping is declared on those scopes too. */
+@layer tokens {
+  html:has(main.notebook), html:has(main.notebook) :is([ui], [ui-tone]) {
+    --n-3: var(--craft-bg);
+    --n-2: var(--craft-raised);
+    --n-1: var(--craft-border);
+    --n1: var(--craft-muted);
+    --n2: var(--craft-fg);
+    --font: var(--craft-prose-family);
+    --font-mono: var(--craft-code-family);
+    --weight: 400;
+    --weight1: 650;
+    --prose-leading: var(--craft-prose-lh);
+  }
 }
 @media (hover: none) and (pointer: coarse), (max-width: 640px) {
   html:has(main.notebook) {
@@ -492,34 +491,46 @@ html:has(main.notebook) header.notebook-header {
   background: var(--craft-recessed);
   border-bottom: 1px solid var(--craft-border-soft);
 }
+/* Prose takes its face and weights from answerui's `--font`, `--weight` and `--weight1` tokens. */
 main.notebook article.message [prose] {
-  font-family: var(--craft-prose-family);
   font-size: var(--craft-prose);
   line-height: var(--craft-prose-lh);
-  font-weight: 360;
-  font-stretch: 75%;
   font-variant-numeric: lining-nums;
-  font-feature-settings: "lnum" 1, "onum" 0;
-  color: var(--craft-fg);
 }
-main.notebook article.message [prose] :is(strong, b, th, h1, h2, h3, h4, h5, h6) {
-  font-weight: 650;
-  color: var(--craft-fg-strong);
-}
+main.notebook article.message [prose] :is(strong, b, th, h1, h2, h3, h4, h5, h6) { color: var(--craft-fg-strong); }
 main.notebook article.message pre.code,
 main.notebook article.message code {
   font-family: var(--craft-code-family);
   font-size: var(--craft-code);
   line-height: var(--craft-code-lh);
 }
-main.notebook article.message[data-type="code"] .pane.input,
 main.notebook section.composer {
   background: var(--craft-recessed);
   border-color: var(--craft-border);
 }
-main.notebook article.message.selected {
-  box-shadow: inset 2px 0 0 var(--craft-accent);
-}
+/* Cells sit on the page canvas as in Classic, with no slab, outline or stripe. Outputs sit on answerui's raised surface. */
+main.notebook article.message .message-body { border-color: transparent; }
+main.notebook article.message .pane.output > .message-body { background: var(--color-surface); }
+main.notebook article.message .pane.output [prose] :not(pre) > code { background: var(--color-background); box-shadow: inset 0 0 0 1px var(--color-border); }
+main.notebook article.message .pane.output [prose] pre { position: relative; background: var(--color-background); box-shadow: inset 0 0 0 1px var(--color-border); }
+main.notebook article.message .pane.output [prose] pre.copy-wrap > .craft-fence-add { position: absolute; }
+/* Cells fill the page. Desktop text is a fixed 22px so that browser zoom scales it; a size tied to the window width would cancel zoom out. At 22px, a 1440px window holds 120 code characters per line: the width fastai style's chkstyle wraps code to. Raw cells and code outputs are 14/16 of that size. Mobile keeps its own sizes. */
+html:has(main.notebook):not(.craft-mobile) { --craft-prose: 22px; --craft-code: calc(var(--craft-prose) * 0.875); }
+main.notebook article.message[data-type="code"] .pane.output { font-size: var(--craft-code); }
+main.notebook article.message .message-id { color: var(--craft-muted); }
+/* Svelteit's corner buttons are hidden, and inputs and outputs take the full width. */
+main.notebook article.message .message-pane > .message-controls { display: none; }
+main.notebook article.message .message-pane { grid-template-columns: minmax(0, 1fr); }
+main.notebook article.message .message-pane > .message-body { grid-column: 1; }
+/* Prompt text and replies read in answerui's vivid ladder, blended into body text: blue for the prompt, purple for the reply. */
+main.notebook article.message[data-type="prompt"] .pane.input [prose] { color: color-mix(in oklab, var(--n2) 55%, oklch(from var(--v1) l c 265)); }
+main.notebook article.message[data-type="prompt"] .pane.output [prose] { color: color-mix(in oklab, var(--n2) 55%, oklch(from var(--v1) l c 300)); }
+/* Space between cells clears Svelteit's selection outline, which reaches 14px above the cell to wrap its ID. */
+main.notebook section.messages > article.message { margin-block-end: var(--space1); }
+main.notebook article.message [prose] ::marker { color: oklch(from var(--v1) l c var(--message-hue)); }
+/* Markdown tables: a header band on the raised surface and a border on every cell. */
+html:has(main.notebook) main.notebook article.message [prose] table :is(th, td) { border: 1px solid var(--color-border); }
+html:has(main.notebook) main.notebook article.message [prose] table thead th { background: var(--color-surface); padding: 0.375em 0.5em; }
 
 /* ── 1. Canvas and scroller ─────────────────────────────────────────── */
 html, body { background-color: var(--craft-bg) !important; }
@@ -560,7 +571,7 @@ div.editable[data-diff="added"] { background: transparent !important; }
 
 /* ── 3. Surfaces and text ───────────────────────────────────────────── */
 .msg-card { background-color: var(--craft-bg) !important; }
-.msg-card.card-out { background-color: #25273a !important; }
+.msg-card.card-out { background-color: var(--craft-raised) !important; }
 
 .msg-content, .msg-content .prose { color: var(--craft-fg) !important; }
 .msg-content a { color: var(--craft-cyan) !important; }
@@ -635,7 +646,7 @@ div.editable[data-diff="added"] { background: transparent !important; }
   background-color: var(--craft-bg) !important;
 }
 
-/* %% 01_theme_and_tokens.ipynb #7030195b */
+/* %% nbs/craft/01_theme_and_tokens.ipynb #7030195b */
 /* Input code uses --craft-code (section 2); line-height comes from the global rule there */
 .card-in .msg-content pre {
   font-size: var(--craft-code);
@@ -703,7 +714,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 .msg-card[data-mtype="note"] { background: transparent !important; }
 
-/* %% 01_theme_and_tokens.ipynb #8d5b9ad0 */
+/* %% nbs/craft/01_theme_and_tokens.ipynb #8d5b9ad0 */
 /* ── 13. Tokyo Night cohesion for Solveit-native overlays & panels ─────
    Base surfaces, borders, buttons, tabs, and inputs now inherit from the
    remapped FrankenUI/Tailwind theme tokens above; only structural/accent
@@ -1032,7 +1043,7 @@ main.notebook article.message[data-type="raw"] :is([data-role="message-source"],
   font-size: 12px;
 }
 
-/* %% 03_hotkey_manager.ipynb #4ae55718 */
+/* %% nbs/craft/03_hotkey_manager.ipynb #4ae55718 */
 /* ── Hotkey manager modal (overlay/card/header/body/footer/buttons via answerui + primitives) ── */
 /* Native <dialog> renders in the browser top layer; no z-index needed. */
 .hk-modal { width: min(560px, calc(100vw - 32px)); max-height: 74vh; display: flex; flex-direction: column; font-size: 13px; line-height: 1.4; }
@@ -1053,7 +1064,7 @@ main.notebook article.message[data-type="raw"] :is([data-role="message-source"],
 
 html.craft-mobile .hk-overlay { padding: 8px; }
 
-/* %% 04_cm_core.ipynb #cm6_shared_css */
+/* %% nbs/craft/04_cm_core.ipynb #cm6_shared_css */
 /* ── Shared CodeMirror 6 editor base (.craft-cm-host on C2 & Markdown/Raw) ── */
 .craft-cm-host { position: relative; min-height: 18px; }
 .craft-cm-host .cm-editor, .craft-cm-host .cm-editor.cm-focused { background: transparent !important; outline: none !important; }
@@ -1101,7 +1112,7 @@ article.message .pane[data-md-save="error"]::after { background: var(--craft-amb
 html.craft-mobile .craft-cm-host .cm-content { white-space: pre-wrap !important; overflow-wrap: anywhere; word-break: normal; flex-shrink: 1 !important; min-width: 0; }
 html.craft-mobile .craft-cm-host .cm-search :is(input, button) { font-size: 14px; padding: 6px 8px; }
 
-/* %% 05_dialog_chrome.ipynb #e965a7e0 */
+/* %% nbs/craft/05_dialog_chrome.ipynb #e965a7e0 */
 /* Reserve top-right space inside desktop top nav so #craft-mobile-toggle never overlaps navbar buttons. */
 html:not(.craft-mobile) .uk-container > nav.monster-navbar {
   padding-right: 44px !important;
@@ -1269,7 +1280,7 @@ html.craft-mobile #solveit-launcher ul { max-height: 60dvh; }
 html.craft-mobile #solveit-launcher li { padding: 11px 12px; font-size: 14px; }
 html.craft-mobile #solveit-launcher li .hint { display: none; }
 
-/* %% 06_file_tree.ipynb #445de251 */
+/* %% nbs/craft/06_file_tree.ipynb #445de251 */
 /* ── Lightweight file tree prototype ─────────────────────────────────── */
 .solveit-tree-row-more { display: none; }
 .solveit-tree-workspace {
@@ -1465,9 +1476,9 @@ html.craft-mobile #solveit-temp-editor .solveit-temp-editor-bar { flex-basis: 48
 html.craft-mobile #solveit-temp-editor .solveit-temp-editor-bar strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 html.craft-mobile #solveit-temp-editor .solveit-temp-editor-bar button { min-width: 44px; min-height: 44px; font-size: 1.8rem; }
 
-/* %% 07_cell_presentation.ipynb #86a51619 */
-:is(.editable, main.notebook article.message).craft-chain-next { margin-bottom: 0 !important; padding-bottom: 0 !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
-:is(.editable, main.notebook article.message).craft-chain-prev { margin-top: 0 !important; padding-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+/* %% nbs/craft/07_cell_presentation.ipynb #86a51619 */
+.editable.craft-chain-next { margin-bottom: 0 !important; padding-bottom: 0 !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+.editable.craft-chain-prev { margin-top: 0 !important; padding-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
 .editable.craft-chain-next > .msg-card { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 .editable.craft-chain-prev > .msg-card { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
 .editable.craft-chain-prev > .card-in:is([data-mtype="prompt"], [data-mtype="code"]) > .uk-card-header [data-tokens] { display: none !important; }
@@ -1539,6 +1550,9 @@ html.craft-mobile #dialog-container .editable { border-radius: 0 !important; }
 .msg-card:hover .craft-action-trigger, .msg-card:focus-within .craft-action-trigger, .craft-action-trigger[aria-expanded="true"] { opacity: 1; pointer-events: auto; }
 .craft-action-menu { width: 260px; max-width: calc(100vw - 16px); max-height: min(70vh, 540px); overflow: auto; }
 @media (hover: none) { .msg-card .craft-action-trigger { opacity: 1; pointer-events: auto; } }
+/* Svelteit: one trigger on <body>, anchored at the selected cell's top-right corner. */
+section.messages > article.message[aria-current="true"] { anchor-name: --craft-action-cell; }
+body > .craft-action-trigger { position: fixed; position-anchor: --craft-action-cell; top: anchor(top); right: anchor(right); position-visibility: anchors-visible; z-index: 5; width: 28px; height: 28px; padding: 0; background: transparent; border: 0; color: var(--craft-muted); font-size: 20px; line-height: 20px; cursor: pointer; }
 
 /* Code, note, and raw headers float as compact hover chips over the top-right corner so hovering never shifts layout. */
 .editable > .card-in[data-mtype="note"] { border: 0 !important; }
@@ -1732,7 +1746,7 @@ html.craft-mobile .msg-card > .uk-card-header nav > div.grow > p,
 html.craft-mobile .msg-card[data-mtype="prompt"] > .uk-card-header nav > div.grow > p > span { opacity: 1; }
 html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { padding: 6px 10px; font-size: 13px; }
 
-/* %% 08_tables.ipynb #e0f93c6f */
+/* %% nbs/craft/08_tables.ipynb #e0f93c6f */
 /* ── 16. Tables (typrose prose layer + answerstyle code-output layer) ── */
 .editable > .msg-card,
 .editable > .msg-card > .msg-body,
@@ -1820,7 +1834,7 @@ html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { pa
 /* Mobile height cap for code-output tables */
 html.craft-mobile :is(.card-out[data-mtype="code"] .msg-content, main.notebook article.message[data-type="code"] .pane.output) table { max-height: 60dvh; }
 
-/* %% 09_cell_insertion.ipynb #fc377b4a */
+/* %% nbs/craft/09_cell_insertion.ipynb #fc377b4a */
 html:not(.craft-mobile) #dialog-container > .editable.craft-desk-host {
   position: relative;
   overflow: visible !important; content-visibility: visible !important; contain: none !important;
@@ -1912,6 +1926,10 @@ html:not(.craft-mobile) .craft-desk-edge.craft-desk-edge-float[hidden] { display
 #dialog-container.craft-insert-preview { box-sizing: border-box; margin-right: 0 !important; min-width: 0; }
 #craft-insert-preview { left: auto; right: 10px; top: 36px; }
 #craft-insert-preview[hidden] { display: none; }
+/* Svelteit: the trigger takes the slot of Svelteit's code/prompt toggle, which only sets the hidden composer's default. Narrow layouts hide that toggle, so the trigger hides with it. */
+html.craft-cm6-svelteit header.notebook-header [aria-label^="Default new messages"] { anchor-name: --craft-default-type; visibility: hidden; }
+html.craft-cm6-svelteit #craft-insert-preview { position-anchor: --craft-default-type; top: anchor(top); left: anchor(left); right: auto; width: anchor-size(width); height: anchor-size(height); position-visibility: anchors-visible; opacity: 1; color: var(--craft-fg); }
+html:has(main.notebook):not(.craft-cm6-svelteit) #craft-insert-preview { display: none; }
 .editable.craft-opt-hidden { display: none !important; }
 
 /* Hide Svelteit's dead empty prompt once inline CM6 hides section.composer */
@@ -1919,6 +1937,7 @@ html.craft-cm6-svelteit section.messages > p.empty { display: none !important; }
 
 /* Empty-dialog starter card (Classic hides once cells exist; Svelteit collapses into a quiet bottom Toolbar) */
 #dialog-container:has(> .editable:not([hidden]):not(.craft-opt-hidden)) #craft-empty-add { display: none; }
+section.messages:has(> article.message) #craft-empty-add { display: none; }
 #craft-empty-add {
   align-items: center; gap: 10px;
   margin: 48px auto; padding: 18px 20px; max-width: 420px;
@@ -1951,7 +1970,7 @@ html.craft-mobile #craft-edge-picker .craft-edge-picker-opts { align-items: stre
 html.craft-mobile #craft-edge-picker button { flex-direction: column; justify-content: center; gap: 3px; min-width: 60px; padding: 8px 6px; border-radius: 10px; }
 html.craft-mobile #craft-edge-picker button:is([data-hot], :active) { transform: scale(1.06); }
 
-/* %% 10_code_editor_c2.ipynb #95488b8b */
+/* %% nbs/craft/10_code_editor_c2.ipynb #95488b8b */
 /* ── C2 inline CodeMirror 6 cells (base .cm-* & save-dot in 04_cm_core) ── */
 .editable:has(> .card-in[data-mtype="code"]):not([data-diff]):not(:has([data-diff])) .card-in[data-mtype="code"] .msg-content pre {
   padding: 4px 15px 4px 4px !important;
@@ -1964,14 +1983,18 @@ article.message[data-type="code"] .pane.input [data-role="message-source"] { cur
 article.message[data-type="code"] .pane.input.craft-c2-mounted [data-role="message-source"] { display: none !important; }
 .craft-c2-host .cm-editor {
   color: var(--craft-fg);
-  font-family: var(--craft-code-family) !important;
-  font-size: var(--craft-code) !important;
-  line-height: var(--craft-code-lh) !important;
-  font-weight: 400 !important;
+  font-family: var(--craft-font-code-family) !important;
+  font-size: var(--craft-font-code-size) !important;
+  line-height: var(--craft-font-code-lh) !important;
+  font-weight: var(--craft-font-code-weight) !important;
 }
 .craft-c2-host .cm-scroller { line-height: var(--craft-code-lh) !important; }
 .craft-c2-host .cm-content { padding: var(--craft-cm-pad-y, 4px) 15px var(--craft-cm-pad-y, 4px) 0 !important; caret-color: var(--craft-fg); tab-size: 4; min-height: 18px; }
-.craft-c2-host .cm-line { padding: 0 0 0 4px !important; line-height: var(--craft-code-lh) !important; }
+.craft-c2-host .cm-line { padding: 0 0 0 4px !important; line-height: var(--craft-font-code-lh) !important; }
+/* Svelteit's static code has no inset, so the editor drops its padding and text keeps its place when editing starts. */
+main.notebook article.message .craft-c2-host { --craft-cm-pad-y: 0px; }
+main.notebook article.message .craft-c2-host .cm-line { padding-left: 0 !important; }
+main.notebook article.message .craft-c2-host .cm-content { padding-right: 0 !important; }
 .craft-c2-host .cm-activeLine, .craft-c2-host .cm-activeLineGutter { background: transparent !important; }
 .craft-c2-host .cm-editor.cm-focused .cm-activeLine { background: var(--craft-accent-soft) !important; }
 .craft-c2-host .cm-matchingBracket { background: #7aa2f728 !important; outline: 1px solid var(--craft-accent-border); color: inherit !important; }
@@ -1983,13 +2006,13 @@ article.message[data-type="code"] .pane.input.craft-c2-mounted [data-role="messa
   box-shadow: var(--craft-shadow);
   color: var(--craft-fg);
   font-family: var(--craft-code-family) !important;
-  font-size: calc(var(--craft-code) * 0.88) !important;
+  font-size: calc(var(--craft-font-code-size) * 0.88) !important;
   line-height: 1.25 !important;
   z-index: 1000;
 }
 :is(.craft-c2-host, .craft-c2-tooltips) .cm-tooltip-autocomplete > ul {
   font-family: var(--craft-code-family) !important;
-  font-size: calc(var(--craft-code) * 0.88) !important;
+  font-size: calc(var(--craft-font-code-size) * 0.88) !important;
   line-height: 1.25 !important;
   min-width: 0 !important;
   max-height: 160px !important;
@@ -2035,7 +2058,7 @@ html.craft-mobile :is(.craft-c2-host, .craft-c2-tooltips) .cm-tooltip-autocomple
 html.craft-mobile :is(.craft-c2-host, .craft-c2-tooltips) .cm-completionDetail { max-width: 38vw; }
 html.craft-mobile .craft-c2-ai-input { font-size: 16px; padding: 8px; }
 
-/* %% 11_markdown_editor.ipynb #4bbf1253 */
+/* %% nbs/craft/11_markdown_editor.ipynb #4bbf1253 */
 /* ── Inline Markdown & Raw CM6 cells (base .cm-* & save-dot in 04_cm_core) ── */
 .editable > .card-in:is([data-mtype="note"], [data-mtype="prompt"], [data-mtype="raw"]),
 .editable > .card-out[data-mtype="prompt"],
@@ -2146,7 +2169,7 @@ article.message .pane.craft-md-mounted [data-role="message-source"] { display: n
 
 html.craft-mobile .craft-md-host.craft-md-mono { --craft-mono-lh: 1.4; --craft-cm-pad-y: 6px; }
 
-/* %% 12_mobile.ipynb #bc5b5037 */
+/* %% nbs/craft/12_mobile.ipynb #bc5b5037 */
 /* ══ Mobile ══════════════════════════════════════════════════════════════
    Everything below is scoped to `html.craft-mobile`, which CRAFT.js sets for
    touch-only devices (or when toggled manually). Desktop never matches these rules.
@@ -2193,7 +2216,7 @@ html.craft-mobile #dialog-container .msg-content :is(iframe, .jp-OutputArea, .ou
 html.craft-mobile #dialog-container .editable { min-width: 0; max-width: 100%; }
 html.craft-mobile .msg-card .uk-card-header :is(button, .uk-btn, a) { min-height: 28px; }
 
-/* %% 12_mobile.ipynb #dcf12f8d */
+/* %% nbs/craft/12_mobile.ipynb #dcf12f8d */
 /* ── Top/bottom brace-style cell-edge bulges & drag-to-insert picker ── */
 html.craft-mobile #dialog-container > .editable:has(> .craft-edge-bulge) {
   position: relative; z-index: 2;
@@ -2234,13 +2257,19 @@ html.craft-mobile .craft-edge-bulge:is(:hover, :focus, :focus-visible, :active) 
 html.craft-mobile .craft-edge-bulge::-moz-focus-inner { border: 0; padding: 0; }
 html.craft-mobile .craft-edge-bulge[data-edge="above"] { top: -14px; align-items: flex-end; padding-bottom: 12px; }
 html.craft-mobile .craft-edge-bulge[data-edge="below"] { bottom: -14px; align-items: flex-start; padding-top: 12px; }
+/* Svelteit: the bulges stay on <body> and anchor to the cell that JS marks with data-craft-bulge. */
+html.craft-mobile article.message[data-craft-bulge] { anchor-name: --craft-bulge-cell; }
+html.craft-mobile body > .craft-edge-bulge { position: fixed; position-anchor: --craft-bulge-cell; left: anchor(center); bottom: auto; position-visibility: anchors-visible; }
+html.craft-mobile body > .craft-edge-bulge[data-edge="above"] { top: calc(anchor(top) - 14px); }
+html.craft-mobile body > .craft-edge-bulge[data-edge="below"] { top: calc(anchor(bottom) - 14px); }
+html:has(main.notebook) #craft-mbar [data-act="nav"] { display: none; }
 html.craft-mobile .craft-edge-bulge svg { display: block; overflow: visible; transition: transform .12s ease; }
 html.craft-mobile .craft-edge-bulge .craft-edge-stroke {
   fill: none; stroke: oklch(62.3% 0.214 259.815); stroke-width: 2; stroke-linecap: round;
 }
 html.craft-mobile .craft-edge-bulge[data-active="true"] .craft-edge-stroke { stroke: var(--craft-green); stroke-width: 2.5; }
 
-/* %% 12_mobile.ipynb #9d851ab8 */
+/* %% nbs/craft/12_mobile.ipynb #9d851ab8 */
 /* ── Bottom toolbar: floating scroll-hiding pill when idle, full-width bar when editing ── */
 html.craft-mobile #craft-mbar {
   display: block; position: fixed; z-index: 990;
@@ -2308,15 +2337,15 @@ html.craft-mobile #craft-scroll-bottom {
 html.craft-mobile #craft-scroll-bottom.visible { opacity: 1; pointer-events: auto; transform: none; }
 html.craft-mobile #craft-scroll-bottom:active { background: var(--craft-hover); color: var(--craft-accent); }
 
-/* %% 13_context_control.ipynb #bdde4402 */
+/* %% nbs/craft/13_context_control.ipynb #bdde4402 */
 /* ── Context Control, All-But, Budget Meter & Preview (13_context_control) ── */
-html.craft-ab-staging #dialog-container > .editable:not(.craft-ab-included) {
+html.craft-ab-staging :is(#dialog-container > .editable, section.messages > article.message):not([data-craft-ab]) {
   opacity: 0.28 !important;
   filter: grayscale(0.45);
   transition: opacity .15s ease;
   cursor: pointer;
 }
-html.craft-ab-staging #dialog-container > .editable.craft-ab-included {
+html.craft-ab-staging :is(#dialog-container > .editable, section.messages > article.message)[data-craft-ab] {
   box-shadow: inset 3px 0 0 var(--craft-accent) !important;
   cursor: pointer;
 }
@@ -2461,7 +2490,7 @@ html.craft-ctx-heat-on #dialog-container > .editable.craft-ctx-heat-cell > .card
 }
 .craft-tb-fix-btn:hover { background: color-mix(in srgb, var(--craft-red) 28%, var(--craft-recessed)); }
 
-/* %% 14_font_settings.ipynb #e80018f9 */
+/* %% nbs/craft/14_font_settings.ipynb #e80018f9 */
 /* ── Font Settings Modal (14_font_settings) ────────────────────────── */
 .craft-font-card { width: min(620px, 92vw); max-height: 80vh; display: flex; flex-direction: column; overflow: hidden; }
 .craft-font-main { display: flex; flex-direction: column; overflow-y: auto; }
@@ -2487,7 +2516,7 @@ html.craft-ctx-heat-on #dialog-container > .editable.craft-ctx-heat-cell > .card
 .craft-font-preview.is-code     { font-family: var(--craft-font-code-family);     font-size: var(--craft-font-code-size);     line-height: var(--craft-font-code-lh);     font-weight: var(--craft-font-code-weight);     background: var(--craft-recessed); padding: 8px 10px; border-radius: 4px; }
 .craft-font-preview.is-raw      { font-family: var(--craft-font-raw-family);      font-size: var(--craft-font-raw-size);      line-height: var(--craft-font-raw-lh);      font-weight: var(--craft-font-raw-weight);      background: var(--craft-recessed); padding: 8px 10px; border-radius: 4px; }
 
-/* %% 15_structural_ops.ipynb #60d73213 */
+/* %% nbs/craft/15_structural_ops.ipynb #60d73213 */
 /* ── Structural Ops: Batch Bar, Partition, Send, Reorder (15_structural_ops) ── */
 #craft-batch-bar {
   position: fixed;
@@ -2537,7 +2566,7 @@ html.craft-mobile #craft-batch-bar {
   background: var(--craft-accent); box-shadow: 0 0 8px var(--craft-accent);
 }
 
-/* %% 16_navigation_reference.ipynb #db5fc237 */
+/* %% nbs/craft/16_navigation_reference.ipynb #db5fc237 */
 /* ── Minimap, Sticky Reference Pane, Stale & Scratch Badges (16_navigation_reference) ── */
 #craft-minimap, #craft-ref-pane {
   position: fixed;
@@ -2621,7 +2650,7 @@ html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index:
   background: color-mix(in srgb, var(--craft-recessed) 60%, var(--craft-bg)) !important;
 }
 
-/* %% 17_cell_history.ipynb #f1730052 */
+/* %% nbs/craft/17_cell_history.ipynb #f1730052 */
 /* ── Cell Version History & AI Edit Review (17_cell_history) ──────── */
 .craft-diff-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
@@ -2656,7 +2685,7 @@ html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index:
   font-family: var(--craft-code-family); font-size: 10.5px; color: var(--craft-fg);
 }
 
-/* %% 18_tts_reader.ipynb #910da447 */
+/* %% nbs/craft/18_tts_reader.ipynb #910da447 */
 /* ── Text-to-Speech Reader (18_tts_reader) ────────────────────────── */
 :is(.editable, main.notebook article.message).craft-tts-active {
   box-shadow: inset 3px 0 0 var(--craft-cyan) !important;
@@ -2694,7 +2723,7 @@ html.craft-mobile #craft-tts-bar {
 .craft-tts-rate { width: auto !important; height: 24px !important; padding: 0 20px 0 6px !important; font-size: 11px !important; }
 .craft-tts-status { font-family: var(--craft-code-family); font-size: 10.5px; color: var(--craft-cyan); }
 
-/* %% 19_bug_capture.ipynb #b19a0005 */
+/* %% nbs/craft/19_bug_capture.ipynb #b19a0005 */
 .craft-bug-help-btn {
   position: fixed;
   right: 16px;

@@ -1,7 +1,7 @@
-/* %% 17_cell_history.ipynb #b2c07f30 */
+/* %% nbs/craft/17_cell_history.ipynb #b2c07f30 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hist_modal": "<dialog aria-label=\"Cell Version History\" id=\"craft-history-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-hist-card\"><div class=\"craft-modal-head\"><strong>Cell History (Session)</strong><span class=\"craft-ctx-prev-total\" data-ref=\"cellLabel\"></span><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-hist-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "hist_diff_bar": "<div class=\"craft-ui craft-diff-bar\"><span class=\"craft-diff-tag\" data-ref=\"tag\"></span><button data-ref=\"accept\" type=\"button\" data-size=\"xs\">Accept</button><button data-ref=\"revert\" type=\"button\" danger data-size=\"xs\">Revert</button><details class=\"craft-diff-details\" data-ref=\"details\"><summary class=\"craft-diff-sum\" button secondary data-size=\"xs\">Toggle diff</summary><div class=\"craft-diff-box\" data-ref=\"diffBox\"></div></details></div>"});
 
-/* %% 17_cell_history.ipynb #4625dbf6 */
+/* %% nbs/craft/17_cell_history.ipynb #4625dbf6 */
 (() => { /* iife:craftHistory */
 /* #4625dbf6 */
 window.craftHistory?.disable?.();

@@ -88,7 +88,7 @@ Normal collapse uses Solveit's existing server-backed behavior. The fully hidden
 - C2 handles all code cells by default. Line-number and fold gutters are omitted so edit mode matches view mode without horizontal shift. Empty code and raw cells hide their placeholder while focused, keeping the caret visible.
 - Paste an image directly into an inline note or prompt, or drop an image onto a code, note, or prompt cell to upload it via `/upload_attachment_` and insert a Markdown image reference.
 
-- Both editors share CodeMirror 6. The installer does not ship the optional local bundle in `~/.craft-assets/cm6/`; without it the editors load modules from `esm.sh`, which requires browser network access.
+- Both editors share CodeMirror 6, loaded from `esm.sh`, which requires browser network access.
 
 ## Desktop quick-insert, slash-morph, and tables
 

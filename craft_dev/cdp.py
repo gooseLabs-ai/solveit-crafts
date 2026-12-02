@@ -55,10 +55,12 @@ HEALTH_PROBE_JS = r"""(() => {
     const val = window[name];
     globalStatus[name] = val == null ? null : typeof val;
   }
-  const cells = [...document.querySelectorAll('#dialog-container > .editable')];
+  /* Vanilla mode runs without CRAFT, so this repeats CORE's Svelteit test and selectors. */
+  const sv = location.pathname.startsWith('/svelteit') || !!document.querySelector('main.notebook');
+  const cells = [...document.querySelectorAll(sv ? 'section.messages > article.message' : '#dialog-container > .editable')];
   const cellCounts = {};
   for (const c of cells) {
-    const mtype = c.querySelector('.card-in')?.dataset?.mtype || c.dataset?.mtype || 'unknown';
+    const mtype = (sv ? c.dataset.type : c.querySelector('.card-in')?.dataset?.mtype || c.dataset?.mtype) || 'unknown';
     cellCounts[mtype] = (cellCounts[mtype] || 0) + 1;
   }
   const cs = getComputedStyle(document.documentElement);
@@ -72,7 +74,7 @@ HEALTH_PROBE_JS = r"""(() => {
     .map(el => el.getAttribute('src') || el.getAttribute('href'))
     .filter(u => u && (/CRAFT\.(js|css)/i.test(u) || u.includes('.craft-assets')));
   return {
-    hasDialogContainer: !!document.getElementById('dialog-container'),
+    hasDialogContainer: !!document.querySelector(sv ? 'section.messages' : '#dialog-container'),
     hasFileTreePanel: !!document.getElementById('solveit-file-tree-panel'),
     hasLauncher: !!document.getElementById('solveit-launcher'),
     isMobile: document.documentElement.classList.contains('craft-mobile'),
@@ -244,17 +246,22 @@ def inspect_dialog(**kwargs):
     return run_sync(ainspect_dialog(**kwargs))
 
 # %% ../nbs/01_cdp.ipynb #8a0d758a
-_OPTIONAL_SOLVEIT_SELS = frozenset({'promptCard', 'rawCard', 'cardOut', 'codeCard', 'noteCard', 'tblRow', 'ansiRed', 'skipActive', 'running'})
+_OPTIONAL_SOLVEIT_SELS = frozenset({'promptCard', 'rawCard', 'cardOut', 'codeCard', 'noteCard', 'tblRow', 'ansiRed', 'skipActive', 'running',
+    'collapseBtn', 'pinActive'})
+_CLASSIC_ONLY_SELS = frozenset({'findBox', 'kid', 'skipBtn', 'deleteBtn'})
 
-_FULL_EDITOR_HIDDEN_JS = "(() => !document.querySelector('#full_editor') && (window.monaco?.editor?.getEditors?.().length || 0) === 0 && (window.monaco?.editor?.getModels?.().length || 0) === 0)()"
+_FULL_EDITOR_HIDDEN_JS = r"""(() => window.__craftCMCore?.isSvelteit
+  ? !document.querySelector('main.notebook section.composer')?.checkVisibility()
+  : !document.querySelector('#full_editor') && (window.monaco?.editor?.getEditors?.().length || 0) === 0 && (window.monaco?.editor?.getModels?.().length || 0) === 0)()"""
 
-_SOLVEIT_CONTRACT_JS = r"""(optionalKeys => {
-  const selMap = window.__craftCMCore?.SOLVEIT?.sel;
+_SOLVEIT_CONTRACT_JS = r"""((optionalKeys, classicOnlyKeys) => {
+  const C = window.__craftCMCore, selMap = C?.SOLVEIT?.sel;
   if (!selMap) return {ok: false, reason: 'CORE.SOLVEIT.sel missing'};
-  const cells = [...document.querySelectorAll('#dialog-container > .editable')];
-  const opt = new Set(optionalKeys);
-  const matched = [], missingRequired = [], invalid = [];
+  const cells = [...document.querySelectorAll(selMap.cell)];
+  const opt = new Set(optionalKeys), skip = new Set(C.isSvelteit ? classicOnlyKeys : []);
+  const matched = [], missingRequired = [], invalid = [], skipped = [];
   for (const [k, sel] of Object.entries(selMap)) {
+    if (skip.has(k)) { skipped.push(k); continue; }
     try {
       const hit = sel.trim().startsWith(':scope')
         ? cells.some(c => Boolean(c.querySelector(sel)))
@@ -264,29 +271,30 @@ _SOLVEIT_CONTRACT_JS = r"""(optionalKeys => {
     } catch (e) { invalid.push(`${k}: ${e.message}`); }
   }
   const total = Object.keys(selMap).length;
-  return {ok: !invalid.length && !missingRequired.length, total, matched: matched.length, missingRequired, invalid};
+  return {ok: !invalid.length && !missingRequired.length, total, matched: matched.length, missingRequired, invalid, skipped};
 })"""
 
 async def _smoke_click_editor(page, mtype, global_name):
-    cid = await page.eval(f"""(() => {{
-      const cells = [...document.querySelectorAll('#dialog-container > .editable[id]')];
-      for (const el of cells) {{
-        if (el.hidden || el.classList.contains('craft-omitted')) continue;
-        const card = el.querySelector(':scope > .card-in');
-        if (!card || card.dataset.mtype !== {json.dumps(mtype)} || card.classList.contains('collapsed')) continue;
-        const content = card.querySelector('.msg-content');
+    hit = await page.eval(f"""(() => {{
+      const C = window.__craftCMCore, sel = C.SOLVEIT.sel;
+      for (const el of C.allCells({{visible: true}})) {{
+        if (C.cellMtype(el) !== {json.dumps(mtype)} || el.classList.contains('craft-omitted')) continue;
+        const card = el.querySelector(sel.cardIn), content = card && !card.classList.contains('collapsed') && card.querySelector(sel.msgContent);
         if (!content) continue;
+        content.scrollIntoView({{block: 'center'}});
         const r = content.getBoundingClientRect();
-        if (r.width > 4 && r.height > 4) {{ content.scrollIntoView({{block: 'center'}}); return el.id; }}
+        if (r.width > 4 && r.height > 4) return {{id: C.cellId(el), x: r.left + Math.min(20, r.width / 2), y: r.top + Math.min(10, r.height / 2)}};
       }}
       return null;
     }})()""")
-    if not cid: return True, f'skipped (no visible {mtype} cell)', True
+    if not hit: return True, f'skipped (no visible {mtype} cell)', True
+    cid = hit['id']
+    has = lambda s: f"Boolean(window.__craftCMCore.getCellEl({json.dumps(cid)})?.querySelector('{s}'))"
     mounted = active = unmounted = False
     hidden_ok = True
     try:
-        await page.sel_click(f'#{cid} > .card-in .msg-content')
-        await page.wait_for_selector(f'#{cid} .cm-editor .cm-content', timeout=10)
+        await click_at(page, hit['x'], hit['y'])
+        await page.wait_for(has('.cm-editor .cm-content'), timeout=10)
         mounted = True
         active = bool(await page.eval(f"Boolean(window.{global_name}?.active?.())"))
         hidden_ok = bool(await page.eval(_FULL_EDITOR_HIDDEN_JS))
@@ -295,7 +303,7 @@ async def _smoke_click_editor(page, mtype, global_name):
         try:
             await page.press('Escape')
             if await page.eval(f"Boolean(window.{global_name}?.active?.())"): await page.eval(f"window.{global_name}?.exit?.()")
-            await page.wait_for_selector(f'#{cid} .cm-editor', present=False, timeout=5)
+            await page.wait_for(f"!{has('.cm-editor')}", timeout=5)
             unmounted = True
         except Exception: unmounted = False
     return bool(mounted and active and unmounted), f"id={cid}, active={active}, unmounted={unmounted}", hidden_ok
@@ -442,16 +450,17 @@ async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='lo
                 ok, det = await _smoke_file_tree(page)
                 record('file-tree-expand-filter', ok, det)
 
-                c_res = await page.eval(f"{_SOLVEIT_CONTRACT_JS}({json.dumps(sorted(_OPTIONAL_SOLVEIT_SELS))})")
+                c_res = await page.eval(f"{_SOLVEIT_CONTRACT_JS}({json.dumps(sorted(_OPTIONAL_SOLVEIT_SELS))}, {json.dumps(sorted(_CLASSIC_ONLY_SELS))})")
                 if 'reason' in c_res: record('solveit-dom-contracts', False, c_res['reason'])
                 else:
                     det = f"{c_res['matched']}/{c_res['total']} matched"
                     if c_res['missingRequired']: det += f", missing={c_res['missingRequired']}"
                     if c_res['invalid']: det += f", invalid={c_res['invalid']}"
+                    if c_res['skipped']: det += f", skipped Classic-only={c_res['skipped']}"
                     record('solveit-dom-contracts', bool(c_res['ok']), det)
 
                 full_ed_ok = full_ed_ok and bool(await page.eval(_FULL_EDITOR_HIDDEN_JS))
-                record('full-editor-hidden', full_ed_ok, '#full_editor removed & Monaco disposed' if full_ed_ok else '#full_editor or Monaco still present')
+                record('full-editor-hidden', full_ed_ok, '' if full_ed_ok else 'Svelteit composer, or Classic #full_editor or Monaco, still present')
             record('no-uncaught-page-errors', not page_errors, '; '.join(page_errors[:3]))
             if screenshot_dir:
                 out = Path(screenshot_dir)

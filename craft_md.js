@@ -1067,10 +1067,12 @@ window.craftInlineNote?.disable?.();
     if (ed.destroyed || !id) return false;
     const bundle = mdCache || await loadMdCM();
     mdCache = bundle; cmCache = bundle.cm;
+    if (isSvelteit) await CORE.sv.ensure();
     if (ed.destroyed) return false;
     const el = getCellEl(id), card = getCard(el, part), kind = getKind(el, part);
     if (!el || !card || !kind || !managesPart(el, part)) return false;
     const text = getCellText(el, part);
+    if (text == null) return false;
     return ed.openView(key, {
       el, card, text, cm: bundle.cm, selSpec, resolveHint: resolveCaretHint,
       canReuseRec: rec => rec.kind === kind,
@@ -1305,6 +1307,15 @@ window.craftInlineNote?.disable?.();
   const unsubSoftBreaks = CORE.onCells(applySoftBreaksToCells, {attrs: ['data-mtype', 'data-md-editing']});
   /* The first pass needs raw sources. Svelteit loads them asynchronously, and until then `getSource` returns rendered text, which has no newlines. */
   Promise.resolve(isSvelteit && CORE.sv.ensure()).then(() => applySoftBreaksToCells(CORE.allCells()));
+  /* CRAFT hides Svelteit's pane controls, which hold the reply's edit button, so a double-click on a reply edits it. */
+  const onReplyDblClick = e => {
+    const body = e.target.closest?.(`${SOLVEIT.sel.promptCard} ${SOLVEIT.sel.cardOut} ${SOLVEIT.sel.msgBody}`);
+    const content = body?.querySelector(SOLVEIT.sel.msgContent), el = body?.closest(SOLVEIT.sel.cell);
+    if (!content || e.target.closest('a, button, .craft-md-host') || !managesPart(el, 'out')) return;
+    window.getSelection()?.removeAllRanges();
+    openCell(cellId(el), {caretHint: captureCaretHint(content, e.clientX, e.clientY)}, 'out');
+  };
+  if (isSvelteit) document.addEventListener('dblclick', onReplyDblClick);
 
   window.craftMd = {
     manages: (id, part = 'in') => managesPart(getCellEl(id), partOf(part)),
@@ -1322,6 +1333,7 @@ window.craftInlineNote?.disable?.();
     disable() {
       CORE.setComposerHidden('craftMd', false);
       unsubSoftBreaks();
+      document.removeEventListener('dblclick', onReplyDblClick);
       ed.disable();
       delete window.craftMd;
     },

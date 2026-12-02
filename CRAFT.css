@@ -1,4 +1,4 @@
-:root { --craft-build: "8a04829c9b29"; }
+:root { --craft-build: "d8b48b7b2013"; }
 /* ── answerui (scoped to .craft-ui) ───────────────────────────── */
 html.dark .craft-ui { color-scheme: dark; }
 html:not(.dark) .craft-ui { color-scheme: light; }
@@ -514,12 +514,19 @@ main.notebook article.message .message-body { border-color: transparent; }
 main.notebook article.message .pane.output > .message-body { background: var(--color-surface); }
 main.notebook article.message .pane.output :is([prose] :not(pre) > code, .craft-md-host .craft-md-inline-code) { background: var(--color-background); box-shadow: inset 0 0 0 1px var(--color-border); }
 main.notebook article.message .pane.output [prose] pre { position: relative; background: var(--color-background); box-shadow: inset 0 0 0 1px var(--color-border); }
+/* The reply editor draws that box line by line: the fill and side edges on each code line, a top edge on the first shown line, a bottom edge on the last, and nothing on a hidden opening fence. */
+main.notebook article.message .pane.output .craft-md-host .cm-line.craft-md-codeblock-line { background: var(--color-background) !important; box-shadow: inset 1px 0 var(--color-border), inset -1px 0 var(--color-border); }
+main.notebook article.message .pane.output .craft-md-host .cm-line.craft-md-codeblock-first.craft-md-fence-hidden { background: none !important; box-shadow: none; }
+main.notebook article.message .pane.output .craft-md-host .cm-line:is(.craft-md-codeblock-first:not(.craft-md-fence-hidden), .craft-md-codeblock-first.craft-md-fence-hidden + .cm-line) { box-shadow: inset 1px 0 var(--color-border), inset -1px 0 var(--color-border), inset 0 1px var(--color-border); }
+main.notebook article.message .pane.output .craft-md-host .cm-line.craft-md-codeblock-line.craft-md-codeblock-last { box-shadow: inset 1px 0 var(--color-border), inset -1px 0 var(--color-border), inset 0 -1px var(--color-border); }
 main.notebook article.message .pane.output [prose] pre.copy-wrap > .craft-fence-add { position: absolute; }
 /* Cells fill the page. Desktop text is a fixed 22px so that browser zoom scales it; a size tied to the window width would cancel zoom out. At 22px, a 1440px window holds 120 code characters per line: the width fastai style's chkstyle wraps code to. Raw cells and code outputs are 14/16 of that size. Mobile keeps its own sizes. */
 html:has(main.notebook):not(.craft-mobile) { --craft-prose: 22px; --craft-code: calc(var(--craft-prose) * 0.875); }
 main.notebook article.message[data-type="code"] .pane.output { font-size: var(--craft-code); }
 /* A cell's outputs render as sibling blocks with no spacing, so a gap shows where one output ends and the next begins. */
 main.notebook article.message .pane.output > .message-body > * + * { margin-block-start: 0.5em; }
+/* The reply editor replaces the hidden view in place, so it takes the view's position, not a following block's gap. */
+main.notebook article.message .pane.output > .message-body > .craft-md-host { margin-block-start: 0; }
 main.notebook article.message .message-id { color: var(--craft-muted); }
 /* CRAFT's notices on Svelteit (see `notify` in 04_cm_core): answerui alerts stacked at the bottom right. */
 #craft-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1300; display: flex; flex-direction: column; gap: 8px; max-width: min(420px, 90vw); }
@@ -2080,7 +2087,8 @@ article.message:is([data-type="note"], [data-type="prompt"], [data-type="raw"]) 
 .editable > .card-in:is([data-mtype="note"], [data-mtype="prompt"], [data-mtype="raw"]) .msg-content :is(a, button, summary, input, label),
 article.message:is([data-type="note"], [data-type="prompt"], [data-type="raw"]) .pane.input [data-role="message-source"] :is(a, button, summary, input, label) { cursor: pointer; }
 .editable > .msg-card.craft-md-mounted .msg-content,
-article.message .pane.craft-md-mounted [data-role="message-source"] { display: none !important; }
+article.message .pane.craft-md-mounted [data-role="message-source"],
+article.message .pane.output.craft-md-mounted > .message-body > [data-rendered] { display: none !important; }
 .editable.dot-prompt-response[data-md-editing="true"] > .card-in { display: block !important; }
 .editable:is([data-c2-editing="true"], [data-md-editing="true"]) { content-visibility: visible !important; }
 
@@ -2666,18 +2674,29 @@ html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index:
 .craft-ref-type { margin-right: auto; font-family: var(--craft-code-family); color: var(--craft-muted); }
 .craft-ref-clone { padding: 8px; max-height: 36vh; overflow: auto; font-size: 11px; }
 
-/* Stale & Scratchpad Badges (rendered via ::after for zero DOM churn) */
-.editable:is(.craft-is-stale, .craft-scratch-cell) > .card-in > .uk-card-header nav > div.grow::after {
+/* Stale & Scratchpad Badges (pseudo-elements, so no DOM churn) */
+.editable:is(.craft-is-stale, .craft-scratch-cell) > .card-in > .uk-card-header nav > div.grow::after,
+article.message.craft-is-stale .pane.output::before,
+article.message.craft-scratch-cell .pane.input::before {
   display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px;
   font-size: 9.5px; font-weight: 600; line-height: 15px; vertical-align: middle; text-transform: uppercase;
 }
-.editable.craft-is-stale > .card-in > .uk-card-header nav > div.grow::after {
+/* Svelteit has no card header, so the badges sit at the pane's top right: stale on the output, scratch on the input. */
+article.message.craft-is-stale .pane.output,
+article.message.craft-scratch-cell .pane.input { position: relative; }
+article.message.craft-is-stale .pane.output::before,
+article.message.craft-scratch-cell .pane.input::before { position: absolute; top: 3px; right: 4px; z-index: 6; margin: 0; pointer-events: none; }
+/* Clear of CRAFT's 28px action-menu button at the input pane's top right. */
+article.message.craft-scratch-cell .pane.input::before { top: 7px; right: 34px; }
+.editable.craft-is-stale > .card-in > .uk-card-header nav > div.grow::after,
+article.message.craft-is-stale .pane.output::before {
   content: 'stale';
   color: var(--craft-amber);
   border: 1px solid color-mix(in srgb, var(--craft-amber) 55%, transparent);
   background: color-mix(in srgb, var(--craft-amber) 14%, transparent);
 }
-.editable.craft-scratch-cell > .card-in > .uk-card-header nav > div.grow::after {
+.editable.craft-scratch-cell > .card-in > .uk-card-header nav > div.grow::after,
+article.message.craft-scratch-cell .pane.input::before {
   content: 'scratch';
   color: var(--craft-muted);
   border: 1px dashed var(--craft-border);
@@ -2689,7 +2708,8 @@ html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index:
   border: 1px dashed color-mix(in srgb, var(--craft-amber) 55%, transparent);
   background: color-mix(in srgb, var(--craft-amber) 14%, transparent);
 }
-.editable.craft-scratch-cell > .card-in {
+.editable.craft-scratch-cell > .card-in,
+article.message.craft-scratch-cell .pane.input {
   border: 1px dashed var(--craft-border) !important;
   background: color-mix(in srgb, var(--craft-recessed) 60%, var(--craft-bg)) !important;
 }

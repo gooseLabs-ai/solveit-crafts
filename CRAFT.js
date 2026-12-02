@@ -1,4 +1,4 @@
-window.__craftBuild = '8a04829c9b29';
+window.__craftBuild = 'd8b48b7b2013';
 /* %% nbs/craft/03_hotkey_manager.ipynb #378fda2c */
 /* ── Hotkey manager bootstrap ──────────────────────────────────────
    The shared shortcut registry lives in hotkey_manager.js (served from
@@ -257,7 +257,7 @@ const langCache = window.__craftCM6Langs ??= new Map();
         cardInType: 'article.message[data-type]', codeCard: 'article.message[data-type="code"]',
         noteCard: 'article.message[data-type="note"]', promptCard: 'article.message[data-type="prompt"]',
         rawCard: 'article.message[data-type="raw"]', cardHeader: '.message-controls',
-        msgBody: '.body.message-body', msgContent: '[data-role="message-source"]',
+        msgBody: '.body.message-body', msgContent: ':is([data-role="message-source"], .pane.output > .message-body > [data-rendered])',
         editBtn: '.pane .message-controls button.corner',
         collapseBtn: 'button.heading-toggle', pinActive: '.flags .lucide-pin',
         running: 'header.notebook-header [aria-label="Interrupt execution"]',
@@ -397,21 +397,25 @@ const _composerUsers = new Set();
   };
   const sv = (() => {
     const sources = new Map(), pending = new Map();
+    const listeners = {edit: new Set(), run: new Set()}, emit = (kind, id) => listeners[kind].forEach(fn => fn(id));
     const sid = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2);
     let _kid = '', _lang = 'python', _ws = null, _wsP = null, _initP = null, _themeObs = null, _themeAc = null, _lastDark = isDark();
     const cellTypeOf = c => c.msg_type || (c.metadata?.solveit_ai ? 'prompt' : ({markdown: 'note', raw: 'raw'}[c.cell_type] || 'code'));
     const putCell = c => {
       const id = normId(c?.id);
       if (!id) return;
-      const prev = sources.get(id) || {content: '', output: '', msg_type: 'note'};
+      const old = sources.get(id), prev = old || {content: '', output: '', msg_type: 'note'};
       const rawSrc = c.content ?? c.source;
       const msg_type = c.msg_type || c.cell_type ? cellTypeOf(c) : prev.msg_type;
       let src = rawSrc !== undefined ? normalizeText(Array.isArray(rawSrc) ? rawSrc.join('') : rawSrc) : prev.content;
       /* Notebook-format `source` keeps Svelteit's `%%prompt` line on prompt cells. Svelteit's views drop it, and so does this cache. */
       if (c.content === undefined && rawSrc !== undefined && msg_type === 'prompt') src = src.replace(/^%%prompt(?:\n|$)/, '');
-      const rawOut = c.output ?? c.metadata?.solveit_output;
-      const out = rawOut !== undefined ? normalizeText(rawOut) : prev.output;
+      /* Notebook-format cells keep a prompt's reply as a `text/markdown` output. */
+      const nbOut = msg_type === 'prompt' && c.outputs ? (c.outputs.find(o => o.data?.['text/markdown'])?.data['text/markdown'] ?? '') : undefined;
+      const rawOut = c.output ?? c.metadata?.solveit_output ?? nbOut;
+      const out = rawOut !== undefined ? normalizeText([rawOut].flat().join('')) : prev.output;
       sources.set(id, {content: src, output: out, msg_type});
+      if (old && src !== old.content) emit('edit', id);
     };
     const applyOps = ops => {
       for (const op of ops || []) {
@@ -451,6 +455,7 @@ const _composerUsers = new Set();
           let msg; try { msg = JSON.parse(ev.data); } catch { return; }
           const mt = msg.header?.msg_type;
           if (mt === 'cell_ops') { applyOps(msg.content?.ops); return; }
+          if (mt === 'execute_input' && msg.metadata?.cell_id) emit('run', normId(msg.metadata.cell_id));
           const pid = msg.parent_header?.msg_id;
           const pend = pid && pending.get(pid);
           if (pend && mt === pend.replyType) {
@@ -534,11 +539,14 @@ const _composerUsers = new Set();
       get kid() { return _kid; },
       get lang() { return _lang; },
       sources, ensure, messages, wsReq, fim, uploadAttachment, putCell,
+      /* `fn(id)` on each change to a known cell's source ('edit') or each cell execution ('run'), from any client; returns an unsubscribe function. */
+      listen: (kind, fn) => { listeners[kind].add(fn); return () => listeners[kind].delete(fn); },
       getSource: (id, part = 'in') => {
         const rec = sources.get(normId(id));
         if (rec) return part === 'out' ? rec.output : rec.content;
         const el = getCellEl(id);
-        return part === 'out' ? '' : (getCellInputText(el) || '');
+        /* An uncached reply is unknown, not empty: `null` keeps an editor from opening on it and overwriting it. */
+        return part === 'out' ? null : (getCellInputText(el) || '');
       },
       disable() {
         _themeObs?.disconnect(); _themeObs = null; _themeAc?.abort();
@@ -876,14 +884,15 @@ async function saveInputContents({id, content, waitersMap, key = id, tag = 'craf
   };
   async function deleteCellEl(cell, {tag = 'craft'} = {}) {
     if (!cell || !cell.isConnected) return false;
-    const delBtn = cell.querySelector(SOLVEIT.sel.deleteBtn);
+    const delBtn = !isSvelteit && cell.querySelector(SOLVEIT.sel.deleteBtn);
     if (delBtn) {
       delBtn.click();
       await waitForHtmxSettle(() => !cell.isConnected, 1500);
       return true;
     }
     try {
-      await htmxPost(SOLVEIT.api.rmMsg, {id_: cell.id, ids: cell.id});
+      if (isSvelteit) await sv.messages({op: 'delete', ids: [cellId(cell)]});
+      else await htmxPost(SOLVEIT.api.rmMsg, {id_: cell.id, ids: cell.id});
       return true;
     } catch (err) {
       console.error(`${tag}: delete failed`, err);
@@ -7836,28 +7845,24 @@ function unpinRef(id) {
 const lastEditTs = new Map();
 const lastRunTs = new Map();
 
-if (!isSvelteit) onCellHtmx([SOLVEIT.api.setContents, SOLVEIT.api.addRunq], ({path, ids, contents}) => {
-  const now = Date.now();
-  if (path.startsWith(SOLVEIT.api.setContents)) {
-    const touched = new Set(ids);
-    if (contents && typeof contents === 'object') Object.keys(contents).forEach(k => touched.add(normId(k)));
-    let changed = false;
-    for (const id of touched) {
-      const cell = getCellEl(id);
-      if (cell && cellMtype(cell) === 'code') { lastEditTs.set(id, now); changed = true; }
-    }
-    if (changed) syncStaleBadges();
-  } else if (ids.length) {
-    for (const id of ids) lastRunTs.set(id, now);
-    syncStaleBadges();
-  }
+const markEdit = id => { const c = getCellEl(id); if (c && cellMtype(c) === 'code') { lastEditTs.set(id, Date.now()); syncStaleBadges(); } };
+const markRun = id => { lastRunTs.set(id, Date.now()); syncStaleBadges(); };
+if (isSvelteit) {
+  const offs = [CORE.sv.listen('edit', markEdit), CORE.sv.listen('run', markRun)];
+  ac.signal.addEventListener('abort', () => offs.forEach(off => off()));
+} else onCellHtmx([SOLVEIT.api.setContents, SOLVEIT.api.addRunq], ({path, ids, contents}) => {
+  if (!path.startsWith(SOLVEIT.api.setContents)) return ids.forEach(markRun);
+  const touched = new Set(ids);
+  if (contents && typeof contents === 'object') Object.keys(contents).forEach(k => touched.add(normId(k)));
+  touched.forEach(markEdit);
 }, sig);
 
 function syncStaleBadges(cells = allCells()) {
   for (const c of cells) {
     const id = normId(c.dataset?.id || c.id);
     const isCode = cellMtype(c) === 'code';
-    const hasOut = !!c.querySelector(`${SOLVEIT.sel.cardOut} ${SOLVEIT.sel.msgContent}`)?.textContent?.trim();
+    /* Svelteit code output has no `msgContent`; its output pane holds `.html-output` and similar. */
+    const hasOut = !!c.querySelector(`${SOLVEIT.sel.cardOut} ${isSvelteit ? SOLVEIT.sel.msgBody : SOLVEIT.sel.msgContent}`)?.textContent?.trim();
     const stale = isCode && hasOut && (lastEditTs.get(id) || 0) > (lastRunTs.get(id) || 0);
     c.classList.toggle('craft-is-stale', stale);
   }
@@ -7887,10 +7892,13 @@ async function clearAllScratch() {
   const targets = allCells().filter(c => set.has(normId(c.dataset?.id || c.id)));
   if (!targets.length) return notifyErr('No scratch cells in this dialog.', 'craftNavRef');
   if (!confirm(`Delete ${targets.length} scratch cell(s)?`)) return;
-  for (let i = targets.length - 1; i >= 0; i--) await deleteCellEl(targets[i], {tag: 'craftNavRef'});
-  saveScratch(new Set());
+  /* Cells that fail to delete stay marked as scratch. */
+  const kept = new Set();
+  for (let i = targets.length - 1; i >= 0; i--) if (!await deleteCellEl(targets[i], {tag: 'craftNavRef'})) kept.add(normId(targets[i].dataset?.id || targets[i].id));
+  saveScratch(kept);
   syncScratchBadges();
-  notify(`Cleared ${targets.length} scratch cell(s).`, 'success');
+  if (kept.size) notifyErr(`Could not delete ${kept.size} scratch cell(s).`, 'craftNavRef');
+  else notify(`Cleared ${targets.length} scratch cell(s).`, 'success');
 }
 
 function syncScratchBadges(cells = allCells()) {

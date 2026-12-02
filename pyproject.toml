@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "craft-dev"
 dynamic = ["version"]
-description = "fastship build, chrome extension, and fastcdp testing toolkit for solveit-crafts"
+description = "fastship build and fastcdp testing toolkit for solveit-crafts"
 requires-python = ">=3.11"
 dependencies = [
     "fastcore>=1.7.0",

@@ -1,14 +1,14 @@
-/* %% nbs/craft/19_bug_capture.ipynb #b19a0003 */
+/* %% ship/craft/19_bug_capture.ipynb #b19a0003 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"bug_help_btn": "<button type=\"button\" aria-label=\"Report a bug\" id=\"craft-bug-help-btn\" class=\"craft-bug-help-btn\" title=\"Report a bug (solveitcrafts support)\" name=\"craft-bug-help-btn\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z\"></path></svg></button>", "bug_modal": "<dialog aria-label=\"Report a bug\" id=\"craft-bug-overlay\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-bug-card\"><div class=\"craft-bug-hdr\"><span class=\"craft-bug-title\">Report a Bug</span><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-bug-close\">×</button></div><form data-ref=\"form\"><label>Title<input name=\"title\" placeholder=\"Short summary of the issue\" required data-ref=\"title\" type=\"text\"></label><label>Description<textarea name=\"description\" rows=\"4\" placeholder=\"What happened? What did you expect?\" required data-ref=\"description\" class=\"craft-bug-ta\"></textarea></label><label>Reporter notes (optional)<textarea name=\"reporter_notes\" rows=\"2\" placeholder=\"Steps to reproduce or extra context\" data-ref=\"notes\" class=\"craft-bug-ta\"></textarea></label><div class=\"craft-bug-att\"><div class=\"craft-bug-att-hdr\"><span class=\"craft-bug-att-lbl\">Images (optional)</span><button type=\"button\" data-ref=\"att_pick\" class=\"craft-bug-att-pick\">Choose images</button><input type=\"file\" accept=\"image/png,image/jpeg,image/webp,image/gif\" multiple hidden data-ref=\"att_input\"></div><div class=\"craft-bug-drop\" data-ref=\"att_drop\">Paste screenshots (Ctrl/Cmd+V) or drop images here</div><div class=\"craft-bug-previews\" data-ref=\"att_list\"></div></div><div class=\"craft-bug-opts\"><label class=\"craft-bug-chk\"><input type=\"checkbox\" checked data-ref=\"inc_dom\"> Include sanitized DOM snapshot</label><label class=\"craft-bug-chk\"><input type=\"checkbox\" checked data-ref=\"inc_shot\"> Include best-effort screenshot</label></div><div class=\"craft-bug-meta\" data-ref=\"meta\"></div><div id=\"craft-bug-status\" class=\"craft-bug-status\" data-ref=\"status\"></div><div class=\"craft-bug-actions\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"sm\">Cancel</button><button type=\"submit\" data-ref=\"submit\" data-size=\"sm\">Send Report</button></div></form></div></dialog>", "bug_menu_toggle": "<li class=\"craft-bug-menu-toggle\"><label class=\"craft-bug-menu-lbl\"><input type=\"checkbox\" data-ref=\"chk\"> Show bug-report help icon</label></li>"});
 
-/* %% nbs/craft/19_bug_capture.ipynb #b19a0007 */
+/* %% ship/craft/19_bug_capture.ipynb #b19a0007 */
 (() => { /* iife:craftBugCapture */
 /* #b19a0007 */
 window.craftBugCapture?.disable?.();
 
 const CORE = window.__craftCMCore;
 if (!CORE || !CORE.features.isEnabled('bug-capture')) return;
-const {on, store, mountTpl, mountModal, notify, kid, dlgKey, allCells, isSvelteit, onDomChange, fetchJson} = CORE;
+const {on, store, mountTpl, mountModal, notify, kid, dlgKey, allCells, onDomChange, fetchJson} = CORE;
 const ac = new AbortController(), sig = {signal: ac.signal};
 
 const ENABLED_KEY = 'craft-bug-capture:enabled';
@@ -362,7 +362,7 @@ function ensureModal() {
 
 function openModal() {
   const m = ensureModal();
-  const ctxTag = isSvelteit ? `svelteit · ${allCells?.().length ?? 0} cells · ` : '';
+  const ctxTag = `svelteit · ${allCells?.().length ?? 0} cells · `;
   m.meta.textContent = `${location.pathname} · ${ctxTag}${window.innerWidth}×${window.innerHeight} · ${recentErrors.length} recent console error(s)`;
   m.status.className = 'craft-bug-status';
   m.status.textContent = '';
@@ -390,17 +390,17 @@ function syncMenuToggle() {
 }
 
 function injectMenuToggle() {
-  const lists = document.querySelectorAll('.uk-container > nav.monster-navbar .uk-dropdown ul, .uk-container > nav.monster-navbar .uk-drop ul, .uk-navbar-dropdown ul');
+  const lists = document.querySelectorAll('header.notebook-header :is(menu, ul, [role="menu"]), [popover] :is(menu, ul, [role="menu"])');
   for (const ul of lists) {
-    if (ul.querySelector('.craft-bug-menu-toggle')) continue;
+    if (ul.closest('#solveit-file-tree-panel, .craft-action-menu, .craft-ui') || ul.querySelector('.craft-bug-menu-toggle')) continue;
     const item = mountTpl('bug_menu_toggle', {refs: true});
     item.chk.checked = isEnabled();
     on(item.chk, 'change', () => setEnabled(item.chk.checked), sig);
     ul.appendChild(item.root);
   }
 }
-let stopMenuObs = null;
-if (!isSvelteit) { injectMenuToggle(); stopMenuObs = onDomChange?.(injectMenuToggle); }
+injectMenuToggle();
+const stopMenuObs = onDomChange?.(injectMenuToggle);
 
 window.__hotkeyRegister?.({
   id: 'craft-bug-toggle-icon',

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "craft-dev"
 dynamic = ["version"]
-description = "nbdev build, chrome extension, and fastcdp testing toolkit for solveit-crafts"
+description = "fastship build, chrome extension, and fastcdp testing toolkit for solveit-crafts"
 requires-python = ">=3.11"
 dependencies = [
     "fastcore>=1.7.0",
@@ -18,9 +18,12 @@ dependencies = [
 craft-pw = "craft_dev.cli:main"
 craft-cdp = "craft_dev.cli:main"
 
+[project.entry-points.fastship]
+craft_dev = "craft_dev._modidx:d"
+
 [dependency-groups]
 dev = [
-    "nbdev>=3.0",
+    "fastship>=0.1.23",
     "fastaistyle>=0.0.21",
     "aidialog>=0.0.45",
 ]
@@ -28,13 +31,6 @@ deploy = [
     "solveit-connect",
     "solveit-actions",
 ]
-
-[tool.nbdev]
-lib_path = "craft_dev"
-nbs_path = "nbs"
-doc_path = "_docs"
-tst_flags = "notest live"
-put_version_in_init = true
 
 [tool.setuptools.packages.find]
 include = ["craft_dev*"]
@@ -48,3 +44,8 @@ default-groups = ["dev"]
 [tool.uv.sources]
 solveit-connect = { path = "../solveit-connect", editable = true }
 solveit-actions = { path = "../solveit-actions", editable = true }
+
+[tool.fastship]
+lib-path = "craft_dev"
+output = "_docs"
+tst-flags = "notest live"

@@ -1,16 +1,15 @@
-/* %% nbs/craft/17_cell_history.ipynb #b2c07f30 */
+/* %% ship/craft/17_cell_history.ipynb #b2c07f30 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hist_modal": "<dialog aria-label=\"Cell Version History\" id=\"craft-history-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-hist-card\"><div class=\"craft-modal-head\"><strong>Cell History (Session)</strong><span class=\"craft-ctx-prev-total\" data-ref=\"cellLabel\"></span><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg></button></div><div class=\"craft-hist-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "hist_diff_bar": "<div class=\"craft-ui craft-diff-bar\"><span class=\"craft-diff-tag\" data-ref=\"tag\"></span><button data-ref=\"accept\" type=\"button\" data-size=\"xs\">Accept</button><button data-ref=\"revert\" type=\"button\" danger data-size=\"xs\">Revert</button><details class=\"craft-diff-details\" data-ref=\"details\"><summary class=\"craft-diff-sum\" button secondary data-size=\"xs\">Toggle diff</summary><div class=\"craft-diff-box\" data-ref=\"diffBox\"></div></details></div>"});
 
-/* %% nbs/craft/17_cell_history.ipynb #4625dbf6 */
+/* %% ship/craft/17_cell_history.ipynb #4625dbf6 */
 (() => { /* iife:craftHistory */
 /* #4625dbf6 */
 window.craftHistory?.disable?.();
 const CORE = window.__craftCMCore;
 if (!CORE || !CORE.qs(CORE.SOLVEIT.sel.dialog) || !CORE.features.isEnabled('cell-history')) return;
-const {SOLVEIT, el, qs, qsa, on, store, mountTpl, mountModal, htmxPost, onCells, notify, notifyErr, kid, normId, getCellEl, allCells, primaryCell, cellMtype, getCellInputText, onCellHtmx, isSvelteit, getSource, saveInputContents} = CORE;
+const {el, qsa, on, store, mountTpl, mountModal, onCells, notify, notifyErr, kid, normId, cellId, getCellEl, allCells, primaryCell, sv, getSource, saveInputContents} = CORE;
 const ac = new AbortController(), sig = {signal: ac.signal};
-/* A cell's raw source: Svelteit's from the core's source cache, Classic's from the editor form (null when only rendered text is available). */
-const rawText = c => isSvelteit ? getSource(normId(c.id)) : getCellInputText(c, {rawOnly: true});
+const rawText = c => getSource(cellId(c));
 
 const HIST_KEY = () => `craft-cell-hist:${kid() || location.pathname}`;
 const MAX_PER_CELL = 25;
@@ -41,7 +40,7 @@ function recordSnapshot(id, text, source = 'save') {
 function snapshotAll(source = 'baseline') {
   for (const c of allCells()) {
     const txt = rawText(c);
-    if (typeof txt === 'string') recordSnapshot(c.id, txt, source);
+    if (typeof txt === 'string') recordSnapshot(cellId(c), txt, source);
   }
 }
 
@@ -83,8 +82,7 @@ function renderLineDiff(oldText, newText) {
 async function restoreText(id, text) {
   const k = normId(id);
   try {
-    if (isSvelteit) { if (!await saveInputContents({id: k, content: text, tag: 'craftHistory'})) throw new Error('save failed'); }
-    else await htmxPost(SOLVEIT.api.setContents, {id_: '_' + k, ids: k, contents: JSON.stringify({[k]: text})});
+    if (!await saveInputContents({id: k, content: text, tag: 'craftHistory'})) throw new Error('save failed');
     recordSnapshot(k, text, 'restore');
     const c = getCellEl(k);
     if (c) c.removeAttribute('data-diff');
@@ -97,25 +95,16 @@ async function restoreText(id, text) {
 }
 
 /* #d292a245 */
-/* Classic: hook /set_contents_ and /add_runq_ to capture snapshots */
-onCellHtmx([SOLVEIT.api.setContents, SOLVEIT.api.addRunq], ({path, contents}) => {
-  if (path.startsWith(SOLVEIT.api.setContents)) {
-    if (contents && typeof contents === 'object') {
-      for (const [id, txt] of Object.entries(contents)) recordSnapshot(id, String(txt ?? ''), 'save');
-    }
-  } else {
-    snapshotAll('pre-run');
-  }
-}, sig);
-/* Svelteit has no htmx requests to hook, so it snapshots each cell whenever its saved source changes. */
-const offEdits = isSvelteit ? onCells(cells => { for (const c of cells) recordSnapshot(c.id, rawText(c), 'edit'); }) : null;
+/* Capture snapshots on every Svelteit cell edit and before every cell run. */
+const offEdits = sv.listen('edit', id => recordSnapshot(id, getSource(id), 'edit'));
+const offRuns = sv.listen('run', () => snapshotAll('pre-run'));
 
 /* Inline AI Edit Review bars for data-diff="changed" | "deleted" */
 const diffBaselines = new Map();
 
 function syncDiffBars(cells = allCells()) {
   for (const c of cells) {
-    const id = normId(c.id);
+    const id = cellId(c);
     const diff = c.getAttribute('data-diff');
     const isReview = diff === 'changed' || diff === 'deleted';
     const existing = c.querySelector(':scope > .craft-diff-bar');
@@ -163,7 +152,7 @@ let modal = null;
 function openHistory(cell) {
   const target = cell || primaryCell();
   if (!target) return notifyErr('Select a cell first to view its history.', 'craftHistory');
-  const id = normId(target.id);
+  const id = cellId(target);
   recordSnapshot(id, rawText(target), 'current');
   const snaps = [...(historyMap.get(id) || [])].reverse();
   if (!modal) {
@@ -205,7 +194,7 @@ window.__hotkeyRegister?.({id: 'craft-cell-history', label: 'Cell version histor
 
 const offDom = onCells(syncDiffBars, {attrs: ['data-diff'], initial: true});
 /* Svelteit's source cache loads asynchronously; snapshotting earlier would record rendered text. */
-Promise.resolve(isSvelteit && CORE.sv.ensure()).then(() => snapshotAll('initial'));
+sv.ensure().then(() => snapshotAll('initial'));
 
 window.craftHistory = {
   __loaded: true,
@@ -214,7 +203,7 @@ window.craftHistory = {
   recordSnapshot,
   restoreText,
   disable() {
-    ac.abort(); offDom?.(); offEdits?.(); offMenu?.();
+    ac.abort(); offDom?.(); offEdits?.(); offRuns?.(); offMenu?.();
     modal?.destroy();
     qsa('.craft-diff-bar').forEach(b => b.remove());
     delete window.craftHistory;

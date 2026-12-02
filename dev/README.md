@@ -1,21 +1,20 @@
-# `craft_dev`: nbdev Build & `fastcdp` Testing Toolkit
+# `craft_dev`: fastship Build & `fastcdp` Testing Toolkit
 
-`craft_dev` is an `nbdev` package in this repository that exports CRAFT `dist/` and `chrome-ext/` builders plus `fastcdp` CRAFT interception and smoke-testing helpers on top of the sibling `solveit-connect` package.
+`craft_dev` is a `fastship` package in this repository that exports CRAFT `dist/` builders plus `fastcdp` CRAFT interception and smoke-testing helpers on top of the sibling `solveit-connect` package.
 
 ## Layout
 
-- `nbs/index.ipynb`: overview and quickstart
-- `nbs/01_cdp.ipynb` -> `craft_dev/cdp.py`: CRAFT `Fetch` route interception on top of `solveit-connect`, `open_solveit()`, `inspect_dialog()`, `smoke_dialog()`
-- `nbs/02_cli.ipynb` -> `craft_dev/cli.py`: `craft-cdp` (and `craft-pw`) CLI entry point (delegates auth/tunneling to `solveit-connect`; also shimmed by `dev/craft_pw.py`)
-- `nbs/03_build.ipynb` -> `craft_dev/build.py`: `#| export_js` / `export_js_iife` / `export_css` / `export_ft` notebook extractor, `build_dist()`, `sync_dist_to_root()`, and `deploy_dist()`
-- `nbs/05_chrome_ext.ipynb` -> `craft_dev/chrome_ext.py`: unpacked Manifest V3 Chrome/Vivaldi extension generator (`chrome-ext/`)
-- `nbs/craft/*.ipynb`: modular CRAFT feature notebooks (`00_architecture` through `19_bug_capture`)
-- `pyproject.toml` (`[tool.nbdev]`): `nbdev` v3 configuration and editable install (`craft-dev`)
+- `ship/index.ipynb`: overview and quickstart
+- `ship/01_cdp.ipynb` -> `craft_dev/cdp.py`: CRAFT `Fetch` route interception on top of `solveit-connect`, `open_solveit()`, `inspect_dialog()`, `smoke_dialog()`
+- `ship/02_cli.ipynb` -> `craft_dev/cli.py`: `craft-cdp` (and `craft-pw`) CLI entry point (delegates auth/tunneling to `solveit-connect`; also shimmed by `dev/craft_pw.py`)
+- `ship/03_build.ipynb` -> `craft_dev/build.py`: `#| export_js` / `export_js_iife` / `export_css` / `export_ft` notebook extractor, `build_dist()`, `sync_dist_to_root()`, and `deploy_dist()`
+- `ship/craft/*.ipynb`: modular CRAFT feature notebooks (`00_architecture` through `20_diagnostics`)
+- `pyproject.toml` (`[tool.fastship]`): `fastship` configuration and editable install (`craft-dev`)
 
-After editing any notebook in `nbs/`, export updated Python modules with:
+After editing any notebook in `ship/`, export updated Python modules with:
 
 ```bash
-uv run nbdev-export
+uv run ship-export
 ```
 
 ## 1. One-command login (Chrome/Vivaldi + Google OAuth)
@@ -38,12 +37,11 @@ async with open_solveit(mode="local", auto_auth=True) as (page, intercepted, pag
     print(await page.eval("document.title"), len(intercepted), page_errors)
 ```
 
-## 3. CLI commands & `nbdev-test`
+## 3. CLI commands & `ship-test`
 
 ```bash
-uv run craft-cdp build                                              # compile nbs/craft/*.ipynb -> dist/
-uv run craft-cdp build --sync                                       # build dist/, sync root assets, rebuild chrome-ext/
-uv run craft-cdp build-ext                                          # rebuild chrome-ext/ only
+uv run craft-cdp build                                              # compile ship/craft/*.ipynb -> dist/
+uv run craft-cdp build --sync                                       # build dist/, sync root assets
 uv run craft-cdp auth-status                                        # verify saved session headlessly
 uv run craft-cdp inspect --screenshot .craft-debug/dialog.png --json
 uv run craft-cdp inspect --mode vanilla                             # compare against base Solveit
@@ -53,8 +51,8 @@ uv run craft-cdp tunnel                                             # bring up T
 uv run craft-cdp deploy                                             # build dist/ and deploy atomically over the tunnel
 
 # Offline notebook tests (no browser)
-uv run nbdev-test
+uv run ship-test
 
 # Offline + live fastcdp UI tests (uses saved .auth/config.json URL or SOLVEIT_TEST_URL)
-uv run nbdev-test --flags live
+uv run ship-test --flags live
 ```

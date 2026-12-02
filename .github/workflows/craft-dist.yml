@@ -23,8 +23,8 @@ jobs:
         with:
           node-version: "lts/*"
 
-      - name: Run build and extension notebook tests
-        run: uv run --frozen nbdev-test --file-re '^(03_build|05_chrome_ext)\.ipynb$'
+      - name: Run build notebook tests
+        run: uv run --frozen ship-test --file-re '^03_build\.ipynb$' 
 
       - name: Build and stage CRAFT dist assets
         run: >-

@@ -1,4 +1,4 @@
-/* %% nbs/craft/11_markdown_editor.ipynb #65ff7306 */
+/* %% ship/craft/11_markdown_editor.ipynb #65ff7306 */
 (() => { /* iife:craftMd */
 /* #65ff7306 */
 window.craftInlineNote?.disable?.();
@@ -6,11 +6,8 @@ window.craftInlineNote?.disable?.();
   window.craftMd?.disable?.();
   const CORE = window.__craftCMCore;
   if (!CORE?.features?.isEnabled?.('markdown-editor')) return;
-  const {SOLVEIT, CM_DEPS, isMac, isDark, isSvelteit, normId, cellId, getCellEl, normalizeText} = CORE;
-  if (!isSvelteit && !document.querySelector(SOLVEIT.sel.dialog)) return;
+  const {SOLVEIT, CM_DEPS, isMac, isDark, normId, cellId, getCellEl, normalizeText} = CORE;
   CORE.setComposerHidden('craftMd', true);
-  const CARD_IN_SEL = `${SOLVEIT.sel.cardIn}:is([data-mtype="note"],[data-mtype="prompt"],[data-mtype="raw"])`;
-  const CARD_OUT_SEL = `${SOLVEIT.sel.cardOut}[data-mtype="prompt"]`;
   const TEXT_TYPES = new Set(['note', 'prompt', 'raw']);
   const SURROUND_PAIRS = {'(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`', '*': '*', '_': '_', '~': '~'};
 
@@ -25,20 +22,17 @@ window.craftInlineNote?.disable?.();
   };
   const getCard = (el, part = 'in') => {
     if (!el) return null;
-    if (!isSvelteit) return el.querySelector(part === 'out' ? CARD_OUT_SEL : CARD_IN_SEL) || null;
     const mt = CORE.cellMtype(el);
     if (part === 'out') return mt === 'prompt' ? el.querySelector(SOLVEIT.sel.cardOut) : null;
     return TEXT_TYPES.has(mt) ? el.querySelector(SOLVEIT.sel.cardIn) : null;
   };
   const getKind = (el, part = 'in') => {
     if (part === 'out') return getCard(el, 'out') ? 'output' : null;
-    const k = isSvelteit ? CORE.cellMtype(el) : getCard(el, 'in')?.dataset.mtype;
+    const k = CORE.cellMtype(el);
     return TEXT_TYPES.has(k) ? k : null;
   };
   const hasDiff = el => Boolean(el?.dataset.diff && el.dataset.diff !== 'added');
-  const isWaiting = card => isSvelteit
-    ? Boolean(card?.closest?.('article.message')?.querySelector('.status.running, [data-streaming]'))
-    : Boolean(card?.dataset.wait === 'true' || card?.querySelector('[data-wait="true"]'));
+  const isWaiting = card => Boolean(card?.closest?.('article.message')?.querySelector('.status.running, [data-streaming]'));
   const getCellText = (el, part = 'in') => CORE.getSource(cellId(el), part);
 
   const managesPart = (el, part = 'in') => {
@@ -75,24 +69,11 @@ window.craftInlineNote?.disable?.();
     },
     persistSave: async (key, content, waitersMap) => {
       const {id, part} = parseKey(key);
-      if (isSvelteit || part !== 'out') return CORE.saveInputContents({id, content, waitersMap, key, tag: 'craftMd', part});
-      try {
-        await CORE.htmxPost(SOLVEIT.api.upsertMsg, {id_: id, msg_type: 'prompt', is_input: '0', content, cancel: 'true'});
-        return true;
-      } catch (err) {
-        console.error('craftMd: output save failed', err);
-        return false;
-      }
+      return CORE.saveInputContents({id, content, waitersMap, key, tag: 'craftMd', part});
     },
     saveFailMsg: key => parseKey(key).part === 'out'
       ? 'Could not save assistant response — changes kept in editor.'
       : 'Could not save cell edit — changes kept in editor.',
-    beforeUnmount: (_key, rec) => {
-      if (isSvelteit || !rec || rec.part !== 'in' || rec.kind !== 'raw') return;
-      const docText = rec.view.state.doc.toString();
-      const codeEl = getCard(getCellEl(rec.id), 'in')?.querySelector(`${SOLVEIT.sel.msgBody} ${SOLVEIT.sel.msgContent} pre code`);
-      if (codeEl && codeEl.textContent !== docText) codeEl.textContent = docText;
-    },
     isViewValid: (_key, rec, el, card) => {
       const kind = getKind(el, rec.part);
       return Boolean(kind && kind === rec.kind && !hasDiff(el) && !(rec.part === 'out' && isWaiting(card)));
@@ -105,12 +86,10 @@ window.craftInlineNote?.disable?.();
       if (run) openCell(cellId(el), null, 'in');
       return true;
     },
-    editClickSel: isSvelteit
-      ? SOLVEIT.sel.editBtn
-      : `.card-in:is([data-mtype="note"],[data-mtype="prompt"],[data-mtype="raw"]) [hx-post="${SOLVEIT.api.editor}"], .card-out[data-mtype="prompt"] [hx-post="${SOLVEIT.api.editor}"]`,
+    editClickSel: SOLVEIT.sel.editBtn,
     onEditClick: (edit, e) => {
-      const card = edit.closest(isSvelteit ? '.pane' : '.msg-card');
-      const part = card?.classList.contains(isSvelteit ? 'output' : 'card-out') ? 'out' : 'in';
+      const card = edit.closest('.pane');
+      const part = card?.classList.contains('output') ? 'out' : 'in';
       const el = edit.closest(SOLVEIT.sel.cellWithId), id = cellId(el);
       if (!id || !managesPart(el, part)) return false;
       e.preventDefault(); e.stopImmediatePropagation();
@@ -119,15 +98,13 @@ window.craftInlineNote?.disable?.();
     },
     getThemeExts: rec => (mdCache ? themeExtensions(mdCache, rec.kind) : null),
     runFailMsg: 'Prompt saved, but could not start the run.',
-    domAttrs: isSvelteit ? ['data-diff', 'data-type', 'data-running'] : ['data-diff', 'data-mtype', 'data-wait'],
+    domAttrs: ['data-diff', 'data-type', 'data-running'],
     inDialog: true,
     pointerEdit: {
       ignoreMods: true,
       ignoreSel: 'a, button, summary, input, select, textarea, label, [role="button"], .craft-md-host, .craft-c2-host, .copy-wrap > button',
       resolveTarget: e => {
-        const body = e.target.closest?.(isSvelteit
-          ? `article.message:is([data-type="note"],[data-type="prompt"],[data-type="raw"]) .pane.input ${SOLVEIT.sel.msgBody}`
-          : `${SOLVEIT.sel.cell} > .card-in:is([data-mtype="note"],[data-mtype="prompt"],[data-mtype="raw"]) > ${SOLVEIT.sel.msgBody}`);
+        const body = e.target.closest?.(`article.message:is([data-type="note"],[data-type="prompt"],[data-type="raw"]) .pane.input ${SOLVEIT.sel.msgBody}`);
         const content = body?.querySelector(SOLVEIT.sel.msgContent);
         if (!content) return null;
         const el = body.closest(SOLVEIT.sel.cell);
@@ -449,7 +426,7 @@ window.craftInlineNote?.disable?.();
                   addReplace(line.from, line.to, Decoration.replace({widget: new FenceLabelWidget(isFirst ? langLabel : '')}));
                 } else if (isFirst || isLast) {
                   addMark(line.from, line.to, syntaxDimDeco);
-                } else if (isSvelteit) {
+                } else {
                   for (const [a, b, style] of (codeColours ??= viewCodeColours(edView)).get(line.text) || []) addMark(line.from + a, line.from + b, Decoration.mark({class: 'craft-md-shiki', attributes: {style}}));
                 }
               }
@@ -504,12 +481,12 @@ window.craftInlineNote?.disable?.();
               const markText = doc.sliceString(ref.from, ref.to);
               /* On Svelteit the marker and its spaces hang in the list indent (see the layout pass below). */
               let end = ref.to;
-              if (isSvelteit) while (end < line.to && doc.sliceString(end, end + 1) === ' ') end++;
+              while (end < line.to && doc.sliceString(end, end + 1) === ' ') end++;
               if (markText === '-' || markText === '*' || markText === '+') {
                 if (!activeLines.has(line.number)) addReplace(ref.from, end, bulletDeco);
-                else addMark(ref.from, end, isSvelteit ? listHangDeco : syntaxDimDeco);
+                else addMark(ref.from, end, listHangDeco);
               } else {
-                addMark(ref.from, end, isSvelteit ? listNumHangDeco : listNumDeco);
+                addMark(ref.from, end, listNumHangDeco);
               }
               return;
             }
@@ -518,7 +495,7 @@ window.craftInlineNote?.disable?.();
             if (name === 'Table') {
               const first = doc.lineAt(ref.from).number, last = doc.lineAt(Math.max(ref.from, ref.to - 1)).number;
               /* On Svelteit a table shows drawn, as in the view, unless the cursor is in it; then its raw rows show with the pipes lined up. */
-              if (isSvelteit && showRendered(first, last, new TableWidget(doc.sliceString(ref.from, ref.to), tableDom.bind(null, doc, ref.node)))) return false;
+              if (showRendered(first, last, new TableWidget(doc.sliceString(ref.from, ref.to), tableDom.bind(null, doc, ref.node)))) return false;
               const l1 = Math.max(first, vLine1), l2 = Math.min(last, vLine2);
               for (let l = l1; l <= l2; l++) {
                 if (!tableLines.has(l)) {
@@ -526,7 +503,7 @@ window.craftInlineNote?.disable?.();
                   decos.push(tableLineDeco.range(doc.line(l).from));
                 }
               }
-              if (isSvelteit) alignTable(first, last);
+              alignTable(first, last);
               return;
             }
             if (name === 'TableHeader') { addMark(ref.from, ref.to, tableHeadDeco); return; }
@@ -637,7 +614,7 @@ window.craftInlineNote?.disable?.();
       const multiSpaceRe = /(?<=\S) {2,}(?=\S)/g;
       /* On Svelteit, math shows rendered, as in the view, unless the selection touches it. */
       const mathToken = (from, to, tex, display) => {
-        if (!(isSvelteit && !selOverlaps(from, to) && addReplace(from, to, Decoration.replace({widget: new MathWidget(tex, display)})))) addMark(from, to, mathDeco);
+        if (!(!selOverlaps(from, to) && addReplace(from, to, Decoration.replace({widget: new MathWidget(tex, display)})))) addMark(from, to, mathDeco);
       };
       for (const {from: vFrom, to: vTo} of edView.visibleRanges) {
         const l1 = doc.lineAt(vFrom).number, l2 = doc.lineAt(vTo).number;
@@ -656,7 +633,7 @@ window.craftInlineNote?.disable?.();
             }
           }
           /* Svelteit also renders single-dollar math (see `craftDollarMath`). */
-          if (isSvelteit && window.craftDollarMath) for (const d of line.text.matchAll(window.craftDollarMath.pattern)) {
+          if (window.craftDollarMath) for (const d of line.text.matchAll(window.craftDollarMath.pattern)) {
             const mf = line.from + d.index, mt = mf + d[0].length;
             if (!inCode(mf, mt)) mathToken(mf, mt, d[1], false);
           }
@@ -671,7 +648,6 @@ window.craftInlineNote?.disable?.();
       }
 
       /* Svelteit: the view's gap above each block, no height for the blank lines it drops, and its indent per list level, so text keeps its place when editing starts. A blank line holding the cursor keeps its height. */
-      if (isSvelteit) {
         const lastLine = node => doc.lineAt(Math.max(node.from, node.to - 1)).number;
         const hideBlanks = (from, to) => { for (let l = from; l < to; l++) if (!activeLines.has(l) && !doc.line(l).text.trim()) decos.push(blankLineDeco.range(doc.line(l).from)); };
         const blockStarts = new Set();
@@ -704,7 +680,6 @@ window.craftInlineNote?.disable?.();
           decos.push(Decoration.line({attributes: {style: `padding-left: calc(${d} * 2.075em) !important`}}).range(line.from));
           if (indent) addReplace(line.from, line.from + indent, hideDeco);
         }
-      }
 
       return Decoration.set(decos, true);
     };
@@ -727,13 +702,13 @@ window.craftInlineNote?.disable?.();
         e.preventDefault();
         e.stopPropagation();
         if (href.startsWith('#_')) {
-          const dest = document.getElementById(href.slice(1));
+          const dest = getCellEl(href.slice(2));
           if (dest) {
             dest.scrollIntoView({behavior: 'smooth', block: 'center'});
-            window.selectMsg?.(window.$(dest), {scroll: false});
+            CORE.selectCell(dest, {scroll: false});
           }
         } else if (/^(https?:\/\/|\/)/i.test(href)) {
-          window.open(href, '_blank', 'noopener,noreferrer');
+          window.open(window.__craftSvelteitUrl?.(href) || href, '_blank', 'noopener,noreferrer');
         }
         return true;
       },
@@ -983,12 +958,7 @@ window.craftInlineNote?.disable?.();
     const {id} = parseKey(ref?.key || key);
     const el = getCellEl(id);
     if (el) {
-      if (isSvelteit) {
-        await CORE.addCell({msgid: id, position: 'after', content: '', msgType: 'note'});
-      } else {
-        CORE.selectCell(el, {scroll: false});
-        window.solveitHotkeys?.run?.('si-b');
-      }
+      await CORE.addCell({msgid: id, position: 'after', content: '', msgType: 'note'});
     }
   }
 
@@ -1067,7 +1037,7 @@ window.craftInlineNote?.disable?.();
     if (ed.destroyed || !id) return false;
     const bundle = mdCache || await loadMdCM();
     mdCache = bundle; cmCache = bundle.cm;
-    if (isSvelteit) await CORE.sv.ensure();
+    await CORE.sv.ensure();
     if (ed.destroyed) return false;
     const el = getCellEl(id), card = getCard(el, part), kind = getKind(el, part);
     if (!el || !card || !kind || !managesPart(el, part)) return false;
@@ -1306,7 +1276,7 @@ window.craftInlineNote?.disable?.();
   };
   const unsubSoftBreaks = CORE.onCells(applySoftBreaksToCells, {attrs: ['data-mtype', 'data-md-editing']});
   /* The first pass needs raw sources. Svelteit loads them asynchronously, and until then `getSource` returns rendered text, which has no newlines. */
-  Promise.resolve(isSvelteit && CORE.sv.ensure()).then(() => applySoftBreaksToCells(CORE.allCells()));
+  Promise.resolve(CORE.sv.ensure()).then(() => applySoftBreaksToCells(CORE.allCells()));
   /* CRAFT hides Svelteit's pane controls, which hold the reply's edit button, so a double-click on a reply edits it. */
   const onReplyDblClick = e => {
     const body = e.target.closest?.(`${SOLVEIT.sel.promptCard} ${SOLVEIT.sel.cardOut} ${SOLVEIT.sel.msgBody}`);
@@ -1315,7 +1285,7 @@ window.craftInlineNote?.disable?.();
     window.getSelection()?.removeAllRanges();
     openCell(cellId(el), {caretHint: captureCaretHint(content, e.clientX, e.clientY)}, 'out');
   };
-  if (isSvelteit) document.addEventListener('dblclick', onReplyDblClick);
+  document.addEventListener('dblclick', onReplyDblClick);
 
   window.craftMd = {
     manages: (id, part = 'in') => managesPart(getCellEl(id), partOf(part)),

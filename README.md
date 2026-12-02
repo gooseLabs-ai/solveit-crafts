@@ -9,9 +9,9 @@ git clone https://github.com/gooseLabs-ai/solveit-crafts.git ~/.craft
 bash ~/.craft/setup.sh
 ```
 
-Reload the browser page. `setup.sh` installs only the runtime UI assets: it places `CRAFT.css` and `CRAFT.js` at the data root and supporting scripts and icons inside `.craft-assets/` to keep the root directory uncluttered (none of the development notebooks or debugging tools in `nbs/`, `craft_dev/`, or `dev/` are copied into Solveit). Solveit loads CRAFT CSS/JS at page load and discovers them by walking up from the dialog's folder. Installing at the data root (`$HOME`, normally `/app/data`) applies the customizations to dialogs below it; folder-specific CRAFTs can layer on top.
+Reload the browser page. `setup.sh` installs only the runtime UI assets: it places `CRAFT.css` and `CRAFT.js` at the data root and supporting scripts and icons inside `.craft-assets/` to keep the root directory uncluttered (none of the development notebooks or debugging tools in `ship/`, `craft_dev/`, or `dev/` are copied into Solveit). Solveit loads CRAFT CSS/JS at page load and discovers them by walking up from the dialog's folder. Installing at the data root (`$HOME`, normally `/app/data`) applies the customizations to dialogs below it; folder-specific CRAFTs can layer on top.
 
-For optional add-ons, see [Optional Chrome/Vivaldi extension (block Monaco)](#optional-chrome-vivaldi-extension-block-monaco) and [Optional terminal setup](#optional-terminal-setup).
+For optional terminal add-ons, see [Optional terminal setup](#optional-terminal-setup).
 
 ## Update an existing installation
 
@@ -31,9 +31,9 @@ Use `--dest DIR` to install into a different data root or a disposable test dire
 | File | Purpose |
 |---|---|
 | `CRAFT.css` | Theme, dialog layout, desktop/mobile responsive styles, tables, and styles for both inline editors |
-| `CRAFT.js` | Shared `__craftCMCore` helpers, C2 code editor, Monaco removal (`craftNoMonaco`), insertion picker, desktop/mobile controls, file tree, launcher, navigation controls, cell presentation, and image drop |
+| `CRAFT.js` | Shared `__craftCMCore` helpers, `/svelteit/` auto-redirect, C2 code editor, insertion picker, desktop/mobile controls, file tree, launcher, navigation controls, cell presentation, and image drop |
 | `craft_md.js` | Inline note, prompt, prompt-response, and raw editors |
-| `craft_fonts.js`, `craft_history.js`, `craft_bug_capture.js` | Lazy-loaded sub-assets for Font Settings, Cell History, and Bug Capture (loaded on first trigger; Cell History at page start) |
+| `craft_fonts.js`, `craft_history.js`, `craft_tts.js`, `craft_bug_capture.js` | Lazy-loaded sub-assets for Font Settings, Cell History, Read Aloud (TTS), and Bug Capture (loaded on first trigger; Cell History at page start) |
 | `hotkey_manager.js` | Rebindable action registry, shortcut dispatcher, and settings menu; overrides stored per browser |
 | `hotkey_builtins.js` | Snapshot of Solveit's built-in shortcuts; update it when upstream bindings change |
 | `vscode-icons/` | File/folder icons and their license |
@@ -48,7 +48,7 @@ Use `--dest DIR` to install into a different data root or a disposable test dire
 - Selection uses a square blue outline. The redundant green editing outline is suppressed.
 - Bare `.` continuation prompts with responses hide their input card unless being edited; their responses remain visible.
 - Input/output action toolbars become compact **…** menus, available on hover/focus and on touch devices. Menus invoke Solveit's existing actions and support keyboard navigation. On hover-capable devices, code, note, and raw headers float as compact hover chips without shifting the layout, and code copy buttons stay hidden at rest. Long lines in expanded code cells can wrap.
-- `window.craftNoMonaco` removes the bottom Monaco composer (`#full_editor`), disposes Monaco editors and models, and replaces `window.monaco` and `window.editor` with no-op stubs.
+- Dialog URLs (`/dialog_?name=...`) automatically redirect to Solveit's Svelteit frontend (`/svelteit/dialog_?name=...`), and in-page dialog links stay on `/svelteit/` (pass `?classic=1` to bypass).
 
 ## Omit: whole-cell presentation toggle
 
@@ -136,12 +136,11 @@ Non-code UI and prose use Encode Sans variable webfonts from jsDelivr (`google/f
 
 ## Working on it
 
-Source notebooks live in `nbs/craft/` and compile into `dist/` via `craft_dev` (`uv run craft-cdp build`). The top-level shipped files (`CRAFT.css`, `CRAFT.js`, `craft_md.js`, `craft_fonts.js`, `craft_history.js`, `craft_bug_capture.js`, `hotkey_manager.js`, `hotkey_builtins.js`) are kept in sync with `dist/` via `uv run craft-cdp build --sync` so `setup.sh` works on any Solveit instance without requiring Python, `uv`, or Node.
+Source notebooks live in `ship/craft/` and compile into `dist/` via `craft_dev` (`uv run craft-cdp build`). The top-level shipped files (`CRAFT.css`, `CRAFT.js`, `craft_md.js`, `craft_fonts.js`, `craft_history.js`, `craft_tts.js`, `craft_bug_capture.js`, `hotkey_manager.js`, `hotkey_builtins.js`) are kept in sync with `dist/` via `uv run craft-cdp build --sync` so `setup.sh` works on any Solveit instance without requiring Python, `uv`, or Node.
 
 ```bash
-uv run craft-cdp build --sync                                       # compile nbs/craft/*.ipynb -> dist/, check JS (+ tsc if installed), sync root, rebuild chrome-ext/
-uv run craft-cdp build-ext                                          # generate unpacked MV3 Chrome/Vivaldi extension in chrome-ext/
-uv run nbdev-test nbs/craft                                         # offline notebook tests
+uv run craft-cdp build --sync                                       # compile ship/craft/*.ipynb -> dist/, check JS (+ tsc if installed), sync root
+uv run ship-test ship/craft                                         # offline notebook tests
 uv run craft-cdp smoke                                              # live CDP UI smoke checks against local assets
 uv run craft-cdp deploy                                             # build dist/ and deploy over Tailscale + rustygate (requires craft-cdp tunnel)
 ```
@@ -154,19 +153,10 @@ bash -n setup.sh && bash -n zsh-setup.sh
 git diff --check
 ```
 
-For full `craft_dev` CLI and authentication setup, see [`dev/README.md`](dev/README.md) and [`nbs/index.ipynb`](nbs/index.ipynb). Test the installer with `--dest` pointing at a temporary directory: fresh install, repeat install, a locally modified file preserved under default mode, then `--replace` with the original file retained in backups. Never test replacement against an unbacked-up personal installation.
+For full `craft_dev` CLI and authentication setup, see [`dev/README.md`](dev/README.md) and [`ship/index.ipynb`](ship/index.ipynb). Test the installer with `--dest` pointing at a temporary directory: fresh install, repeat install, a locally modified file preserved under default mode, then `--replace` with the original file retained in backups. Never test replacement against an unbacked-up personal installation.
 
 For editor changes, test `a` and `b` with each picker type and `Alt+Enter` from a disposable code cell. Verify that typing works without a click after the WebSocket card refresh, and that focused empty code and raw cells show the caret but not the placeholder. Also check click, `Enter`, save, and `Escape`. For presentation changes, check both input/output cycles, Omit and restore, cell chains, and action menus.
 
-## Optional Chrome/Vivaldi extension (block Monaco)
-
-Because Solveit loads Monaco before `CRAFT.js` executes, `CRAFT.js` alone disposes Monaco after load. To prevent Chrome or Vivaldi from downloading Monaco and its web workers at all (saving ~61 MB per Solveit tab with zero background process):
-
-1. Open `chrome://extensions` (or `vivaldi://extensions`) and enable **Developer mode**.
-2. Click **Load unpacked** and select the `chrome-ext/` directory at the root of this repository.
-3. Hard-refresh your Solveit tabs.
-
-The extension uses Manifest V3 `declarativeNetRequest` rules scoped strictly to `solve.it.com` (`initiatorDomains: ["solve.it.com"]`) and is generated from [`nbs/05_chrome_ext.ipynb`](nbs/05_chrome_ext.ipynb) via `uv run craft-cdp build-ext`.
 
 
 ## Optional terminal setup

@@ -1,7 +1,7 @@
-/* %% nbs/craft/03_hotkey_manager.ipynb #ea005e0d */
+/* %% ship/craft/03_hotkey_manager.ipynb #ea005e0d */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dialog aria-label=\"Keyboard shortcuts\" class=\"craft-ui craft-overlay hk-overlay\"><div stack card class=\"craft-card hk-modal\"><header class=\"hk-head\"><strong>Keyboard shortcuts</strong><span class=\"hk-sub\">Click Change to rebind · Esc cancels · ⊘ also disables a Solveit row's original key</span><button class=\"hk-close\" type=\"button\" aria-label=\"Close\">×</button></header><div class=\"hk-body\"></div><footer class=\"hk-foot\"><span>Overrides are saved in this browser.</span><button type=\"button\" secondary data-size=\"sm\" class=\"hk-reset-all\">Reset all</button></footer></div></dialog>"});
 
-/* %% nbs/craft/03_hotkey_manager.ipynb #8b08b80e */
+/* %% ship/craft/03_hotkey_manager.ipynb #8b08b80e */
 (() => { /* iife:hotkeyManager */
 /* #8b08b80e */
 /* ── Hotkey manager ───────────────────────────────────────────────────

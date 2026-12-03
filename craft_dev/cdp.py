@@ -6,8 +6,8 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/cdp.md"""
 
 # %% auto #0
 __all__ = ['ROOT_ASSET_NAMES', 'HEALTH_PROBE_JS', 'InspectReport', 'resolve_local_asset', 'patch_dialog_html',
-           'install_craft_routes', 'click_at', 'default_assets_dir', 'default_craft_mode', 'open_solveit',
-           'ainspect_dialog', 'inspect_dialog', 'asmoke_dialog', 'smoke_dialog']
+           'install_craft_routes', 'default_assets_dir', 'default_craft_mode', 'open_solveit', 'ainspect_dialog',
+           'inspect_dialog', 'asmoke_dialog', 'smoke_dialog']
 
 # %% #f2d6010f
 import asyncio, json
@@ -21,6 +21,7 @@ import fast5ever
 from fast5ever import Element, Text
 
 from solveit_connect.auth import default_target_url, ensure_auth
+from solveit_connect.dashboard import walk_els
 from solveit_actions.cdp import InterceptRecord, install_fetch_routes, is_authenticated_page, open_raw_session, open_solveit as _open_solveit
 from .build import CRAFT_ROOT_ASSETS, REPO_ROOT
 
@@ -102,14 +103,9 @@ def resolve_local_asset(url_path, assets_dir):
     return None
 
 # %% #65c64ade
-def _iter_elements(node):
-    for child in list(node.element_children):
-        yield child
-        yield from _iter_elements(child)
-
 def _patch_block(doc, tag, asset_name, pred, path, label, parent_tag, attrs, mode, records):
     replaced = False
-    for el in _iter_elements(doc):
+    for el in walk_els(doc):
         if not el.is_tag(tag): continue
         if el.attrs.get('data-craft-asset') != asset_name and not pred(el.to_text()): continue
         replaced = True
@@ -122,7 +118,7 @@ def _patch_block(doc, tag, asset_name, pred, path, label, parent_tag, attrs, mod
             for child in list(el.children): child.detach()
             el.append_child(Text(f"\n{path.read_text(encoding='utf-8')}\n"))
     if mode == 'local' and not replaced and path.is_file():
-        parent = first(el for el in _iter_elements(doc) if el.is_tag(parent_tag))
+        parent = first(el for el in walk_els(doc) if el.is_tag(parent_tag))
         if parent is not None:
             records.append(InterceptRecord(url=f"{label} (injected)", action='served-local', local_path=str(path)))
             el = Element(tag, {**(attrs or {}), 'data-craft-asset': asset_name})
@@ -160,12 +156,6 @@ async def install_craft_routes(page, *, mode='local', assets_dir=REPO_ROOT):
     "Enable CDP `Fetch` interception for CRAFT assets and inlined dialog `CRAFT.js`/`CRAFT.css`."
     patterns, on_resp, on_req = _craft_fetch_hooks(mode, assets_dir)
     async with install_fetch_routes(page, patterns=patterns, on_response=on_resp, on_request=on_req) as records: yield records
-
-async def click_at(page, x, y):
-    "Dispatch a mouse click at viewport coordinates `(x, y)`."
-    for kind in ('mouseMoved', 'mousePressed', 'mouseReleased'):
-        kw = dict(button='left', clickCount=1) if kind != 'mouseMoved' else {}
-        await page.Input.dispatchMouseEvent(type=kind, x=x, y=y, **kw)
 
 # %% #c4083168
 def default_assets_dir():
@@ -278,9 +268,7 @@ async def _smoke_click_editor(page, mtype, global_name):
         if (C.cellMtype(el) !== {json.dumps(mtype)} || el.classList.contains('craft-omitted')) continue;
         const card = el.querySelector(sel.cardIn), content = card && !card.classList.contains('collapsed') && card.querySelector(sel.msgContent);
         if (!content) continue;
-        content.scrollIntoView({{block: 'center'}});
-        const r = content.getBoundingClientRect();
-        if (r.width > 4 && r.height > 4) return {{id: C.cellId(el), x: r.left + Math.min(20, r.width / 2), y: r.top + Math.min(10, r.height / 2)}};
+        if (content.offsetWidth > 4 && content.offsetHeight > 4) return {{id: C.cellId(el), sel: '#' + CSS.escape(el.id) + ' ' + sel.cardIn + ' ' + sel.msgContent}};
       }}
       return null;
     }})()""")
@@ -290,7 +278,7 @@ async def _smoke_click_editor(page, mtype, global_name):
     mounted = active = unmounted = False
     hidden_ok = True
     try:
-        await click_at(page, hit['x'], hit['y'])
+        await page.sel_click(hit['sel'])
         await page.wait_for(has('.cm-editor .cm-content'), timeout=10)
         mounted = True
         active = bool(await page.eval(f"Boolean(window.{global_name}?.active?.())"))

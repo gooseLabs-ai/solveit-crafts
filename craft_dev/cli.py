@@ -9,10 +9,12 @@ __all__ = ['Mode', 'COMMANDS', 'cmd_auth', 'cmd_auth_status', 'cmd_inspect', 'cm
            'parse_command', 'main']
 
 # %% #5494c3cf
+import argparse
 from dataclasses import asdict
 from typing import Annotated
 from fastcore.script import CliError, parse_cli
 from fastcore.utils import *
+from warmpy import warm_parse
 
 from solveit_connect.auth import DEFAULT_SOLVEIT_URL, default_session_file, default_target_url, login
 from solveit_connect.dashboard import verify_session
@@ -171,10 +173,11 @@ def parse_command(argv):
     finally: sys.argv = orig
     return fn, pargs, kwargs, pdb
 
-def main(argv=None):
-    "CLI entry point for `craft-cdp` and `craft-pw`."
+@warm_parse(pos=['args'])
+def main(args: Annotated[str, 'Subcommand and options', dict(nargs=argparse.REMAINDER)] = None):
+    "CLI entry point for `craft-cdp` (auth, auth-status, inspect, smoke, build, deploy)."
     try:
-        fn, pargs, kwargs, pdb = parse_command(sys.argv[1:] if argv is None else list(argv))
+        fn, pargs, kwargs, pdb = parse_command(list(args or []))
         res = (trace(fn) if pdb else fn)(*pargs, **kwargs)
         return res if isinstance(res, int) else 0
     except CliError as e: raise SystemExit(str(e))

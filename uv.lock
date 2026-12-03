@@ -149,6 +149,7 @@ dependencies = [
     { name = "fast5ever" },
     { name = "fastcdp" },
     { name = "fastcore" },
+    { name = "warmpy" },
 ]
 
 [package.dev-dependencies]
@@ -168,6 +169,7 @@ requires-dist = [
     { name = "fast5ever", specifier = ">=0.1.7" },
     { name = "fastcdp", specifier = ">=0.0.28" },
     { name = "fastcore", specifier = ">=1.7.0" },
+    { name = "warmpy", specifier = ">=0.1.1" },
 ]
 
 [package.metadata.requires-dev]
@@ -1077,6 +1079,7 @@ dependencies = [
     { name = "httpx2" },
     { name = "jupyasyncclient" },
     { name = "solveit-connect" },
+    { name = "warmpy" },
 ]
 
 [package.metadata]
@@ -1089,6 +1092,7 @@ requires-dist = [
     { name = "httpx2", specifier = ">=2.16.2" },
     { name = "jupyasyncclient", specifier = ">=0.2.32" },
     { name = "solveit-connect", editable = "../solveit-connect" },
+    { name = "warmpy" },
 ]
 
 [package.metadata.requires-dev]
@@ -1130,6 +1134,7 @@ dependencies = [
     { name = "fasttransport" },
     { name = "httpx2" },
     { name = "jupyasyncclient" },
+    { name = "warmpy" },
 ]
 
 [package.metadata]
@@ -1140,6 +1145,7 @@ requires-dist = [
     { name = "fasttransport", specifier = ">=0.0.4" },
     { name = "httpx2", specifier = ">=2.16.2" },
     { name = "jupyasyncclient", specifier = ">=0.2.32" },
+    { name = "warmpy" },
 ]
 
 [package.metadata.requires-dev]
@@ -1344,6 +1350,18 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/9f/83/f421a077712c1e87603bfec62744c3cd3a2f4b47378025db3d740df9af0d/uvloop-0.23.0-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:12634f15e6625f78b3f2922f91404c4d7173487eba11746764153f556e9852dc", size = 4661763, upload-time = "2026-10-01T03:16:38.719Z" },
     { url = "https://files.pythonhosted.org/packages/f5/62/25dcaa6b7e7b48f82ce633854ce96597ab768f9650931f4f86c572de392c/uvloop-0.23.0-cp315-cp315t-musllinux_1_2_aarch64.whl", hash = "sha256:378188efbb1524f2219d05246a3e1e5907217848d2882144dff59585f1b81d55", size = 4421324, upload-time = "2026-10-01T03:16:40.488Z" },
     { url = "https://files.pythonhosted.org/packages/05/46/04628239b43dcef703af314202a3307d6060918e2d76aa86c5b1188f5551/uvloop-0.23.0-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:4b8e207c67d207a8608fec57e116511030af3495dc0109b8c333cf9cb412b16f", size = 4462501, upload-time = "2026-10-01T03:16:42.359Z" },
+]
+
+[[package]]
+name = "warmpy"
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "fastcore" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0b/4b/bde44d26735bf5e777c00f6929ce200248b6472d26c898fb8bd0ea521871/warmpy-0.1.1.tar.gz", hash = "sha256:f6932592d13f71062fde672360e4def87483d074ba2ad9b752b38707d5fec1db", size = 15168, upload-time = "2026-09-21T10:30:34.34Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/70/c8/26ca84f14dadc4d00841d79e90cf2dd08b8148f37288968f07e2493a7ff1/warmpy-0.1.1-py3-none-any.whl", hash = "sha256:049cd81dda50ee9408006e7972e3d646df72b60ec71d320327c9ea8ef56ea94f", size = 11550, upload-time = "2026-09-21T10:30:33.103Z" },
 ]
 
 [[package]]

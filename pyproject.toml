@@ -12,6 +12,7 @@ dependencies = [
     "fastcdp>=0.0.28",
     "fast5ever>=0.1.7",
     "answerui>=0.0.1",
+    "warmpy>=0.1.1",
 ]
 
 [project.scripts]

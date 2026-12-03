@@ -1,4 +1,4 @@
-window.__craftBuild = 'd65556dd62d5';
+window.__craftBuild = 'a4da6a76ba25';
 /* %% ship/craft/03_hotkey_manager.ipynb #378fda2c */
 /* ── Hotkey manager bootstrap ──────────────────────────────────────
    The shared shortcut registry lives in hotkey_manager.js (served from
@@ -65,16 +65,18 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cm_dark_pal": {"kw"
 (() => { /* iife:cmCore */
 /* #c38c2857 */
 window.__craftCMCore?.disable?.();
-  const CM_DEPS = 'deps=@codemirror/state@6.5.2,@codemirror/view@6.36.5,@codemirror/language@6.11.0,@lezer/highlight@1.2.5';
+  const syncSvelteitCls = () => document.documentElement.classList.toggle('craft-svelteit', location.pathname.startsWith('/svelteit') || !!document.querySelector('main.notebook'));
+  syncSvelteitCls();
+  const CM_DEPS = 'target=es2022&deps=@codemirror/state@6.5.2,@codemirror/view@6.36.5,@codemirror/language@6.11.0,@codemirror/autocomplete@6.18.6,@lezer/highlight@1.2.5,@lezer/common@1.2.3,@lezer/markdown@1.8.1';
   const CM_URLS = {
-    state: 'https://esm.sh/@codemirror/state@6.5.2',
-    view: 'https://esm.sh/@codemirror/view@6.36.5?deps=@codemirror/state@6.5.2',
-    lang: 'https://esm.sh/@codemirror/language@6.11.0?deps=@codemirror/state@6.5.2,@codemirror/view@6.36.5,@lezer/highlight@1.2.5',
+    state: 'https://esm.sh/@codemirror/state@6.5.2?target=es2022',
+    view: 'https://esm.sh/@codemirror/view@6.36.5?target=es2022&deps=@codemirror/state@6.5.2',
+    lang: 'https://esm.sh/@codemirror/language@6.11.0?target=es2022&deps=@codemirror/state@6.5.2,@codemirror/view@6.36.5,@lezer/highlight@1.2.5,@lezer/common@1.2.3',
     python: `https://esm.sh/@codemirror/lang-python@6.1.7?${CM_DEPS}`,
     cmds: `https://esm.sh/@codemirror/commands@6.8.1?${CM_DEPS}`,
     ac: `https://esm.sh/@codemirror/autocomplete@6.18.6?${CM_DEPS}`,
-    search: 'https://esm.sh/@codemirror/search@6.5.10?deps=@codemirror/state@6.5.2,@codemirror/view@6.36.5',
-    hl: 'https://esm.sh/@lezer/highlight@1.2.5',
+    search: 'https://esm.sh/@codemirror/search@6.5.10?target=es2022&deps=@codemirror/state@6.5.2,@codemirror/view@6.36.5',
+    hl: 'https://esm.sh/@lezer/highlight@1.2.5?target=es2022&deps=@lezer/common@1.2.3',
   };
 
   const LANG_SPECS = {
@@ -151,8 +153,11 @@ window.__craftCMCore?.disable?.();
     return true;
   });
 
-  const loadCoreCM = () => window.__craftCM6Promise ??= Promise.all(Object.entries(CM_URLS).map(async ([k, u]) => [k, await import(u)]))
-    .then(entries => buildStyles({...Object.fromEntries(entries), _source: 'cdn'}))
+  const cmAssetUrl = name => `/static/.craft-assets/cm6/${name}?v=${window.__craftBuild || ''}`;
+  const loadCoreCM = () => window.__craftCM6Promise ??= import(cmAssetUrl('core.js'))
+    .then(m => buildStyles({...m, _source: 'local'}))
+    .catch(() => Promise.all(Object.entries(CM_URLS).map(async ([k, u]) => [k, await import(u)]))
+      .then(entries => buildStyles({...Object.fromEntries(entries), _source: 'cdn'})))
     .catch(err => {
       window.__craftCM6Promise = null;
       console.error('craftC2: failed to load CodeMirror 6', err);
@@ -166,7 +171,10 @@ const langCache = window.__craftCM6Langs ??= new Map();
     const spec = LANG_SPECS[langKey];
     if (!spec) return [];
     if (langCache.has(langKey)) return langCache.get(langKey);
-    const ext = spec[3](await import(spec[2]), cm);
+    const mod = cm._source === 'local'
+      ? (langKey === 'markdown' ? cm.md : await import(cmAssetUrl(`lang-${langKey === 'typescript' ? 'javascript' : langKey}.js`)))
+      : await import(spec[2]);
+    const ext = spec[3](mod, cm);
     langCache.set(langKey, ext);
     return ext;
   }
@@ -508,7 +516,7 @@ const _composerUsers = new Set();
       if (_kid) return _kid;
       const uri = window.monaco?.editor?.getEditors?.()?.[0]?.getModel?.()?.uri?.toString?.() || '';
       const m = uri.match(/^svelteit:\/\/([^/]+)\//);
-      if (m) _kid = m[1];
+      if (m) { _kid = m[1]; return _kid; }
       try {
         const ks = await fetchJson(SOLVEIT.api.rustyKernels, {method: 'GET', timeoutMs: 8000});
         const want = dlgKey();
@@ -531,6 +539,7 @@ const _composerUsers = new Set();
           for (const [mid, p] of pending) { clearTimeout(p.timer); p.reject(new Error('ws closed')); pending.delete(mid); }
         };
         ws.onmessage = ev => {
+          if (typeof ev.data !== 'string' || (!pending.size && !ev.data.includes('"cell_ops"') && !ev.data.includes('"execute_input"'))) return;
           let msg; try { msg = JSON.parse(ev.data); } catch { return; }
           const mt = msg.header?.msg_type;
           if (mt === 'cell_ops') { applyOps(msg.content?.ops); return; }
@@ -783,6 +792,7 @@ const _composerUsers = new Set();
     let dirty = false;
     for (const r of records) {
       if (r.type === 'childList') {
+        if (r.target instanceof Element && r.target.closest('.cm-editor, .craft-cm-host, .craft-md-host')) continue;
         for (const node of r.addedNodes) {
           if (!(node instanceof Element)) continue;
           if (node.matches(SOLVEIT.sel.cell)) { _pendingCells.add(node); dirty = true; }
@@ -794,6 +804,7 @@ const _composerUsers = new Set();
           }
         }
       } else if (r.type === 'attributes' && r.target instanceof Element) {
+        if (r.target.closest('.cm-editor, .craft-cm-host, .craft-md-host')) continue;
         const hostCell = r.target.closest?.(SOLVEIT.sel.cell);
         if (hostCell) {
           let s = _pendingAttrCells.get(r.attributeName);
@@ -805,6 +816,7 @@ const _composerUsers = new Set();
     }
     if (dirty && !_cellRaf) _cellRaf = requestAnimationFrame(_flushCells);
   };
+  const isCellVisible = c => !!c && !c.hidden && c.style.display !== 'none' && !c.classList.contains('craft-omitted') && !c.classList.contains('heading-hidden') && !c.classList.contains('filter-hidden');
   let _muting = 0;
   const _isLiveMut = r => r.type !== 'attributes' || !(r.target instanceof Element) || r.target.getAttribute(r.attributeName) !== r.oldValue;
   const _handleRecords = records => {
@@ -837,6 +849,7 @@ const _composerUsers = new Set();
     }
   };
   const _ensureDomObs = () => {
+    syncSvelteitCls();
     if ((!_domSubs.size && !_cellSubs.size) || !document.body) return;
     const needCharData = [..._domSubs].some(s => s.charData);
     if (_domObserving && _domCharData === needCharData) return;
@@ -1008,15 +1021,17 @@ const _composerUsers = new Set();
     }
     const sig = {signal: localAc.signal};
     const isOpen = () => isDlg ? root.open : root.classList.contains('open');
+    const syncModalCls = () => document.documentElement.classList.toggle('craft-modal-open', !!document.querySelector(MODAL_OPEN_SEL));
     const close = () => {
       if (!isOpen()) return;
       if (isDlg) root.close();
-      else { root.classList.remove('open'); onClose?.(); }
+      else { root.classList.remove('open'); syncModalCls(); onClose?.(); }
     };
     const open = () => {
       if (!root.isConnected && document.body) document.body.append(root);
       if (isDlg) { if (!root.open) root.showModal(); }
       else root.classList.add('open');
+      syncModalCls();
       onOpen?.();
     };
     const destroy = () => {
@@ -1024,9 +1039,10 @@ const _composerUsers = new Set();
       localAc.abort();
       if (isDlg && root.open) root.close();
       root.remove();
+      syncModalCls();
     };
     if (isDlg) {
-      on(root, 'close', () => onClose?.(), sig);
+      on(root, 'close', () => { syncModalCls(); onClose?.(); }, sig);
       on(root, 'cancel', e => {
         if (!closeOnEscape) e.preventDefault();
         else e.stopPropagation();
@@ -1055,7 +1071,9 @@ const _composerUsers = new Set();
     if (signal) { if (signal.aborted) localAc.abort(); else signal.addEventListener('abort', onExtAbort, {once: true}); }
     const isOpen = () => root.matches(':popover-open');
     const items = () => qsa('button:not(:disabled), [role="menuitem"]:not([aria-disabled="true"])', root);
+    let lastFocus = null;
     const openAt = (x, y) => {
+      if (!isOpen() && document.activeElement instanceof Element && !root.contains(document.activeElement)) lastFocus = document.activeElement;
       if (!root.isConnected && document.body) document.body.append(root);
       if (!isOpen()) root.showPopover();
       if (x != null && y != null) {
@@ -1064,7 +1082,10 @@ const _composerUsers = new Set();
         root.style.top = Math.max(pad, Math.min(y, window.innerHeight - r.height - pad)) + 'px';
       }
     };
-    const close = () => { if (isOpen()) root.hidePopover(); };
+    const close = (restore = false) => {
+      if (isOpen()) root.hidePopover();
+      if (restore && lastFocus?.isConnected) lastFocus.focus({preventScroll: true});
+    };
     const destroy = () => { if (signal) signal.removeEventListener('abort', onExtAbort); localAc.abort(); close(); root.remove(); };
     on(root, 'toggle', e => (e.newState === 'open' ? onOpen?.() : onClose?.()), sig);
     on(root, 'keydown', e => {
@@ -1075,7 +1096,7 @@ const _composerUsers = new Set();
       else if (e.key === 'ArrowUp') { e.preventDefault(); list[(idx - 1 + list.length) % list.length].focus(); }
       else if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
       else if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
-      else if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      else if (e.key === 'Escape') { e.stopPropagation(); close(true); }
     }, sig);
     return {...(typeof mounted === 'object' ? mounted : {}), root, openAt, close, isOpen, items, destroy};
   }
@@ -1297,7 +1318,9 @@ function createInlineEditor(cfg) {
       const rec = views.get(key);
       cfg.beforeUnmount?.(key, rec);
       if (!rec) return;
+      states.delete(key);
       saveState(states, key, rec);
+      while (states.size > 20) states.delete(states.keys().next().value);
       const el = getCellEl(keyToId(key)), card = cfg.getCard(el, key);
       rec.view.destroy();
       rec.host.remove();
@@ -1780,6 +1803,7 @@ function createInlineEditor(cfg) {
    * @property {() => void} clearSelection
    * @property {(picker: HTMLElement, opts?: Record<string, any>) => any} createFanPicker
    * @property {(picker: HTMLElement, opts?: Record<string, any>) => any} fanPicker
+   * @property {() => {cells: number, dom: number}} domSubCounts
    * @property {() => void} disable
    */
   /** @type {CraftCMCore} */
@@ -1793,8 +1817,9 @@ function createInlineEditor(cfg) {
     sv, addCell, completeCode, inspectCode, requestFim, uploadAttachment,
     typingBlocked, patch, el, qs, qsa, on, rafOnce, store, mountTpl, offsetIn,
     saveInputContents, splitCellAt, switchCellMtype, runCellCmd, isAtVerticalEdge,
-    onDomChange, onCells, createInlineEditor, optimistic, allCells, selectedCells, primaryCell, cellMtype, dlgKey, sleep, notify, deleteCellEl, mountModal, mountMenu, createFanPicker, fanPicker: createFanPicker, mountBar, waitForHtmxSettle, waitForNewCell, getCellInputText, headingLevel, fetchJson, rustyCellsUrl, rustyCells,
-    disable() { sv.disable(); _teardownDomObs(); _dirtyGuards.clear(); _teardownFollowRename(); },
+    onDomChange, onCells, createInlineEditor, optimistic, allCells, isCellVisible, selectedCells, primaryCell, cellMtype, dlgKey, sleep, notify, deleteCellEl, mountModal, mountMenu, createFanPicker, fanPicker: createFanPicker, mountBar, waitForHtmxSettle, waitForNewCell, getCellInputText, headingLevel, fetchJson, rustyCellsUrl, rustyCells,
+    domSubCounts: () => ({cells: _cellSubs.size, dom: _domSubs.size}),
+    disable() { _composerAc?.abort(); _composerAc = null; _composerUsers.clear(); sv.disable(); _teardownDomObs(); _dirtyGuards.clear(); _teardownFollowRename(); },
   };
 })();
 
@@ -2008,1376 +2033,24 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn":
   window.craftLauncher = { open, close, disable() { ac.abort(); modal?.destroy(); modal = null; } };
 })();
 
-/* %% ship/craft/06_file_tree.ipynb #654a40d5 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"ft_upload_icon": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg>", "ft_collapse_icon": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"7 20 12 15 17 20\"></polyline><polyline points=\"7 4 12 9 17 4\"></polyline><line x1=\"4\" y1=\"12\" x2=\"20\" y2=\"12\"></line></svg>", "ft_temp_editor": "<dialog id=\"solveit-temp-editor\" class=\"craft-ui craft-overlay\"><div class=\"solveit-temp-editor-bar\"><strong></strong><button type=\"button\" aria-label=\"Close editor\">×</button></div><iframe title=\"Temporary file editor\"></iframe></dialog>", "ft_create_form": "<form class=\"solveit-tree-create\"><input autocomplete=\"off\" spellcheck=\"false\" enterkeyhint=\"done\" aria-describedby=\"solveit-tree-create-error\" type=\"text\"><div id=\"solveit-tree-create-error\" role=\"alert\"></div></form>", "ft_upload_pop": "<div stack card role=\"dialog\" popover=\"auto\" class=\"craft-card solveit-tree-upload-pop\"><div class=\"solveit-tree-upload-head\"><span class=\"solveit-tree-upload-dest\"></span><button type=\"button\" class=\"solveit-tree-upload-x\" aria-label=\"Close\">×</button></div><div class=\"solveit-tree-upload-drop\">Drop files or folders here</div><div class=\"solveit-tree-upload-actions\"><button type=\"button\" secondary data-size=\"sm\" class=\"solveit-tree-upload-pick-files\">Files…</button><button type=\"button\" secondary data-size=\"sm\" class=\"solveit-tree-upload-pick-dir\">Folder…</button></div><input type=\"file\" class=\"solveit-tree-upload-input-files\" multiple hidden><input type=\"file\" class=\"solveit-tree-upload-input-dir\" webkitdirectory multiple hidden></div>", "ft_panel": "<aside id=\"solveit-file-tree-panel\" role=\"complementary\" aria-label=\"Files\"><div class=\"solveit-tree-brand\"><span class=\"solveit-tree-appname\">solveit</span></div><header><strong>Files</strong><kbd class=\"solveit-tree-shortcut\" data-hotkey=\"file-tree-toggle\">⌘B</kbd><button class=\"solveit-tree-new\" type=\"button\" aria-label=\"New dialog, file, or folder\" title=\"New dialog, file, or folder (name/ for folder)\">+</button><button class=\"solveit-tree-upload\" type=\"button\" aria-label=\"Upload files or folders\" title=\"Upload files or folders\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg></button><button class=\"solveit-tree-collapse\" type=\"button\" aria-label=\"Collapse all folders\" title=\"Collapse all folders\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"7 20 12 15 17 20\"></polyline><polyline points=\"7 4 12 9 17 4\"></polyline><line x1=\"4\" y1=\"12\" x2=\"20\" y2=\"12\"></line></svg></button><button class=\"solveit-tree-dots\" type=\"button\" aria-pressed=\"true\">.*</button><button class=\"solveit-tree-refresh\" type=\"button\" aria-label=\"Refresh files\" title=\"Refresh files\">↻</button><a href=\"/svelteit/\" class=\"solveit-tree-home\" aria-label=\"Dialogs home\" title=\"Dialogs home\">⌂</a></header><input type=\"search\" placeholder=\"Filter loaded files…\" autocomplete=\"off\" class=\"solveit-tree-filter\"><div class=\"solveit-tree-status\" role=\"status\"></div><div class=\"solveit-tree-rootbar\" title=\"Right-click to create/paste/upload in root; drop here to move or upload to root\"><span class=\"solveit-tree-rootbar-path\">~/</span><span class=\"solveit-tree-rootbar-hint\">root · drop / right-click</span><button class=\"solveit-tree-row-upload\" type=\"button\" aria-label=\"Upload into root\" title=\"Upload into root\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg></button><button class=\"solveit-tree-row-more\" type=\"button\" aria-label=\"Actions for root\" title=\"New dialog, file, folder…\">⋯</button></div><div id=\"solveit-file-tree\" role=\"tree\"></div><div class=\"solveit-tree-resizer\" aria-hidden=\"true\" title=\"Drag to resize · Double-click to reset\"></div></aside>", "ft_menu": "<div popover=\"auto\" anchored role=\"menu\" class=\"craft-ui craft-menu solveit-tree-menu\"></div>"});
-
-/* %% ship/craft/06_file_tree.ipynb #bdd93cf1 */
-(() => { /* iife:fileTree */
-/* #bdd93cf1 */
-window.solveitFileTree?.disable?.();
-  if (!window.__craftCMCore.features.init('file-tree', 'File tree sidebar', 'Resizable sidebar file browser (Mod+B)')) return;
-  const {mountTpl, mountModal, mountMenu, qs, on, store, patch, SOLVEIT} = window.__craftCMCore;
-  const DOTS_KEY = 'solveit-file-tree:hide-dots';
-  const CACHE_KEY = 'solveit-file-tree:v4', CLIP_KEY = 'solveit-file-tree:clipboard', CACHE_MAX_AGE = 180000;
-  let panel, rendered = false, filterText = '', previousFocus;
-  let refreshTimer, busy = false, menu = null, uploadPop = null, tempEditor = null, lastTreeDir = null;
-  const UPLOAD_SVG = window.__craftTpl?.ft_upload_icon || '', COLLAPSE_SVG = window.__craftTpl?.ft_collapse_icon || '';
-  let draggedNode = null, dropHighlightEl = null, hoverExpandTimer = null, hoverExpandPath = null;
-
-  let hideDots = store.get(DOTS_KEY, '1') === '1';
-
-  const OPEN_KEY = 'solveit-file-tree:open';
-  const saveOpen = open => store.set(OPEN_KEY, open ? '1' : '0', sessionStorage);
-  window.__hotkeyRegister?.({id: 'file-tree-toggle', label: 'Toggle file tree', group: 'File tree', combo: 'Mod+B', handler: () => { toggle(); return true; }});
-
-  const rowsByPath = new Map(), fetchedAtByPath = new Map(), expandedPaths = new Set(), loadingPaths = new Set();
-  const nodeByPath = new Map(), liByPath = new Map();
-  const cached = store.json(CACHE_KEY, null, sessionStorage);
-  if (cached) {
-    cached.rows?.forEach(([path, rows]) => rowsByPath.set(path, rows.map(r => r.kind === 'dialog' && r.path ? {...r, href: `/svelteit/dialog_?name=${encodeURIComponent(r.path)}`} : r)));
-    cached.fetchedAt?.forEach(([path, time]) => fetchedAtByPath.set(path, time));
-    cached.expanded?.forEach(path => expandedPaths.add(path));
-  }
-  const saveCache = () => store.setJson(CACHE_KEY, {rows: [...rowsByPath], fetchedAt: [...fetchedAtByPath], expanded: [...expandedPaths]}, sessionStorage);
-
-  /* ── Path & clipboard helpers ──────────────────────────────────────── */
-  const normPath = p => {
-    const s = String(p || '').trim().replace(/^\/+/, '').replace(/^\.\//, '').replace(/\/+$/, '');
-    return s || '.';
-  };
-  const parentOf = p => {
-    const n = normPath(p);
-    if (n === '.') return '.';
-    const i = n.lastIndexOf('/');
-    return i > 0 ? n.slice(0, i) : '.';
-  };
-  const baseOf = p => {
-    const n = normPath(p);
-    if (n === '.') return '.';
-    const i = n.lastIndexOf('/');
-    return i >= 0 ? n.slice(i + 1) : n;
-  };
-  const joinPath = (dir, name) => (!dir || dir === '.' ? name : `${dir}/${name}`);
-  const staticUrl = p => '/static/' + normPath(p).split('/').map(encodeURIComponent).join('/') + '?download=true';
-  const ancestorsOf = dir => {
-    const n = normPath(dir);
-    if (n === '.') return ['.'];
-    const parts = n.split('/'), out = ['.'];
-    for (let i = 0; i < parts.length; i++) out.push(parts.slice(0, i + 1).join('/'));
-    return out;
-  };
-  function getCurrentContext() {
-    const params = new URLSearchParams(location.search);
-    if (location.pathname.startsWith('/dialog_') || location.pathname.startsWith('/svelteit/dialog_')) {
-      const raw = normPath(params.get('name') || '');
-      if (raw !== '.') {
-        const dlgPath = raw.endsWith('.ipynb') ? raw : `${raw}.ipynb`;
-        return {dir: parentOf(dlgPath), dlgPath};
-      }
-    }
-    if (location.pathname === '/' || location.pathname === '/svelteit/' || location.pathname === '/svelteit') return {dir: normPath(params.get('at') || '.'), dlgPath: null};
-    return {dir: '.', dlgPath: null};
-  }
-  const getClipboard = () => store.json(CLIP_KEY, null, sessionStorage);
-  const setClipboard = item => item ? store.setJson(CLIP_KEY, item, sessionStorage) : store.del(CLIP_KEY, sessionStorage);
-  function setStatus(msg) {
-    const el = qs('.solveit-tree-status', panel);
-    if (el) el.textContent = msg || '';
-  }
-
-/* #18757c3f */
-/* ── Minimal ZIP builders (for mkdir & renamed recursive folder copy) ── */
-  function makeEmptyDirZip(dirName) {
-    const nameBytes = new TextEncoder().encode(dirName.replace(/\/+$/, '') + '/');
-    const n = nameBytes.length;
-    const lfh = new Uint8Array(30 + n), lv = new DataView(lfh.buffer);
-    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(26, n, true);
-    lfh.set(nameBytes, 30);
-    const cdh = new Uint8Array(46 + n), cv = new DataView(cdh.buffer);
-    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 0x0314, true); cv.setUint16(6, 20, true);
-    cv.setUint16(28, n, true); cv.setUint32(38, 0x41ed0010, true); cv.setUint32(42, 0, true);
-    cdh.set(nameBytes, 46);
-    const eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
-    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, 1, true); ev.setUint16(10, 1, true);
-    ev.setUint32(12, cdh.length, true); ev.setUint32(16, lfh.length, true);
-    return new Blob([lfh, cdh, eocd], {type: 'application/zip'});
-  }
-  function renameZipTopDir(bytes, oldTop, newTop) {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const dec = new TextDecoder(), enc = new TextEncoder();
-    let eocd = bytes.length - 22;
-    while (eocd >= 0 && view.getUint32(eocd, true) !== 0x06054b50) eocd--;
-    if (eocd < 0) throw new Error('Invalid zip archive');
-    const cdCount = view.getUint16(eocd + 10, true);
-    if (cdCount === 0xffff) throw new Error('ZIP64 archives are not supported');
-    const cdOff = view.getUint32(eocd + 16, true);
-    const entries = [];
-    let p = cdOff;
-    for (let i = 0; i < cdCount; i++) {
-      const nLen = view.getUint16(p + 28, true);
-      const exLen = view.getUint16(p + 30, true);
-      const cmLen = view.getUint16(p + 32, true);
-      const lfhOff = view.getUint32(p + 42, true);
-      const name = dec.decode(bytes.subarray(p + 46, p + 46 + nLen));
-      entries.push({cdOff: p, cdLen: 46 + nLen + exLen + cmLen, nLen, lfhOff, name});
-      p += 46 + nLen + exLen + cmLen;
-    }
-    const byLfh = [...entries].sort((a, b) => a.lfhOff - b.lfhOff);
-    const prefix = oldTop.replace(/\/+$/, '') + '/';
-    const newPrefix = newTop.replace(/\/+$/, '') + '/';
-    const localParts = [];
-    let curOff = 0;
-    for (let i = 0; i < byLfh.length; i++) {
-      const e = byLfh[i];
-      const nextOff = i + 1 < byLfh.length ? byLfh[i + 1].lfhOff : cdOff;
-      const origLfhNameLen = view.getUint16(e.lfhOff + 26, true);
-      const renamed = e.name.startsWith(prefix) ? newPrefix + e.name.slice(prefix.length) : newPrefix + e.name;
-      e.newNameBytes = enc.encode(renamed);
-      e.newLfhOff = curOff;
-      const head = new Uint8Array(bytes.subarray(e.lfhOff, e.lfhOff + 30));
-      new DataView(head.buffer).setUint16(26, e.newNameBytes.length, true);
-      const rest = bytes.subarray(e.lfhOff + 30 + origLfhNameLen, nextOff);
-      localParts.push(head, e.newNameBytes, rest);
-      curOff += head.length + e.newNameBytes.length + rest.length;
-    }
-    const newCdOff = curOff, cdParts = [];
-    let newCdSize = 0;
-    for (const e of entries) {
-      const head = new Uint8Array(bytes.subarray(e.cdOff, e.cdOff + 46));
-      const hv = new DataView(head.buffer);
-      hv.setUint16(28, e.newNameBytes.length, true);
-      hv.setUint32(42, e.newLfhOff, true);
-      const rest = bytes.subarray(e.cdOff + 46 + e.nLen, e.cdOff + e.cdLen);
-      cdParts.push(head, e.newNameBytes, rest);
-      newCdSize += head.length + e.newNameBytes.length + rest.length;
-    }
-    const newEocd = new Uint8Array(bytes.subarray(eocd));
-    const ev = new DataView(newEocd.buffer);
-    ev.setUint32(12, newCdSize, true);
-    ev.setUint32(16, newCdOff, true);
-    return new Blob([...localParts, ...cdParts, newEocd], {type: 'application/zip'});
-  }
-
-  /* ── Backend requests ──────────────────────────────────────────────── */
-  async function getRows(dirPath) {
-    const cleanDir = normPath(dirPath);
-    const q = cleanDir === '.' ? '' : `?path=${encodeURIComponent(cleanDir)}`;
-    const r = await fetch(`/svelteit/files${q}`, {credentials: 'same-origin'});
-    if (!r.ok) throw new Error(`File listing failed: ${r.status}`);
-    const {entries = []} = await r.json();
-    return entries.map(e => {
-      const relPath = normPath(e.path || joinPath(cleanDir, e.name));
-      const isDir = e.type === 'directory', isDlg = !isDir && relPath.endsWith('.ipynb');
-      const kind = isDir ? 'directory' : isDlg ? 'dialog' : 'file';
-      return {
-        id: relPath, name: isDlg ? e.name.replace(/\.ipynb$/, '') : e.name, filename: e.name, kind,
-        href: isDlg ? `/svelteit/dialog_?name=${encodeURIComponent(relPath)}` : (isDir ? null : `/file_editor_?fp=${encodeURIComponent(relPath)}`),
-        path: relPath, parentPath: parentOf(relPath), delUrl: null, dlUrl: null,
-      };
-    });
-  }
-
-  async function uploadBlob(folder, filename, blob, extract = false) {
-    const fd = new FormData();
-    fd.append('files', new File([blob], filename, {type: blob.type || 'application/octet-stream'}));
-    if (extract) fd.append('extract_archives', 'on');
-    const r = await fetch(`/upload_file_?folder=${encodeURIComponent(normPath(folder))}`, {
-      method: 'POST', credentials: 'same-origin', headers: {'HX-Request': 'true'}, body: fd,
-    });
-    if (!r.ok) throw new Error(`Upload failed: HTTP ${r.status} ${(await r.text()).trim()}`);
-  }
-
-  async function downloadBytes(node) {
-    const url = node.dlUrl || staticUrl(node.path);
-    const r = await fetch(new URL(url, location.href), {credentials: 'same-origin'});
-    if (!r.ok) throw new Error(`Download failed: HTTP ${r.status}`);
-    return new Uint8Array(await r.arrayBuffer());
-  }
-
-  async function deleteRecursive(node) {
-    if (node.kind === 'directory') {
-      const children = await getRows(node.path);
-      for (const child of children) await deleteRecursive(child);
-    }
-    const url = node.delUrl || (node.kind === 'dialog'
-      ? `/rm_dialog_?name=${encodeURIComponent(node.path)}`
-      : `/delete_file_?filename=${encodeURIComponent(node.path)}`);
-    const r = await fetch(new URL(url, location.href), {method: 'POST', credentials: 'same-origin', headers: {'HX-Request': 'true'}});
-    if (!r.ok) {
-      const detail = (await r.text()).trim();
-      throw new Error(detail || `HTTP ${r.status}`);
-    }
-  }
-
-  function purgeDirCache(dirPath) {
-    const prefix = dirPath + '/';
-    [...rowsByPath.keys()].filter(p => p === dirPath || p.startsWith(prefix)).forEach(p => {
-      rowsByPath.delete(p); fetchedAtByPath.delete(p); expandedPaths.delete(p);
-    });
-  }
-
-/* #b73a2155 */
-/* ── Tree rendering & navigation ───────────────────────────────────── */
-  const KIND_ORDER = {directory: 0, dialog: 1, file: 2};
-  function nodesFor(path, curAncestors) {
-    return (rowsByPath.get(path) || [])
-      .filter(n => {
-        const fname = n.filename || n.name || '';
-        if (!hideDots || !fname.startsWith('.')) return true;
-        return n.kind === 'directory' && curAncestors.has(n.path);
-      })
-      .sort((a, b) => {
-        const ka = KIND_ORDER[a.kind] ?? 3, kb = KIND_ORDER[b.kind] ?? 3;
-        if (ka !== kb) return ka - kb;
-        return (a.name || '').localeCompare(b.name || '', undefined, {numeric: true, sensitivity: 'base'});
-      })
-      .map(node => node.kind !== 'directory' ? node : ({
-        ...node,
-        children: rowsByPath.has(node.path)
-          ? nodesFor(node.path, curAncestors)
-          : [{id: `loading:${node.path}`, name: 'Loading…', kind: 'loading', selectable: false}],
-      }));
-  }
-
-  const findNode = path => liByPath.get(path) || null;
-  const rowOf = li => li?.querySelector(':scope > details > summary.solveit-tree-row, :scope > .solveit-tree-row') || null;
-  const folderDetailsOf = li => li?.querySelector(':scope > details.solveit-tree-folder') || null;
-  const nodeOf = target => {
-    const li = target?.closest?.('li.solveit-tree-item[data-path]');
-    return li ? nodeByPath.get(li.dataset.path) || null : null;
-  };
-
-  function focusPath(path) {
-    const row = rowOf(findNode(path));
-    if (!row) return false;
-    row.scrollIntoView({block: 'nearest'});
-    row.focus();
-    return true;
-  }
-
-  function filterNodes(nodes, q) {
-    const out = [];
-    for (const node of nodes) {
-      const selfMatch = (node.name || '').toLowerCase().includes(q) || (node.path || '').toLowerCase().includes(q);
-      if (node.kind === 'directory') {
-        const kids = filterNodes(node.children || [], q);
-        if (selfMatch || kids.length) out.push({...node, children: kids.length ? kids : (selfMatch ? node.children : []), _forceOpen: kids.length > 0});
-      } else if (selfMatch) out.push(node);
-    }
-    return out;
-  }
-
-  function buildRow(node, {dir, dlgPath, touch}) {
-    const {el} = window.__craftCMCore;
-    const isDir = node.kind === 'directory';
-    const row = el(isDir ? 'summary' : 'div', {cls: `solveit-tree-row solveit-tree-${node.kind}`, role: 'treeitem', tabIndex: 0});
-    if (node.kind !== 'loading' && !touch) row.draggable = true;
-    if ((dlgPath && node.path === dlgPath) || (!dlgPath && dir !== '.' && node.path === dir)) row.classList.add('solveit-tree-current');
-    row.append(el('span', {cls: isDir ? 'solveit-tree-caret' : 'solveit-tree-caret-spacer', 'aria-hidden': 'true'}, isDir ? '▸' : ''));
-    if (node.kind !== 'loading') {
-      if (isDir) {
-        row.append(el('span', {cls: 'solveit-tree-icon solveit-tree-folder-icon', 'aria-hidden': 'true'}));
-      } else {
-        const fname = node.filename || node.name || '';
-        const ext = fname.includes('.') ? fname.split('.').pop().toLowerCase() : '';
-        const icons = {js: 'file_type_js.svg', css: 'file_type_css.svg', json: 'file_type_json.svg'};
-        const icon = node.kind === 'dialog' ? 'file_type_ipynb.svg' : (icons[ext] || 'default_file.svg');
-        row.append(el('img', {cls: 'solveit-tree-icon', src: `/static/.craft-assets/vscode-icons/${icon}`, alt: ''}));
-      }
-    }
-    row.append(el('span', {cls: 'solveit-tree-label'}, node.name));
-    if (isDir) {
-      const up = el('button', {
-        type: 'button', cls: 'solveit-tree-row-upload', tabIndex: -1,
-        title: `Upload into ${node.name}`, 'aria-label': `Upload into ${node.name}`,
-      });
-      up.innerHTML = UPLOAD_SVG;
-      row.append(up);
-    }
-    if (touch && node.kind !== 'loading') {
-      const t = `Actions for ${node.name}`;
-      row.append(el('button', {type: 'button', cls: 'solveit-tree-row-more', tabIndex: -1, title: t, 'aria-label': t}, '⋯'));
-    }
-    return row;
-  }
-
-  function buildList(nodes, ctx) {
-    const {el} = window.__craftCMCore;
-    const ul = el('ul', {cls: 'solveit-tree-list', role: 'group'});
-    for (const node of nodes) {
-      const li = el('li', {cls: 'solveit-tree-item', role: 'none'});
-      if (node.path) {
-        li.dataset.path = node.path;
-        nodeByPath.set(node.path, node);
-        liByPath.set(node.path, li);
-      }
-      const row = buildRow(node, ctx);
-      if (node.kind === 'directory') {
-        const details = el('details', {cls: 'solveit-tree-folder'});
-        if (expandedPaths.has(node.path) || node._forceOpen) details.open = true;
-        details.append(row, buildList(node.children || [], ctx));
-        details.addEventListener('toggle', () => {
-          if (!details.isConnected) return;
-          if (details.open) loadFolder(node.path);
-          if (!filterText.trim()) {
-            if (details.open) expandedPaths.add(node.path);
-            else expandedPaths.delete(node.path);
-            saveCache();
-          }
-        });
-        li.append(details);
-      } else {
-        li.append(row);
-      }
-      ul.append(li);
-    }
-    return ul;
-  }
-
-  function renderTree() {
-    if (!panel) return;
-    const treeEl = panel.querySelector('#solveit-file-tree');
-    const prevScroll = treeEl ? treeEl.scrollTop : 0;
-    const focused = createDraft?.input;
-    const draftFocus = focused && document.activeElement === focused ? [focused.selectionStart, focused.selectionEnd] : null;
-    const activePath = panel.contains(document.activeElement)
-      ? document.activeElement?.closest?.('li.solveit-tree-item[data-path]')?.dataset.path
-      : null;
-    const ctx = {...getCurrentContext(), touch: !!window.craftMobile?.active()};
-    const curAncestors = new Set(ancestorsOf(ctx.dir));
-    const q = filterText.trim().toLowerCase();
-    const data = q ? filterNodes(nodesFor('.', curAncestors), q) : nodesFor('.', curAncestors);
-    nodeByPath.clear(); liByPath.clear();
-    treeEl.replaceChildren(buildList(data, ctx));
-    rendered = true;
-    mountCreate();
-    if (draftFocus && createDraft?.input.isConnected) {
-      const input = createDraft.input;
-      input.focus({preventScroll: true});
-      input.setSelectionRange(...draftFocus);
-    } else if (activePath) {
-      rowOf(findNode(activePath))?.focus({preventScroll: true});
-    }
-    const rootLabel = panel.querySelector('.solveit-tree-rootbar-path');
-    if (rootLabel) rootLabel.textContent = ctx.dir === '.' ? '~/' : `~/${ctx.dir}`;
-    if (treeEl && prevScroll) treeEl.scrollTop = prevScroll;
-  }
-
-  async function loadFolder(path, force = false) {
-    const clean = normPath(path);
-    if ((!force && rowsByPath.has(clean)) || loadingPaths.has(clean)) return;
-    loadingPaths.add(clean);
-    try {
-      rowsByPath.set(clean, await getRows(clean));
-      fetchedAtByPath.set(clean, Date.now());
-      saveCache();
-      renderTree();
-    } catch (err) { setStatus(`Could not load folder: ${err.message || err}`); }
-    finally { loadingPaths.delete(clean); }
-  }
-
-  async function refreshDirs(...dirs) {
-    const targets = [...new Set(dirs.map(normPath))];
-    await Promise.all(targets.map(async p => {
-      rowsByPath.set(p, await getRows(p));
-      fetchedAtByPath.set(p, Date.now());
-    }));
-    saveCache();
-    renderTree();
-  }
-
-  function activeRefreshPaths() {
-    const set = new Set(['.']);
-    for (const p of expandedPaths) set.add(p);
-    return [...set];
-  }
-
-  async function refreshTree() {
-    const button = panel.querySelector('.solveit-tree-refresh');
-    button.disabled = true; setStatus('Refreshing files…');
-    try {
-      const keys = activeRefreshPaths();
-      const results = await Promise.allSettled(keys.map(async p => [p, await getRows(p)]));
-      let changed = false;
-      results.forEach((res, i) => {
-        if (res.status === 'fulfilled') {
-          const [p, rows] = res.value;
-          const prev = rowsByPath.get(p);
-          if (!prev || JSON.stringify(prev) !== JSON.stringify(rows)) changed = true;
-          rowsByPath.set(p, rows); fetchedAtByPath.set(p, Date.now());
-        } else if (keys[i] !== '.') {
-          rowsByPath.delete(keys[i]); fetchedAtByPath.delete(keys[i]); expandedPaths.delete(keys[i]);
-          changed = true;
-        }
-      });
-      saveCache();
-      if (changed || !rendered) renderTree();
-      setStatus('');
-    } catch (err) { setStatus(`Could not refresh files: ${err.message || err}`); }
-    finally { button.disabled = false; }
-  }
-
-  async function ensureCurrentDirLoaded() {
-    const {dir} = getCurrentContext();
-    const chain = ancestorsOf(dir);
-    const missing = [];
-    for (const p of chain) {
-      if (p !== '.') expandedPaths.add(p);
-      if (!rowsByPath.has(p)) missing.push(p);
-    }
-    if (missing.length) {
-      const results = await Promise.all(missing.map(async p => [p, await getRows(p)]));
-      const now = Date.now();
-      for (const [p, rows] of results) {
-        rowsByPath.set(p, rows);
-        fetchedAtByPath.set(p, now);
-      }
-    }
-    saveCache();
-  }
-
-  function openNode(node) {
-    if (!node.href) return;
-    // On a phone the drawer covers the content: get it out of the way (and don't restore it after navigation).
-    if (window.craftMobile?.active() && panel?.classList.contains('open')) closePanel();
-    if (node.kind === 'dialog') { location.href = node.href; return; }
-    const url = new URL(node.href, location.href); url.pathname = '/file_editor_';
-    if (!tempEditor) {
-      tempEditor = mountModal('ft_temp_editor', {
-        refs: {close: 'button', frame: 'iframe'},
-        closeOnBackdrop: false,
-        onClose: () => { tempEditor.frame.src = 'about:blank'; },
-      });
-      const {frame} = tempEditor;
-      on(frame, 'load', () => {
-        on(frame.contentWindow, 'keydown', e => {
-          if (window.solveitHotkeys?.dispatch(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
-        }, true);
-        // Phone: the overlay bar already names the file and closes it, so give Monaco the page's own header room too.
-        const fd = frame.contentDocument;
-        if (window.craftMobile?.active() && fd?.head && !fd.getElementById('craft-mobile-file-editor')) {
-          const st = fd.createElement('style'); st.id = 'craft-mobile-file-editor';
-          st.textContent = 'body > div.h-screen > header { display: none !important; } body > div.h-screen { padding: 0 !important; gap: 0 !important; } #file_editor { border: 0 !important; }';
-          fd.head.append(st);
-          frame.contentWindow.dispatchEvent(new Event('resize'));
-        }
-      });
-    }
-    qs('strong', tempEditor.root).textContent = url.searchParams.get('fp') || 'File editor';
-    tempEditor.open(); tempEditor.frame.src = url.href;
-  }
-
-  function handleTreeClick(e) {
-    if (e.target.closest('.solveit-tree-create')) return;
-    const li = e.target.closest('li.solveit-tree-item[data-path]');
-    if (!li) return;
-    const node = nodeByPath.get(li.dataset.path);
-    if (!node) return;
-    const moreBtn = e.target.closest('.solveit-tree-row-more');
-    if (moreBtn) {
-      e.preventDefault(); e.stopPropagation();
-      const row = rowOf(li) || moreBtn;
-      showMenu({target: row, currentTarget: moreBtn, clientX: 0, clientY: 0, preventDefault() {}, stopPropagation() {}});
-      return;
-    }
-    const upBtn = e.target.closest('.solveit-tree-row-upload');
-    if (upBtn && node.kind === 'directory') {
-      e.preventDefault(); e.stopPropagation();
-      openUploadPop(node.path, upBtn);
-      return;
-    }
-    if (node.kind !== 'directory' && node.href) openNode(node);
-  }
-
-/* #73352039 */
-/* ── File operations: Create, Delete, Copy/Paste, Drag-Move ────────── */
-  function validateName(raw, kind) {
-    const trimmed = raw.trim();
-    if (!trimmed) throw new Error('Enter a name.');
-    if (trimmed === '.' || trimmed === '..' || /[\\/]/.test(trimmed)) throw new Error('Name cannot be "." or ".." or contain slashes.');
-    if (kind === 'dialog') return trimmed.endsWith('.ipynb') ? trimmed : `${trimmed}.ipynb`;
-    return trimmed;
-  }
-
-  function uniqueName(existingSet, filename, kind) {
-    if (!existingSet.has(filename)) return filename;
-    let stem = filename, ext = '';
-    if (kind !== 'directory') {
-      const dot = filename.lastIndexOf('.');
-      if (dot > 0) { stem = filename.slice(0, dot); ext = filename.slice(dot); }
-    }
-    let candidate = `${stem} copy${ext}`, n = 2;
-    while (existingSet.has(candidate)) candidate = `${stem} copy ${n++}${ext}`;
-    return candidate;
-  }
-
-  async function withBusy(label, fn) {
-    if (busy) { setStatus('Wait for the current file action to finish…'); return; }
-    busy = true; setStatus(label);
-    try { return await fn(); }
-    catch (err) { setStatus(err.message || String(err)); }
-    finally { busy = false; }
-  }
-
-  async function createItem(targetDir, kind, filename) {
-    const existing = await getRows(targetDir);
-    if (existing.some(r => r.filename === filename)) throw new Error(`'${filename}' already exists in this folder.`);
-  if (kind === 'directory') {
-    await uploadBlob(targetDir, '__mkdir__.zip', makeEmptyDirZip(filename), true);
-  } else if (kind === 'dialog') {
-    const nb = JSON.stringify({cells: [], metadata: {solveit: {mode: 'learning'}}, nbformat: 4, nbformat_minor: 5}, null, 1);
-    await uploadBlob(targetDir, filename, new Blob([nb], {type: 'application/json'}), false);
-  } else {
-    await uploadBlob(targetDir, filename, new Blob([''], {type: 'text/plain'}), false);
-  }
-  }
-
-  let createDraft;
-  function dismissCreate(restoreFocus = false) {
-    if (!createDraft) return;
-    const {form, dir, targetPath} = createDraft;
-    createDraft = null;
-    form.remove();
-    if (restoreFocus && !focusPath(targetPath || dir)) panel?.querySelector('.solveit-tree-filter')?.focus();
-  }
-
-  function mountCreate() {
-    if (!createDraft) return;
-    const {dir, targetPath, form} = createDraft;
-    if (targetPath) rowOf(findNode(targetPath))?.after(form);
-    else if (dir === '.') panel.querySelector('#solveit-file-tree').prepend(form);
-    else findNode(dir)?.querySelector(':scope > details > summary')?.after(form);
-  }
-
-  function openInlineForm({dir, targetPath = null, label, value = '', selEnd = null}, onSubmit) {
-    if (busy) { setStatus('Wait for the current file action to finish…'); return null; }
-    dismissCreate();
-    const {root: form, input, error} = mountTpl('ft_create_form', {refs: {input: 'input', error: '[role="alert"]'}});
-    if (value) input.value = value; else input.placeholder = label;
-    input.setAttribute('aria-label', label);
-    const setError = msg => { error.textContent = msg; input.setAttribute('aria-invalid', String(!!msg)); };
-    const draft = createDraft = {dir, targetPath, form, input};
-    on(form, 'keydown', e => { e.stopPropagation(); if (e.key === 'Escape' && !e.isComposing && !input.readOnly) { e.preventDefault(); dismissCreate(true); } });
-    on(input, 'input', () => setError(''));
-    on(form, 'submit', async e => { e.preventDefault(); if (!input.readOnly && !busy) { setError(''); await onSubmit({input, setError, draft}); } });
-    if (!targetPath && dir !== '.') { const d = folderDetailsOf(findNode(dir)); if (d && !d.open) d.open = true; }
-    mountCreate(); input.focus();
-    if (selEnd != null) input.setSelectionRange(0, selEnd);
-    return draft;
-  }
-
-  function beginCreate(dir, kind) {
-    const label = {dialog: 'New dialog name', file: 'New file name', directory: 'New folder name', auto: 'New name (.ipynb by default)'}[kind];
-    openInlineForm({dir, label}, async ({input, setError, draft}) => {
-      const raw = input.value.trim(), resolvedKind = kind === 'auto' ? (/^.+\.[^.]+$/.test(raw) && !raw.endsWith('.ipynb') ? 'file' : 'dialog') : kind;
-      let filename;
-      try { filename = validateName(raw, resolvedKind); } catch (err) { setError(err.message); return; }
-      input.readOnly = busy = true; setStatus(`Creating '${filename}'…`);
-      try { await createItem(dir, resolvedKind, filename); }
-      catch (err) { setStatus(''); setError(err.message || String(err)); if (createDraft === draft) input.focus(); return; }
-      finally { input.readOnly = busy = false; }
-      if (createDraft === draft) dismissCreate();
-      if (dir !== '.') expandedPaths.add(dir);
-      try { await refreshDirs(dir); } catch (err) { setStatus(`Created '${filename}', but could not refresh: ${err.message || err}`); return; }
-      if (!createDraft && panel?.classList.contains('open')) focusPath(joinPath(dir, filename));
-      setStatus(hideDots && filename.startsWith('.') ? `Created '${filename}' (hidden by .* filter)` : `Created '${filename}'`);
-    });
-  }
-
-  async function deleteNode(node) {
-    const {dlgPath} = getCurrentContext();
-    const affectsActive = dlgPath && (dlgPath === node.path || (node.kind === 'directory' && dlgPath.startsWith(node.path + '/')));
-    const msg = node.kind === 'directory'
-      ? `Delete folder '${node.name}' and all its contents? This cannot be undone.`
-      : `Delete '${node.filename || node.name}'? This cannot be undone.`;
-    if (!confirm(affectsActive ? `${msg}\n\nNote: This includes the currently open dialog.` : msg)) return;
-    await withBusy(`Deleting '${node.filename || node.name}'…`, async () => {
-      await deleteRecursive(node);
-      if (node.kind === 'directory') purgeDirCache(node.path);
-      const clip = getClipboard();
-      if (clip && (clip.path === node.path || (node.kind === 'directory' && clip.path.startsWith(node.path + '/')))) {
-        setClipboard(null);
-      }
-      await refreshDirs(node.parentPath || '.');
-      setStatus(`Deleted '${node.filename || node.name}'`);
-      if (affectsActive) location.href = '/svelteit/';
-    });
-  }
-
-  function copyNode(node) {
-    setClipboard({
-      path: node.path,
-      filename: node.filename || baseOf(node.path),
-      name: node.name,
-      kind: node.kind,
-      dlUrl: node.dlUrl || staticUrl(node.path),
-      parentPath: node.parentPath || parentOf(node.path),
-    });
-    setStatus(`Copied '${node.filename || node.name}'`);
-  }
-
-  function canPaste(src, destDir) {
-    if (!src) return false;
-    const d = normPath(destDir);
-    if (src.kind === 'directory' && (d === src.path || d.startsWith(src.path + '/'))) return false;
-    return true;
-  }
-
-  async function pasteNodeInto(src, destDir) {
-    const targetDir = normPath(destDir);
-    if (!canPaste(src, targetDir)) { setStatus('Cannot paste a folder into itself.'); return; }
-    await withBusy(`Pasting '${src.filename}'…`, async () => {
-      const existing = await getRows(targetDir);
-      const existingNames = new Set(existing.map(r => r.filename));
-      const targetName = uniqueName(existingNames, src.filename, src.kind);
-      const bytes = await downloadBytes(src);
-      if (src.kind === 'directory') {
-        const zipBlob = targetName === src.filename
-          ? new Blob([bytes], {type: 'application/zip'})
-          : renameZipTopDir(bytes, src.filename, targetName);
-        await uploadBlob(targetDir, `${targetName}.zip`, zipBlob, true);
-      } else {
-        await uploadBlob(targetDir, targetName, new Blob([bytes]), false);
-      }
-      if (targetDir !== '.') expandedPaths.add(targetDir);
-      await refreshDirs(targetDir);
-      const newPath = joinPath(targetDir, targetName);
-      focusPath(newPath);
-      setStatus(`Pasted '${targetName}'`);
-    });
-  }
-
-  function canDrop(src, destDir) {
-    if (!src || src.kind === 'loading') return false;
-    const d = normPath(destDir);
-    if ((src.parentPath || parentOf(src.path)) === d) return false;
-    if (src.kind === 'directory' && (d === src.path || d.startsWith(src.path + '/'))) return false;
-    return true;
-  }
-
-  async function relocateNode(node, targetDir, newName, {confirmVerb, busyLabel, abortVerb, doneLabel, existsMsg, matchKind = false, transformDirBytes = null}) {
-    const {dlgPath} = getCurrentContext();
-    const affectsActive = dlgPath && (dlgPath === node.path || (node.kind === 'directory' && dlgPath.startsWith(node.path + '/')));
-    if (affectsActive && !confirm(`'${node.filename}' includes the currently open dialog. ${confirmVerb} it will reload at the new location. Continue?`)) return;
-
-    await withBusy(busyLabel, async () => {
-      const destBefore = await getRows(targetDir);
-      if (destBefore.some(r => r.filename === newName)) throw new Error(existsMsg);
-
-      const bytes = await downloadBytes(node);
-      if (node.kind === 'directory') {
-        const zipBlob = transformDirBytes ? transformDirBytes(bytes) : new Blob([bytes], {type: 'application/zip'});
-        await uploadBlob(targetDir, `${newName}.zip`, zipBlob, true);
-      } else {
-        await uploadBlob(targetDir, newName, new Blob([bytes]), false);
-      }
-      const destAfter = await getRows(targetDir);
-      const created = destAfter.find(r => r.filename === newName && (!matchKind || r.kind === node.kind));
-      if (!created) throw new Error(`${abortVerb} aborted: '${newName}' did not appear`);
-
-      await deleteRecursive(node);
-      const wasExpanded = node.kind === 'directory' && expandedPaths.has(node.path);
-      if (node.kind === 'directory') purgeDirCache(node.path);
-      const newPath = joinPath(targetDir, newName);
-      if (wasExpanded) expandedPaths.add(newPath);
-      if (targetDir !== '.') expandedPaths.add(targetDir);
-
-      const clip = getClipboard();
-      if (clip && (clip.path === node.path || (node.kind === 'directory' && clip.path.startsWith(node.path + '/')))) setClipboard(null);
-
-      rowsByPath.set(targetDir, destAfter); fetchedAtByPath.set(targetDir, Date.now());
-      const srcDir = node.parentPath || parentOf(node.path) || '.';
-      const dirsToRefresh = srcDir === targetDir ? [targetDir] : [srcDir];
-      if (wasExpanded) dirsToRefresh.push(newPath);
-      await refreshDirs(...dirsToRefresh);
-      focusPath(newPath);
-      setStatus(doneLabel);
-
-      if (affectsActive) {
-        const nextDlg = dlgPath === node.path ? newPath : newPath + dlgPath.slice(node.path.length);
-        location.href = `/svelteit/dialog_?name=${encodeURIComponent(nextDlg)}`;
-      }
-    });
-  }
-
-  async function moveNode(src, destDir) {
-    const targetDir = normPath(destDir);
-    if (!canDrop(src, targetDir)) return;
-    const destDisp = targetDir === '.' ? '~/' : targetDir + '/';
-    await relocateNode(src, targetDir, src.filename, {
-      confirmVerb: 'Moving',
-      busyLabel: `Moving '${src.filename}' to ${destDisp}…`,
-      abortVerb: 'Move',
-      doneLabel: `Moved '${src.filename}' to ${destDisp}`,
-      existsMsg: `Cannot move: '${src.filename}' already exists in ${targetDir === '.' ? '~/' : targetDir}`,
-      matchKind: true,
-    });
-  }
-
-  function renameNode(node) {
-    if (!node || node.kind === 'loading') return;
-    const oldName = node.filename || baseOf(node.path), dir = node.parentPath || parentOf(node.path);
-    const dot = node.kind !== 'directory' ? oldName.lastIndexOf('.') : -1;
-    openInlineForm({dir, targetPath: node.path, label: `Rename ${oldName}`, value: oldName, selEnd: dot > 0 ? dot : oldName.length}, async ({input, setError, draft}) => {
-      let newName;
-      try { newName = validateName(input.value, 'file'); } catch (err) { setError(err.message || 'Invalid name.'); return; }
-      if (newName === oldName) { dismissCreate(true); return; }
-      input.readOnly = true;
-      try {
-        await relocateNode(node, dir, newName, {
-          confirmVerb: 'Renaming', busyLabel: `Renaming '${oldName}' to '${newName}'…`, abortVerb: 'Rename',
-          doneLabel: `Renamed '${oldName}' to '${newName}'`, existsMsg: `'${newName}' already exists in ${dir === '.' ? '~/' : dir}`,
-          transformDirBytes: bytes => renameZipTopDir(bytes, oldName, newName),
-        });
-      } finally { input.readOnly = false; if (createDraft === draft) dismissCreate(); }
-    });
-  }
-
-/* #e08775ac */
-/* ── Upload (files & folders, via drag-and-drop or Upload popover) ─── */
-  function snapshotDataTransfer(dt) {
-    const entries = dt?.items
-      ? [...dt.items].filter(it => it.kind === 'file').map(it => it.webkitGetAsEntry?.()).filter(Boolean)
-      : [];
-    const files = dt?.files ? [...dt.files] : [];
-    return {entries, files};
-  }
-
-  function readAllDirEntries(dirEntry) {
-    return new Promise((resolve, reject) => {
-      const reader = dirEntry.createReader(), all = [];
-      const next = () => reader.readEntries(batch => {
-        if (!batch.length) resolve(all);
-        else { all.push(...batch); next(); }
-      }, reject);
-      next();
-    });
-  }
-
-  async function collectFromEntries(entries) {
-    const items = [];
-    for (const entry of entries) {
-      if (!entry) continue;
-      if (entry.isFile) {
-        const file = await new Promise((res, rej) => entry.file(res, rej));
-        items.push({kind: 'file', name: entry.name || file.name, file});
-      } else if (entry.isDirectory) {
-        const dirs = [], files = [];
-        const walk = async (dirEntry, relDir) => {
-          const children = await readAllDirEntries(dirEntry);
-          for (const child of children) {
-            if (child.isDirectory) {
-              const nextRel = relDir ? `${relDir}/${child.name}` : child.name;
-              dirs.push(nextRel);
-              await walk(child, nextRel);
-            } else if (child.isFile) {
-              const file = await new Promise((res, rej) => child.file(res, rej));
-              files.push({relDir, name: child.name || file.name, file});
-            }
-          }
-        };
-        await walk(entry, '');
-        items.push({kind: 'directory', name: entry.name, dirs, files});
-      }
-    }
-    return items;
-  }
-
-  function collectFromFileList(fileList) {
-    const files = [...(fileList || [])];
-    const dirsByTop = new Map(), items = [];
-    for (const file of files) {
-      const rel = (file.webkitRelativePath || '').replace(/^\/+/, '');
-      if (rel && rel.includes('/')) {
-        const parts = rel.split('/'), top = parts[0];
-        if (!dirsByTop.has(top)) {
-          const rec = {kind: 'directory', name: top, dirs: new Set(), files: []};
-          dirsByTop.set(top, rec);
-          items.push(rec);
-        }
-        const rec = dirsByTop.get(top);
-        let acc = '';
-        for (const seg of parts.slice(1, -1)) { acc = acc ? `${acc}/${seg}` : seg; rec.dirs.add(acc); }
-        rec.files.push({relDir: acc, name: parts[parts.length - 1], file});
-      } else {
-        items.push({kind: 'file', name: file.name, file});
-      }
-    }
-    return items.map(it => it.kind === 'directory' ? {...it, dirs: [...it.dirs]} : it);
-  }
-
-  async function handleDroppedTransfer(destDir, snap) {
-    try {
-      const items = snap.entries.length ? await collectFromEntries(snap.entries) : collectFromFileList(snap.files);
-      await uploadItemsTo(destDir, items);
-    } catch (err) {
-      setStatus('Upload failed: ' + (err.message || err));
-    }
-  }
-
-  async function uploadItemsTo(targetDir, items) {
-    const dest = normPath(targetDir);
-    if (!items.length) { setStatus('No files found to upload.'); return; }
-    await withBusy(`Uploading to ${dest === '.' ? '~/' : dest + '/'}…`, async () => {
-      const existing = await getRows(dest);
-      const existingNames = new Set(existing.map(r => r.filename));
-      const createdPaths = [], dirsToRefresh = new Set([dest]);
-      let uploadedFiles = 0, createdDirs = 0;
-
-      for (const item of items) {
-        if (item.kind === 'file') {
-          const targetName = uniqueName(existingNames, item.name, 'file');
-          existingNames.add(targetName);
-          setStatus(`Uploading '${targetName}'…`);
-          await uploadBlob(dest, targetName, item.file, false);
-          uploadedFiles++;
-          createdPaths.push(joinPath(dest, targetName));
-        } else {
-          const targetDirName = uniqueName(existingNames, item.name, 'directory');
-          existingNames.add(targetDirName);
-          const rootCreated = joinPath(dest, targetDirName);
-          setStatus(`Creating folder '${targetDirName}'…`);
-          await uploadBlob(dest, '__mkdir__.zip', makeEmptyDirZip(targetDirName), true);
-          createdDirs++;
-          createdPaths.push(rootCreated);
-
-          const sortedDirs = [...new Set(item.dirs)].sort((a, b) => a.split('/').length - b.split('/').length);
-          for (const relSub of sortedDirs) {
-            const parentSub = parentOf(relSub);
-            const parentFull = parentSub === '.' ? rootCreated : joinPath(rootCreated, parentSub);
-            await uploadBlob(parentFull, '__mkdir__.zip', makeEmptyDirZip(baseOf(relSub)), true);
-            createdDirs++;
-          }
-          for (const f of item.files) {
-            const fileParent = f.relDir ? joinPath(rootCreated, f.relDir) : rootCreated;
-            setStatus(`Uploading '${f.name}'…`);
-            await uploadBlob(fileParent, f.name, f.file, false);
-            uploadedFiles++;
-          }
-          if (rowsByPath.has(rootCreated)) dirsToRefresh.add(rootCreated);
-        }
-      }
-
-      if (dest !== '.') expandedPaths.add(dest);
-      await refreshDirs(...dirsToRefresh);
-      if (createdPaths.length) focusPath(createdPaths[createdPaths.length - 1]);
-      const parts = [];
-      if (uploadedFiles) parts.push(`${uploadedFiles} file${uploadedFiles === 1 ? '' : 's'}`);
-      if (createdDirs) parts.push(`${createdDirs} folder${createdDirs === 1 ? '' : 's'}`);
-      const hiddenCount = hideDots ? createdPaths.filter(p => baseOf(p).startsWith('.')).length : 0;
-      const suffix = hiddenCount ? ' (hidden by .* filter)' : '';
-      setStatus(`Uploaded ${parts.join(', ')} to ${dest === '.' ? '~/' : dest + '/'}${suffix}`);
-    });
-  }
-
-  function closeUploadPop() {
-    if (!uploadPop) return false;
-    const pop = uploadPop;
-    uploadPop = null;
-    const wasOpen = pop.matches(':popover-open');
-    if (wasOpen) pop.hidePopover();
-    pop.remove();
-    return wasOpen;
-  }
-
-  function openUploadPop(targetDir, anchorEl = null) {
-    const dest = normPath(targetDir);
-    closeMenu(); closeUploadPop();
-    const {root: pop, dest: destEl, files: filesInput, dir: dirInput, drop: dropZone, close: closeBtn, pickFiles, pickDir} = mountTpl('ft_upload_pop', {refs: {
-      dest: '.solveit-tree-upload-dest', files: '.solveit-tree-upload-input-files',
-      dir: '.solveit-tree-upload-input-dir', drop: '.solveit-tree-upload-drop',
-      close: '.solveit-tree-upload-x', pickFiles: '.solveit-tree-upload-pick-files',
-      pickDir: '.solveit-tree-upload-pick-dir',
-    }});
-    uploadPop = pop;
-    pop.setAttribute('aria-label', `Upload to ${dest === '.' ? '~/' : dest}`);
-    const labelPath = dest === '.' ? '~/' : `~/${dest}/`;
-    destEl.textContent = `Upload to ${labelPath}`; destEl.title = labelPath;
-
-    closeBtn.onclick = () => closeUploadPop();
-    pickFiles.onclick = () => { filesInput.value = ''; filesInput.click(); };
-    pickDir.onclick = () => { dirInput.value = ''; dirInput.click(); };
-
-    const onPicked = input => () => {
-      const items = collectFromFileList(input.files);
-      closeUploadPop();
-      if (items.length) uploadItemsTo(dest, items);
-    };
-    on(filesInput, 'change', onPicked(filesInput));
-    on(dirInput, 'change', onPicked(dirInput));
-
-    on(dropZone, {
-      dragover: e => {
-        e.preventDefault(); e.stopPropagation();
-        e.dataTransfer.dropEffect = 'copy';
-        dropZone.classList.add('dragover');
-      },
-      dragleave: e => {
-        if (!dropZone.contains(e.relatedTarget)) dropZone.classList.remove('dragover');
-      },
-      drop: e => {
-        e.preventDefault(); e.stopPropagation();
-        dropZone.classList.remove('dragover');
-        const snap = snapshotDataTransfer(e.dataTransfer);
-        closeUploadPop();
-        handleDroppedTransfer(dest, snap);
-      },
-    });
-
-    document.body.append(pop);
-    on(pop, 'toggle', e => {
-      if (e.newState === 'closed' && uploadPop === pop) { pop.remove(); uploadPop = null; }
-    });
-    pop.showPopover();
-    const b = anchorEl?.getBoundingClientRect?.() || panel.getBoundingClientRect();
-    const r = pop.getBoundingClientRect();
-    pop.style.left = Math.max(4, Math.min(b.left, innerWidth - r.width - 4)) + 'px';
-    pop.style.top = Math.max(4, Math.min(b.bottom + 4, innerHeight - r.height - 4)) + 'px';
-    pop.querySelector('.solveit-tree-upload-pick-files')?.focus();
-  }
-
-  function collapseAllFolders() {
-    closeMenu(); closeUploadPop(); dismissCreate();
-    expandedPaths.clear();
-    saveCache();
-    if (rendered) renderTree();
-    setStatus('Collapsed all folders');
-  }
-
-/* #8c1d01d4 */
-/* ── Context menu ──────────────────────────────────────────────────── */
-  function closeMenu() { if (!menu?.isOpen()) return false; menu.close(); return true; }
-
-  async function copyNodePath(node) {
-    const path = `/app/data/${node.path}`;
-    try {
-      await navigator.clipboard.writeText(path);
-      setStatus(`Copied path: ${path}`);
-    } catch (err) { setStatus(`Could not copy path: ${err.message}`); }
-  }
-
-  function showMenu(e, forcedDir = null) {
-    if (e.target.closest('.solveit-tree-create')) return;
-    const li = forcedDir ? null : e.target.closest('li.solveit-tree-item[data-path]');
-    const node = li ? nodeByPath.get(li.dataset.path) || null : null;
-    if (node?.kind === 'loading') return;
-    e.preventDefault(); e.stopPropagation(); closeMenu();
-
-    const clip = getClipboard();
-    menu ||= mountMenu('ft_menu');
-    menu.root.replaceChildren();
-    const item = (label, fn, {disabled = false, title = '', danger = false} = {}) => {
-      menu.root.append(window.__craftCMCore.el('button', {
-        type: 'button', role: 'menuitem', disabled, title: title || null, cls: danger ? 'danger' : null,
-        onClick: ev => { ev.stopPropagation(); closeMenu(); fn(); },
-      }, label));
-    };
-    const sep = () => { menu.root.append(window.__craftCMCore.el('hr', {cls: 'solveit-tree-menu-sep'})); };
-
-    if (!node || node.kind === 'directory') {
-      const targetDir = forcedDir ? normPath(forcedDir) : (node ? node.path : '.');
-      item('New Dialog…', () => beginCreate(targetDir, 'dialog'));
-      item('New File…', () => beginCreate(targetDir, 'file'));
-      item('New Folder…', () => beginCreate(targetDir, 'directory'));
-      item('Upload…', () => openUploadPop(targetDir, li || e.currentTarget));
-      sep();
-      if (node) {
-        item('Rename…', () => renameNode(node));
-        item('Copy', () => copyNode(node));
-        item('Copy Path', () => copyNodePath(node));
-      }
-      item(clip ? `Paste '${clip.filename}'` : 'Paste', () => pasteNodeInto(clip, targetDir), {
-        disabled: !clip || !canPaste(clip, targetDir),
-        title: !clip ? 'Copy a file, dialog, or folder first' : (!canPaste(clip, targetDir) ? 'Cannot paste a folder into itself' : ''),
-      });
-      if (node) {
-        sep();
-        item('Delete…', () => deleteNode(node), {danger: true});
-      }
-    } else {
-      const targetDir = node.parentPath || '.';
-      item('Open', () => openNode(node), {disabled: !node.href});
-      item('Upload…', () => openUploadPop(targetDir, li || e.currentTarget));
-      sep();
-      item('Rename…', () => renameNode(node));
-      item('Copy', () => copyNode(node));
-      item('Copy Path', () => copyNodePath(node));
-      item(clip ? `Paste '${clip.filename}'` : 'Paste', () => pasteNodeInto(clip, targetDir), {
-        disabled: !clip || !canPaste(clip, targetDir),
-        title: !clip ? 'Copy a file, dialog, or folder first' : (!canPaste(clip, targetDir) ? 'Cannot paste a folder into itself' : ''),
-      });
-      item('Duplicate', () => pasteNodeInto(node, targetDir));
-      sep();
-      item('Delete…', () => deleteNode(node), {danger: true});
-    }
-
-    const anchor = li || e.currentTarget;
-    const at = (e.clientX || e.clientY) ? {x: e.clientX, y: e.clientY} : (b => ({x: b.left + 24, y: b.bottom}))(anchor.getBoundingClientRect());
-    menu.openAt(at.x, at.y);
-    menu.items()[0]?.focus();
-  }
-
-  /* ── Drag and drop ─────────────────────────────────────────────────── */
-  function clearDropState() {
-    if (dropHighlightEl) { dropHighlightEl.classList.remove('solveit-tree-drop-target'); dropHighlightEl = null; }
-    clearTimeout(hoverExpandTimer); hoverExpandTimer = null; hoverExpandPath = null;
-  }
-
-  function resolveDropTarget(targetEl) {
-    const rootbar = panel?.querySelector('.solveit-tree-rootbar');
-    if (targetEl.closest?.('.solveit-tree-rootbar')) return {destDir: '.', highlightEl: rootbar, dirLi: null};
-    const li = targetEl.closest?.('li.solveit-tree-item[data-path]');
-    if (!li) return {destDir: '.', highlightEl: rootbar, dirLi: null};
-    const node = nodeByPath.get(li.dataset.path);
-    if (!node || node.kind === 'loading') return null;
-    if (node.kind === 'directory') return {destDir: node.path, highlightEl: rowOf(li), dirLi: li};
-    const destDir = node.parentPath || '.';
-    const parentLi = destDir === '.' ? null : findNode(destDir);
-    return {destDir, highlightEl: parentLi ? rowOf(parentLi) : rootbar, dirLi: parentLi};
-  }
-
-  function wireDragAndDrop(treeEl, rootbar) {
-    treeEl.addEventListener('dragstart', e => {
-      const li = e.target.closest('li.solveit-tree-item[data-path]');
-      const node = li ? nodeByPath.get(li.dataset.path) : null;
-      if (!node || node.kind === 'loading') { e.preventDefault(); return; }
-      closeMenu();
-      draggedNode = node;
-      li.classList.add('solveit-tree-dragging');
-      e.dataTransfer.effectAllowed = 'move';
-      try {
-        e.dataTransfer.setData('application/x-solveit-node', JSON.stringify(node));
-        e.dataTransfer.setData('text/plain', node.path);
-      } catch {}
-    });
-
-    const isExternalFileDrag = e => !draggedNode && [...(e.dataTransfer?.types || [])].includes('Files');
-
-    const onDragOver = e => {
-      const external = isExternalFileDrag(e);
-      if (!draggedNode && !external) return;
-      if (e.target.closest?.('.solveit-tree-upload-pop')) return;
-      const target = resolveDropTarget(e.target);
-      if (!target || (!external && !canDrop(draggedNode, target.destDir))) {
-        clearDropState();
-        e.dataTransfer.dropEffect = 'none';
-        return;
-      }
-      e.preventDefault();
-      e.dataTransfer.dropEffect = external ? 'copy' : 'move';
-      if (dropHighlightEl !== target.highlightEl) {
-        if (dropHighlightEl) dropHighlightEl.classList.remove('solveit-tree-drop-target');
-        dropHighlightEl = target.highlightEl;
-        dropHighlightEl?.classList.add('solveit-tree-drop-target');
-      }
-      const dirDetails = folderDetailsOf(target.dirLi);
-      if (dirDetails && !dirDetails.open && target.destDir !== '.') {
-        if (hoverExpandPath !== target.destDir) {
-          clearTimeout(hoverExpandTimer);
-          hoverExpandPath = target.destDir;
-          hoverExpandTimer = setTimeout(() => {
-            if (dirDetails.isConnected && !dirDetails.open) dirDetails.open = true;
-          }, 600);
-        }
-      } else {
-        clearTimeout(hoverExpandTimer); hoverExpandTimer = null; hoverExpandPath = null;
-      }
-    };
-
-    const onDrop = e => {
-      const external = isExternalFileDrag(e);
-      if (!draggedNode && !external) return;
-      if (e.target.closest?.('.solveit-tree-upload-pop')) return;
-      e.preventDefault(); e.stopPropagation();
-      const target = resolveDropTarget(e.target);
-      clearDropState();
-      if (external) {
-        const snap = snapshotDataTransfer(e.dataTransfer);
-        if (target) handleDroppedTransfer(target.destDir, snap);
-        return;
-      }
-      const src = draggedNode;
-      panel?.querySelectorAll('li.solveit-tree-dragging').forEach(el => el.classList.remove('solveit-tree-dragging'));
-      draggedNode = null;
-      if (target && canDrop(src, target.destDir)) moveNode(src, target.destDir);
-    };
-
-    const onDragEnd = () => {
-      clearDropState();
-      panel?.querySelectorAll('li.solveit-tree-dragging').forEach(el => el.classList.remove('solveit-tree-dragging'));
-      draggedNode = null;
-    };
-
-    const onDragLeave = e => {
-      if (!panel.contains(e.relatedTarget)) clearDropState();
-    };
-
-    on(panel, {dragover: onDragOver, drop: onDrop, dragleave: onDragLeave});
-    on(treeEl, 'dragend', onDragEnd);
-  }
-
-/* #4d083eaf */
-/* ── Panel construction & lifecycle ────────────────────────────────── */
-  function updateDotsBtn() {
-    const dots = qs('.solveit-tree-dots', panel);
-    if (!dots) return;
-    const lbl = hideDots ? 'Hidden files are hidden (click to show)' : 'Showing all files (click to hide dot files)';
-    patch(dots, {'aria-pressed': String(hideDots), title: lbl, 'aria-label': lbl});
-  }
-
-  /* iOS Safari never fires contextmenu for a touch hold, so hold-to-open is done by hand.
-     Android fires both: whichever comes first wins and the other is swallowed. */
-  function wireTouchLongPress(panel, rootbar) {
-    let lpTimer = null, lpStart = null, lpFiredAt = 0;
-    const lpCancel = () => { clearTimeout(lpTimer); lpTimer = null; };
-    panel.addEventListener('touchstart', e => {
-      lpCancel();
-      if (e.touches.length !== 1) return;
-      const t = e.target, onRoot = rootbar.contains(t);
-      if (t.closest('button, input, .solveit-tree-create') || !(onRoot || t.closest('li.solveit-tree-item[data-path]'))) return;
-      const {clientX, clientY} = e.touches[0];
-      lpStart = {x: clientX, y: clientY};
-      lpTimer = setTimeout(() => {
-        lpTimer = null; lpFiredAt = Date.now();
-        navigator.vibrate?.(10);
-        showMenu({target: t, currentTarget: t, clientX, clientY, preventDefault() {}, stopPropagation() {}}, onRoot ? '.' : null);
-      }, 500);
-    }, {passive: true});
-    panel.addEventListener('touchmove', e => {
-      const p = e.touches[0];
-      if (lpTimer && Math.hypot(p.clientX - lpStart.x, p.clientY - lpStart.y) > 10) lpCancel();
-    }, {passive: true});
-    panel.addEventListener('touchend', e => { lpCancel(); if (Date.now() - lpFiredAt < 800) e.preventDefault(); });  // the hold must not also open the row
-    panel.addEventListener('touchcancel', lpCancel, {passive: true});
-    panel.addEventListener('contextmenu', e => {
-      lpCancel();
-      if (Date.now() - lpFiredAt < 1000) { e.preventDefault(); e.stopImmediatePropagation(); }
-    }, true);
-  }
-
-  function wirePanelResizer(panel, resizer) {
-    const WIDTH_KEY = 'solveit-file-tree:width';
-    const applyWidth = px => {
-      if (!px) { panel.style.removeProperty('--solveit-tree-w'); document.documentElement.style.removeProperty('--solveit-tree-w'); return; }
-      const clamped = Math.max(200, Math.min(Math.round(px), Math.round(innerWidth * 0.6)));
-      panel.style.setProperty('--solveit-tree-w', clamped + 'px');
-      document.documentElement.style.setProperty('--solveit-tree-w', clamped + 'px');
-    };
-    const savedW = Number(store.get(WIDTH_KEY)); if (savedW >= 200) applyWidth(savedW);
-    on(resizer, {
-      pointerdown: e => {
-        if (e.button !== 0 || window.craftMobile?.active?.()) return;
-        e.preventDefault(); e.stopPropagation();
-        resizer.setPointerCapture?.(e.pointerId);
-        panel.classList.add('resizing');
-        const startX = e.clientX, startW = panel.getBoundingClientRect().width;
-        const onMove = ev => applyWidth(startW + (ev.clientX - startX));
-        let offDrag;
-        const onUp = () => {
-          panel.classList.remove('resizing');
-          offDrag?.();
-          store.set(WIDTH_KEY, Math.round(panel.getBoundingClientRect().width));
-        };
-        offDrag = on(resizer, {pointermove: onMove, pointerup: onUp, pointercancel: onUp});
-      },
-      dblclick: e => {
-        e.preventDefault(); e.stopPropagation();
-        applyWidth(0);
-        store.del(WIDTH_KEY);
-      },
-    });
-  }
-
-  function makePanel() {
-    if (panel) return panel;
-    const r = mountTpl('ft_panel', {refs: {
-      brand: '.solveit-tree-brand', btnNew: '.solveit-tree-new', btnUpload: '.solveit-tree-upload',
-      btnCollapse: '.solveit-tree-collapse', btnRefresh: '.solveit-tree-refresh', btnDots: '.solveit-tree-dots',
-      filter: '.solveit-tree-filter', treeEl: '#solveit-file-tree',
-      rootbar: '.solveit-tree-rootbar', resizer: '.solveit-tree-resizer',
-    }});
-    panel = r.root;
-    const {treeEl, rootbar, resizer} = r;
-
-    on(panel, 'click', e => e.stopPropagation());
-    r.btnNew.onclick = () => beginCreate(lastTreeDir || getCurrentContext().dir, 'auto');
-    r.btnUpload.onclick = e => openUploadPop(lastTreeDir || getCurrentContext().dir, e.currentTarget);
-    r.btnCollapse.onclick = collapseAllFolders;
-    r.btnRefresh.onclick = refreshTree;
-    updateDotsBtn();
-    r.btnDots.onclick = () => {
-      hideDots = !hideDots;
-      updateDotsBtn();
-      store.set(DOTS_KEY, hideDots ? '1' : '0');
-      if (rendered) renderTree();
-    };
-    window.solveitHotkeys?.refreshChips();
-    let filterTimer = null;
-    on(r.filter, 'input', e => {
-      filterText = e.target.value;
-      clearTimeout(filterTimer);
-      if (!filterText) { if (rendered) renderTree(); return; }
-      filterTimer = setTimeout(() => { if (rendered) renderTree(); }, 80);
-    });
-    rootbar.querySelector('.solveit-tree-row-upload').onclick = e => {
-      e.stopPropagation();
-      openUploadPop('.', e.currentTarget);
-    };
-    rootbar.querySelector('.solveit-tree-row-more').onclick = e => {
-      e.stopPropagation();
-      const b = e.currentTarget;
-      showMenu({target: b, currentTarget: b, clientX: 0, clientY: 0, preventDefault() {}, stopPropagation() {}}, '.');
-    };
-    treeEl.addEventListener('focusin', e => {
-      const node = nodeOf(e.target);
-      if (!node || node.kind === 'loading') return;
-      lastTreeDir = node.kind === 'directory' ? node.path : (node.parentPath || '.');
-    });
-    treeEl.addEventListener('contextmenu', e => showMenu(e));
-    rootbar.addEventListener('contextmenu', e => showMenu(e, '.'));
-    panel.addEventListener('contextmenu', e => {
-      if (e.target === panel || e.target.matches('.solveit-tree-status')) showMenu(e, '.');
-    });
-    wireTouchLongPress(panel, rootbar);
-    panel.addEventListener('dblclick', e => {
-      if (e.target.closest('.solveit-tree-row-upload, .solveit-tree-upload-pop')) return;
-      const atRoot = rootbar.contains(e.target);
-      const onBlank = e.target === panel || e.target.matches('.solveit-tree-status') || (treeEl.contains(e.target) && !e.target.closest('li.solveit-tree-item[data-path], .solveit-tree-create'));
-      if (!atRoot && !onBlank) return;
-      e.preventDefault(); e.stopPropagation();
-      closeMenu();
-      beginCreate(atRoot ? '.' : getCurrentContext().dir, 'auto');
-    });
-    treeEl.addEventListener('click', handleTreeClick, true);
-    wireDragAndDrop(treeEl, rootbar);
-    wirePanelResizer(panel, resizer);
-
-    panel.inert = true;
-    document.body.append(panel);
-    return panel;
-  }
-
-/* #d864989a */
-async function toggle(focus = true) {
-    const p = makePanel(), opening = !p.classList.contains('open');
-    if (!opening) { closePanel(); return; }
-    previousFocus = document.activeElement; p.inert = false; p.classList.add('open');
-    saveOpen(true);
-    if (!refreshTimer) refreshTimer = setInterval(() => {
-      if (panel?.classList.contains('open') && activeRefreshPaths().some(path => Date.now() - (fetchedAtByPath.get(path) || 0) > CACHE_MAX_AGE)) refreshTree();
-    }, CACHE_MAX_AGE);
-    try {
-      setStatus('Loading files…');
-      await ensureCurrentDirLoaded();
-      renderTree(); setStatus('');
-      if (focus && p.classList.contains('open')) {
-        const {dir, dlgPath} = getCurrentContext();
-        if (!(dlgPath && focusPath(dlgPath)) && !(dir !== '.' && focusPath(dir))) p.querySelector('#solveit-file-tree .solveit-tree-row')?.focus();
-      }
-      if (activeRefreshPaths().some(path => Date.now() - (fetchedAtByPath.get(path) || 0) > CACHE_MAX_AGE)) refreshTree();
-    } catch (err) { setStatus('Unable to load files: ' + (err.message || err)); }
-  }
-
-  function handleTreeKeys(e) {
-    const current = e.target.closest?.('.solveit-tree-row');
-    if (!current) return;
-    const li = current.closest('li.solveit-tree-item[data-path]');
-    const node = li ? nodeByPath.get(li.dataset.path) : null;
-    if (!node) return;
-    const details = folderDetailsOf(li);
-    const items = [...panel.querySelectorAll('#solveit-file-tree .solveit-tree-row')].filter(row => {
-      let d = row.parentElement.closest('details.solveit-tree-folder');
-      if (row.tagName === 'SUMMARY' && d === row.parentElement) d = d.parentElement.closest('details.solveit-tree-folder');
-      while (d) { if (!d.open) return false; d = d.parentElement.closest('details.solveit-tree-folder'); }
-      return true;
-    });
-    const index = items.indexOf(current);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      items[Math.max(0, Math.min(items.length - 1, index + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus();
-    } else if (e.key === 'ArrowRight' && node.kind === 'directory') {
-      e.preventDefault();
-      if (details?.open) details.querySelector(':scope > ul.solveit-tree-list .solveit-tree-row')?.focus();
-      else if (details) details.open = true;
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      if (node.kind === 'directory' && details?.open) details.open = false;
-      else rowOf(li.parentElement.closest('li.solveit-tree-item[data-path]'))?.focus();
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      if (node.kind === 'directory' && details) details.open = !details.open;
-      else if (node.href) openNode(node);
-    } else if (e.key === 'F2') {
-      e.preventDefault(); renameNode(node);
-    } else if (e.key === 'Delete' || e.key === 'Backspace') {
-      e.preventDefault(); deleteNode(node);
-    } else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'c') {
-      e.preventDefault(); copyNode(node);
-    } else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'v') {
-      e.preventDefault();
-      const clip = getClipboard();
-      if (clip) pasteNodeInto(clip, node.kind === 'directory' ? node.path : (node.parentPath || '.'));
-    } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
-      e.preventDefault(); showMenu({target: current, currentTarget: current, clientX: 0, clientY: 0, preventDefault() {}, stopPropagation() {}});
-    }
-  }
-
-  function closePanel() {
-    if (!panel) return;
-    closeMenu(); closeUploadPop(); dismissCreate(); clearDropState(); panel.classList.remove('open'); panel.inert = true; previousFocus?.focus();
-    saveOpen(false);
-  }
-
-  const onDocPointerDown = e => {
-    if (createDraft && !createDraft.input.readOnly && !createDraft.form.contains(e.target)) dismissCreate();
-  };
-  const onWinKeyDown = e => {
-    if (document.querySelector('#solveit-launcher[open], #solveit-launcher.open')) return;
-    if (e.target.closest?.('.solveit-tree-create')) return;
-    if (e.key === 'Escape' && (closeUploadPop() || closeMenu())) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    const active = panel?.classList.contains('open') && panel.contains(document.activeElement);
-    const isTreeMod = (e.metaKey || e.ctrlKey) && !e.altKey && ['c', 'v'].includes(e.key.toLowerCase());
-    if (active && !menu?.isOpen() && !e.target.closest?.('.solveit-tree-filter') && (isTreeMod || ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Enter', ' ', 'ContextMenu', 'F10', 'F2', 'Delete', 'Backspace'].includes(e.key))) {
-      if (e.key === 'F10' && !e.shiftKey) return;
-      e.stopImmediatePropagation();
-      handleTreeKeys(e);
-      return;
-    }
-  };
-  const ac = new AbortController(), cap = {capture: true, signal: ac.signal};
-  on(document, 'pointerdown', onDocPointerDown, cap);
-  on(window, 'keydown', onWinKeyDown, cap);
-
-  function disable() {
-    clearInterval(refreshTimer); refreshTimer = null;
-    menu?.destroy(); menu = null; closeUploadPop(); tempEditor?.destroy(); tempEditor = null; dismissCreate(); clearDropState();
-    ac.abort();
-    document.documentElement.style.removeProperty('--solveit-tree-w');
-    panel?.remove();
-    panel = null; rendered = false; nodeByPath.clear(); liByPath.clear();
-  }
-
-  const offMobile = window.craftMobile?.onChange(() => { if (rendered) renderTree(); });
+/* %% ship/craft/06_file_tree.ipynb #d03033ed */
+(() => {
+  window.solveitFileTree?.disable?.();
+  const CORE = window.__craftCMCore;
+  if (!CORE?.features?.init?.('file-tree', 'File tree sidebar', 'Resizable sidebar file browser (Mod+B)')) return;
+  const load = () => CORE.loadAsset('craft_file_tree.js', 'solveitFileTree');
+  window.__hotkeyRegister?.({id: 'file-tree-toggle', label: 'Toggle file tree', group: 'File tree', combo: 'Mod+B', handler: () => { load().then(a => a?.toggle?.()); return true; }});
   window.solveitFileTree = {
-    refresh: () => refreshTree(),
-    getCurrentContext,
-    toggle, open: openNode, close: closePanel,
-    isOpen: () => !!panel?.classList.contains('open'),
-    disable() { offMobile?.(); disable(); },
-    async entries() {  // every loaded dialog/file, for the launcher
-      if (!rowsByPath.has('.')) { rowsByPath.set('.', await getRows('.')); fetchedAtByPath.set('.', Date.now()); saveCache(); }
-      return [...rowsByPath.entries()]
-        .filter(([p]) => !hideDots || !p.split('/').some(part => part !== '.' && part.startsWith('.')))
-        .flatMap(([, rows]) => rows)
-        .filter(n => n.kind !== 'directory' && (!hideDots || !(n.filename || n.name).startsWith('.')));
-    },
+    toggle: (focus = true) => load().then(a => a?.toggle?.(focus)),
+    open: node => load().then(a => a?.open?.(node)),
+    close: () => {},
+    isOpen: () => false,
+    refresh: () => load().then(a => a?.refresh?.()),
+    entries: () => load().then(a => a?.entries?.() || []),
+    getCurrentContext: () => ({}),
+    disable() { delete window.solveitFileTree; },
   };
-  function restoreOpen() {
-    if (window.craftMobile?.active()) return;  // a drawer popping open over the page on load is just in the way on a phone
-    if (store.get(OPEN_KEY, null, sessionStorage) === '1' && !panel?.classList.contains('open')) toggle(false);
-  }
-  if (document.readyState === 'loading') on(document, 'DOMContentLoaded', restoreOpen, {once: true, signal: ac.signal});
-  else restoreOpen();
+  if (!window.craftMobile?.active?.() && CORE.store.get('solveit-file-tree:open', null, sessionStorage) === '1') load().catch(() => {});
 })();
 
 /* %% ship/craft/06_file_tree.ipynb #c8602651 */
@@ -3416,10 +2089,10 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
 (() => {
   window.craftCellChains?.disable();
   if (!window.__craftCMCore.features.init('cell-chains', 'Cell chains', 'Group consecutive notes, code, and prompts')) return;
-  const {SOLVEIT, onCells, cellMtype} = window.__craftCMCore;
+  const {SOLVEIT, onCells, cellMtype, isCellVisible} = window.__craftCMCore;
   const sync = () => {
     const all = [...document.querySelectorAll(SOLVEIT.sel.cell)];
-    const cells = all.filter(e => !e.hidden && getComputedStyle(e).display !== 'none');
+    const cells = all.filter(isCellVisible);
     const type = cellMtype;
     const joins = (a, b) => ['prompt', 'code', 'note'].includes(type(a)) && type(a) === type(b);
     const prev = new Set(cells.filter((e, i) => i > 0 && joins(cells[i-1], e)));
@@ -3427,6 +2100,8 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
     for (const e of all) {
       if (e.classList.contains('craft-chain-prev') !== prev.has(e)) e.classList.toggle('craft-chain-prev', prev.has(e));
       if (e.classList.contains('craft-chain-next') !== next.has(e)) e.classList.toggle('craft-chain-next', next.has(e));
+      e.toggleAttribute('data-craft-pinned', !!e.querySelector('.flags .lucide-pin'));
+      e.toggleAttribute('data-craft-exported', !!e.querySelector('.flags :is(.exported, .lucide-bookmark-check, .lucide-bookmark, .lucide-file-output)'));
     }
   };
   const offDom = onCells(sync, {attrs: ['class', 'style', 'hidden', 'data-mtype', 'data-type']});
@@ -3434,7 +2109,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
     sync,
     disable() {
       offDom();
-      document.querySelectorAll('.craft-chain-prev,.craft-chain-next').forEach(e => e.classList.remove('craft-chain-prev', 'craft-chain-next'));
+      document.querySelectorAll('.craft-chain-prev,.craft-chain-next,[data-craft-pinned],[data-craft-exported]').forEach(e => { e.classList.remove('craft-chain-prev', 'craft-chain-next'); e.removeAttribute('data-craft-pinned'); e.removeAttribute('data-craft-exported'); });
     }
   };
   sync();
@@ -3450,11 +2125,19 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
   const CORE = window.__craftCMCore;
   const {mountTpl, mountMenu, primaryCell, cellId, cellMtype, getSource, addCell, deleteCellEl, runCellCmd, switchCellMtype, selectCell, sv, SOLVEIT, qsa, on, el: mkEl} = CORE;
   const ac = new AbortController(), cap = {capture: true, signal: ac.signal};
+  let anchorCell = null;
+  const applyAnchor = target => {
+    const next = target?.isConnected ? target : primaryCell();
+    if (anchorCell === next) return;
+    anchorCell?.removeAttribute('data-action-host');
+    anchorCell = next?.isConnected ? next : null;
+    if (anchorCell) anchorCell.setAttribute('data-action-host', '');
+  };
   const syncAnchor = next => {
-    if (current || hoverCell === next) return;
-    hoverCell?.removeAttribute('data-action-host');
+    if (current || hoverCell === next) return false;
     hoverCell = next?.isConnected ? next : null;
-    if (hoverCell) hoverCell.setAttribute('data-action-host', '');
+    applyAnchor(hoverCell);
+    return true;
   };
   const toggleFlag = async (cell, cid, key, hkId) => {
     try { await sv.messages({op: 'toggle', ids: [cid], key}); }
@@ -3511,7 +2194,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
     menu.setAttribute('aria-label', trigger.getAttribute('aria-label'));
     menu.showPopover();
     position(trigger);
-    menu.querySelector('button:not(:disabled)')?.focus({preventScroll: true});
+    requestAnimationFrame(() => menu.querySelector('[role="menuitem"]:not(:disabled)')?.focus({preventScroll: true}));
   };
   const t = mountTpl('action_trigger');
   t.setAttribute('aria-label', 'Cell actions');
@@ -3524,6 +2207,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
   const pin = () => {
     raf = 0;
     const cell = (menuCell?.isConnected ? menuCell : null) || (hoverCell?.isConnected ? hoverCell : null) || primaryCell(), list = cell?.parentElement;
+    if (!current) applyAnchor(hoverCell);
     if (!list) return t.classList.remove('craft-stuck');
     const r = cell.getBoundingClientRect(), top = list.getBoundingClientRect().top;
     t.classList.toggle('craft-stuck', r.top < top && r.bottom > top + t.offsetHeight);
@@ -3533,8 +2217,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
     scroll: schedule, click: schedule, keyup: schedule,
     pointermove: e => {
       if (e.target?.closest?.('.craft-action-trigger, .craft-action-menu')) return;
-      syncAnchor(e.target?.closest?.(SOLVEIT.sel.cell) || null);
-      schedule();
+      if (syncAnchor(e.target?.closest?.(SOLVEIT.sel.cell) || null)) schedule();
     },
   }, {capture: true, passive: true, signal: ac.signal});
   on(document, 'keydown', e => {
@@ -3546,7 +2229,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
     registerProvider(fn) { providers.add(fn); return () => providers.delete(fn); },
     disable() {
       close();
-      hoverCell?.removeAttribute('data-action-host');
+      anchorCell?.removeAttribute('data-action-host'); anchorCell = hoverCell = null;
       ac.abort();
       qsa('.craft-action-trigger').forEach(e => e.remove());
       menuCtl.destroy();
@@ -3608,7 +2291,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
         on(button, {click: () => restore(button), focus: clearSelection});
         markers.set(key, button);
       }
-      const text = `▸ ${ids.length}`, label = `Expand ${ids.length} omitted ${ids.length === 1 ? 'cell' : 'cells'}`;
+      const text = `▸ ${ids.length} ${ids.length === 1 ? 'cell' : 'cells'} omitted`, label = `Expand ${ids.length} omitted ${ids.length === 1 ? 'cell' : 'cells'}`;
       if (button.textContent !== text) button.textContent = text;
       if (button.getAttribute('aria-label') !== label) {
         button.setAttribute('aria-label', label);
@@ -3922,6 +2605,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     }
     if (scroller && scroller.lastElementChild !== emptyAdd) scroller.append(emptyAdd);
     else if (!scroller && emptyAdd.isConnected) emptyAdd.remove();
+    if (scroller) emptyAdd.toggleAttribute('data-compact', allCells().some(c => !c.hidden && !c.classList.contains('craft-omitted')));
   };
   const choose = name => {
     select(name);
@@ -4014,16 +2698,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     ...['Code','Note','Prompt','Raw'].map((name,i) => [`si-mode-${name.toLowerCase()}`, `Mod+Shift+${'JKL;'[i]}`, `Switch message to ${name.toLowerCase()}`, () => mode(name)]),
   ].map(([id,combo,label,handler]) => ({id,combo,label,handler,group:'Solveit · Dialog (selection mode)'}));
   const registerBindings = () => defs.forEach(spec => window.__hotkeyRegister?.(spec));
-  const builtins = qs('script[data-solveit-hotkeys="builtins"]');
-  on(builtins, 'load', registerBindings, {once: true, signal: ac.signal});
   registerBindings();
-  on(menu, 'toggle', e => {
-    if (e.newState !== 'open') return;
-    const r = trigger.getBoundingClientRect(), mw = menu.offsetWidth || 160, mh = menu.offsetHeight || 160;
-    menu.style.left = Math.round(Math.max(8, Math.min(r.right - mw, innerWidth - mw - 8))) + 'px';
-    menu.style.top = Math.round(Math.max(8, Math.min(r.bottom + 6, innerHeight - mh - 8))) + 'px';
-    menu.style.right = 'auto';
-  }, sig);
   on(menu, 'click', e => {
     const option = e.target.closest('button[data-kind]');
     if (!option) return;
@@ -4037,7 +2712,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     e.preventDefault(); e.stopPropagation();
     insert('below', {type: opt.dataset.type, cell: allCells().slice(-1)[0] || null, force: true});
   }, sig);
-  const offDom = onDomChange(sync, {delay: 0});
+  const offDom = onDomChange(sync, {delay: 'raf'});
   window.craftInsertPreview = {
     insert: (where, opts) => insert(where, opts),
     choose,
@@ -4096,12 +2771,14 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     if (r.bottom < 0 || r.top > innerHeight) { hAbove.hidden = hBelow.hidden = true; return; }
     const cx = Math.round(r.left + r.width / 2) + 'px';
     hBelow.style.left = cx; hBelow.style.top = Math.round(r.bottom) + 'px'; hBelow.dataset.hostHover = 'true'; hBelow.hidden = false;
-    if (allCells({visible: true})[0] === hostCell) {
+    let isFirstVis = false;
+    for (const c of hostCell.parentElement?.children || []) if (c.matches?.(SOLVEIT.sel.cell) && CORE.isCellVisible(c)) { isFirstVis = c === hostCell; break; }
+    if (isFirstVis) {
       hAbove.style.left = cx; hAbove.style.top = Math.round(r.top) + 'px'; hAbove.dataset.hostHover = 'true'; hAbove.hidden = false;
     } else { hAbove.hidden = true; hAbove.removeAttribute('data-host-hover'); }
   };
   const detachHandles = () => { for (const h of [hAbove, hBelow]) { h.hidden = true; h.removeAttribute('data-host-hover'); } hostCell = null; };
-  const attachHandles = cell => { if (isMobile() || !cell?.isConnected) return detachHandles(); hostCell = cell; syncHandleKinds(); positionFloatHandle(); };
+  const attachHandles = cell => { if (isMobile() || !cell?.isConnected) return detachHandles(); if (hostCell === cell) return; hostCell = cell; syncHandleKinds(); positionFloatHandle(); };
   const closePicker = () => {
     if (pState?.holdTimer) clearTimeout(pState.holdTimer);
     hAbove.removeAttribute('data-active'); hBelow.removeAttribute('data-active');
@@ -4161,8 +2838,10 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     if (cell) attachHandles(cell); else if (!e.target.closest(SOLVEIT.sel.dialog)) detachHandles();
   };
   on(document, 'mouseover', onDialogOver, sig);
-  on(document, 'scroll', positionFloatHandle, {capture: true, passive: true, signal: ac.signal});
-  on(window, 'resize', positionFloatHandle, {passive: true, signal: ac.signal});
+  let posRaf = 0;
+  const schedPos = () => { posRaf ||= requestAnimationFrame(() => { posRaf = 0; positionFloatHandle(); }); };
+  on(document, 'scroll', schedPos, {capture: true, passive: true, signal: ac.signal});
+  on(window, 'resize', schedPos, {passive: true, signal: ac.signal});
   const onDocMouseDown = e => {
     if (isMobile() || e.button !== 0 || !(window.craftC2?.active?.() || window.craftMd?.active?.())) return;
     const t = e.target;
@@ -4563,32 +3242,36 @@ window.craftC2?.disable();
       const visible = edView.visibleRanges;
       if (!visible.length) return view.Decoration.none;
       const maxTo = visible[visible.length - 1].to;
-      const text = doc.sliceString(0, maxTo);
       const tree = cm.lang.syntaxTree(st);
+      const skips = [];
+      tree.iterate({from: 0, to: maxTo, enter(n) { if (SKIP_NODES.has(n.name)) { skips.push(n.from, n.to); return false; } }});
       const builder = new state.RangeSetBuilder();
       const stack = [];
-      let vIdx = 0;
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const isOpen = Boolean(BR_OPEN[ch]);
-        if (!isOpen && !BR_CLOSE.has(ch)) continue;
-        let skip = false;
-        for (let n = tree.resolveInner(i, 1); n; n = n.parent) {
-          if (SKIP_NODES.has(n.name)) { skip = true; break; }
-        }
-        if (skip) continue;
-        while (vIdx < visible.length && visible[vIdx].to <= i) vIdx++;
-        const inVis = vIdx < visible.length && i >= visible[vIdx].from && i < visible[vIdx].to;
-        if (isOpen) {
-          const depth = stack.length;
-          stack.push({close: BR_OPEN[ch], depth});
-          if (inVis) builder.add(i, i + 1, brDecos[depth % 3]);
-        } else {
-          let matched = null;
-          for (let j = stack.length - 1; j >= 0; j--) {
-            if (stack[j].close === ch) { matched = stack.splice(j)[0]; break; }
+      let vIdx = 0, sIdx = 0, pos = 0;
+      for (const iter = doc.iterRange(0, maxTo); !iter.next().done; ) {
+        const chunk = iter.value;
+        for (let k = 0; k < chunk.length; k++, pos++) {
+          while (sIdx < skips.length && skips[sIdx + 1] <= pos) sIdx += 2;
+          if (sIdx < skips.length && pos >= skips[sIdx]) {
+            const jump = Math.min(skips[sIdx + 1] - pos, chunk.length - k) - 1;
+            if (jump > 0) { k += jump; pos += jump; }
+            continue;
           }
-          if (inVis) builder.add(i, i + 1, matched ? brDecos[matched.depth % 3] : brErrDeco);
+          const ch = chunk[k], isOpen = Boolean(BR_OPEN[ch]);
+          if (!isOpen && !BR_CLOSE.has(ch)) continue;
+          while (vIdx < visible.length && visible[vIdx].to <= pos) vIdx++;
+          const inVis = vIdx < visible.length && pos >= visible[vIdx].from && pos < visible[vIdx].to;
+          if (isOpen) {
+            const depth = stack.length;
+            stack.push({close: BR_OPEN[ch], depth});
+            if (inVis) builder.add(pos, pos + 1, brDecos[depth % 3]);
+          } else {
+            let matched = null;
+            for (let j = stack.length - 1; j >= 0; j--) {
+              if (stack[j].close === ch) { matched = stack.splice(j)[0]; break; }
+            }
+            if (inVis) builder.add(pos, pos + 1, matched ? brDecos[matched.depth % 3] : brErrDeco);
+          }
         }
       }
       return builder.finish();
@@ -4661,7 +3344,7 @@ const themeExtensions = cm => {
     if (!cmCache || !card) return;
     /* Svelteit renders static code as `pre[data-role="message-source"]` filled by its own highlighter, with one `span.line` per line. */
     const codeEl = card.querySelector('pre[data-role="message-source"]');
-    if (!codeEl) return;
+    if (!codeEl || codeEl.querySelector('span.line, span[style]')) return;
     const text = codeEl.textContent || '';
     if (!text.trim()) return;
     const langKey = detectLangKey(text);
@@ -5497,425 +4180,22 @@ async function openCell(id, selSpec = null) {
   CORE.loadAsset('craft_md.js', 'craftMd');
 })();
 
-/* %% ship/craft/12_mobile.ipynb #83f4bb08 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mb_bar": "<nav id=\"craft-mbar\" aria-label=\"Mobile toolbar\" data-mode=\"idle\"><div class=\"craft-mbar-row\" data-row=\"idle\"><button type=\"button\" data-act=\"nav\" aria-label=\"Menu\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h16M4 12h16M4 18h16\"></path></svg><span>Menu</span></button><button type=\"button\" data-act=\"files\" aria-label=\"Files\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z\"></path></svg><span>Files</span></button></div><div class=\"craft-mbar-row\" data-row=\"edit\"><button type=\"button\" data-act=\"tab\" aria-label=\"Tab\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12h13m-4-4 4 4-4 4M20 6v12\"></path></svg><span>Tab</span></button><span class=\"craft-mbar-spacer\"></span><button type=\"button\" data-act=\"run\" aria-label=\"Run\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 5v14l11-7z\"></path></svg><span>Run</span></button><button type=\"button\" data-act=\"done\" aria-label=\"Done\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"></path></svg><span>Done</span></button></div></nav>", "mb_backdrop": "<div id=\"craft-mobile-backdrop\" class=\"craft-mobile-backdrop\"></div>", "mb_jump_btn": "<button type=\"button\" aria-label=\"Jump to bottom\" id=\"craft-scroll-bottom\" name=\"craft-scroll-bottom\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14m-6-6 6 6 6-6\"></path></svg></button>", "mb_picker": "<div id=\"craft-edge-picker\" class=\"craft-type-picker\" popover=\"manual\" role=\"menu\" aria-label=\"Insert cell\"><div class=\"craft-type-picker-head craft-edge-picker-head\"></div><div class=\"craft-type-picker-opts craft-edge-picker-opts\"><button role=\"menuitem\" data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span></button><button role=\"menuitem\" data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span></button><button role=\"menuitem\" data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span></button><button role=\"menuitem\" data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span></button></div></div>", "mb_bulge_above": "<button type=\"button\" data-edge=\"above\" tabindex=\"-1\" aria-label=\"Insert cell above\" class=\"craft-edge-bulge\"><svg aria-hidden=\"true\" viewbox=\"0 0 36 10\" width=\"36\" height=\"10\"><path class=\"craft-edge-stroke\" d=\"M0 9 C9 9 12 1.5 18 1.5 C24 1.5 27 9 36 9\"></path></svg></button>", "mb_bulge_below": "<button type=\"button\" data-edge=\"below\" tabindex=\"-1\" aria-label=\"Insert cell below\" class=\"craft-edge-bulge\"><svg aria-hidden=\"true\" viewbox=\"0 0 36 10\" width=\"36\" height=\"10\"><path class=\"craft-edge-stroke\" d=\"M0 1 C9 1 12 8.5 18 8.5 C24 8.5 27 1 36 1\"></path></svg></button>"});
-
-/* %% ship/craft/12_mobile.ipynb #87343c83 */
-(() => { /* iife:mobileBar */
-/* #87343c83 */
-window.craftMobileBar?.disable();
+/* %% ship/craft/12_mobile.ipynb #c96c2988 */
+(() => {
+  window.craftMobileBar?.disable?.();
   const CORE = window.__craftCMCore;
-  if (!CORE.features.init('mobile-bar', 'Mobile Bottom Toolbar', 'Mobile editing bar, cell-edge insertion bulges, and tap-to-select')) return;
-  const root = document.documentElement;
-  const {SOLVEIT, primaryCell, cellId, getCellEl, normId, selectCell: coreSelectCell, mountTpl, qs, qsa, on, patch, rafOnce, onDomChange, sleep, notify} = CORE;
-  const ac = new AbortController(), sig = {signal: ac.signal}, cap = {capture: true, signal: ac.signal}, pas = {passive: true, signal: ac.signal};
-  const bar = mountTpl('mb_bar'), backdrop = mountTpl('mb_backdrop'), jumpBtn = mountTpl('mb_jump_btn');
-  const picker = mountTpl('mb_picker'), bulgeAbove = mountTpl('mb_bulge_above'), bulgeBelow = mountTpl('mb_bulge_below');
-
-  const dialog = () => qs(SOLVEIT.sel.dialog);
-  const navEl = () => qs('header.notebook-header');
-
-  /* Which inline editor (if any) owns the keyboard right now. */
-  const editing = () => {
-    const c2 = window.craftC2?.active?.();
-    if (c2 && window.craftC2.view(c2)?.hasFocus) return {kind: 'code', id: c2, view: window.craftC2.view(c2)};
-    const key = window.craftMd?.active?.(), v = key && window.craftMd.view(key);
-    if (v?.hasFocus) {
-      const [id, part] = key.split(':');
-      return {kind: window.craftMd.kind(key), id, part, key, view: v};
-    }
-    return null;
-  };
-  const setBarHidden = hidden => {
-    const hide = !!hidden && bar.dataset.mode === 'idle' &&
-      !root.classList.contains('craft-nav-open') &&
-      !window.solveitFileTree?.isOpen?.();
-    bar.toggleAttribute('data-hidden', hide);
-    jumpBtn.toggleAttribute('data-dock-hidden', hide);
-  };
-  const syncMode = () => {
-    const ed = editing();
-    bar.dataset.mode = ed ? 'edit' : 'idle';
-    root.classList.toggle('craft-mobile-editing', !!ed);
-    if (ed) setBarHidden(false);
-    scheduleBulges();
-    const run = qs('[data-act="run"]', bar);
-    const runnable = ed && (ed.kind === 'code' || (ed.kind === 'prompt' && ed.part !== 'out'));
-    run.hidden = !runnable;
-    if (runnable) {
-      const label = ed.kind === 'prompt' ? 'Send' : 'Run';
-      qs('span', run).textContent = label; run.setAttribute('aria-label', label);
-    }
-    syncJump();
-  };
-  let modeTimer = null;
-  const scheduleMode = () => { clearTimeout(modeTimer); modeTimer = setTimeout(syncMode, 60); };
-
-  async function closeEditors() {
-    if (window.craftC2?.active?.()) await window.craftC2.exit();
-    if (window.craftMd?.active?.()) await window.craftMd.exit();
-  }
-  let adding = false;
-  async function addCell(type, where = 'below', targetCell = null) {
-    const container = dialog();
-    if (!container || adding || window.craftInsertPreview?.isBusy?.()) return;
-    adding = true;
-    try {
-      const editingCell = document.activeElement?.closest?.(SOLVEIT.sel.cell);
-      await closeEditors();
-      document.activeElement?.blur?.();
-      const cells = qsa(SOLVEIT.sel.cellWithId).filter(el => el.getClientRects().length);
-      const target = (targetCell?.isConnected && targetCell) || (editingCell?.isConnected && editingCell) || primaryCell() || cells[cells.length - 1];
-      if (!window.craftInsertPreview?.insert) return notify('Reload this dialog to enable inserting cells.', 'warning');
-      await sleep(0);
-      window.craftInsertPreview.insert(where === 'above' ? 'above' : 'below', {type, cell: target || null, force: true});
-    } catch (err) {
-      console.error('craftMobileBar: add cell failed', err);
-      notify('Could not add the cell.', 'warning');
-    } finally { adding = false; }
-  }
-
-/* #ffa3db5a */
-/* ── Cell-edge bulges: attach to the editing cell or primary selected cell ── */
-  let bulgeHost = null;
-  const detachBulges = () => {
-    bulgeAbove.remove(); bulgeBelow.remove();
-    if (bulgeHost) delete bulgeHost.dataset.craftBulge;
-    bulgeHost = null;
-  };
-  const activeEditingCell = cells => {
-    const c2 = window.craftC2?.active?.();
-    if (c2) {
-      const el = getCellEl(c2);
-      if (el && cells.includes(el)) return el;
-    }
-    const mdKey = window.craftMd?.active?.();
-    if (mdKey) {
-      const el = getCellEl(String(mdKey).split(':')[0]);
-      if (el && cells.includes(el)) return el;
-    }
-    return cells.find(el => el.dataset.c2Editing === 'true' || el.dataset.mdEditing === 'true') || null;
-  };
-  const syncBulges = () => {
-    if (!mounted) return;
-    const container = dialog();
-    if (!container) { detachBulges(); return; }
-    const cells = qsa(SOLVEIT.sel.cellWithId).filter(el => !el.hidden && el.getClientRects().length);
-    if (!cells.length) { detachBulges(); return; }
-    const target = activeEditingCell(cells) || cells.find(el => el.matches(SOLVEIT.sel.primaryCell)) || null;
-    if (target !== bulgeHost) {
-      detachBulges();
-      if (target) {
-        target.dataset.craftBulge = ''; document.body.append(bulgeAbove, bulgeBelow);
-        bulgeHost = target;
-      }
-    }
-  };
-  const scheduleBulges = rafOnce(syncBulges);
-
-  /* ── Bulge drag-to-insert + tap-to-pick interaction ── */
-  let pickerState = null; // {edge, cell, pointerId, startX, startY, dragged, tapOpen}
-  const fan = CORE.createFanPicker(picker, {headSel: '.craft-edge-picker-head', gap: 14, margin: 12});
-  const closePicker = () => {
-    bulgeAbove.removeAttribute('data-active');
-    bulgeBelow.removeAttribute('data-active');
-    fan.close();
-    pickerState = null;
-  };
-  const selectCell = cell => { if (cell?.isConnected) coreSelectCell(cell, {scroll: false}); };
-  const onBulgePointerDown = e => {
-    const handle = e.currentTarget;
-    const cell = bulgeHost;
-    if (!cell) return;
-    e.preventDefault(); e.stopPropagation();
-    const edge = handle.dataset.edge;
-    if (pickerState?.tapOpen && pickerState.edge === edge && pickerState.cell === cell) {
-      closePicker();
-      return;
-    }
-    closePicker();
-    handle.dataset.active = 'true';
-    handle.setPointerCapture?.(e.pointerId);
-    pickerState = {edge, cell, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, dragged: false, tapOpen: false};
-    fan.open(handle.getBoundingClientRect(), edge);
-    if (window.craftC2?.active?.() || window.craftMd?.active?.()) {
-      selectCell(cell);
-      closeEditors().then(() => {
-        if (cell.isConnected) selectCell(cell);
-        scheduleMode();
-      }).catch(err => console.error('craftMobileBar: commit on bulge failed', err));
-    }
-  };
-  const onBulgePointerMove = e => {
-    if (!pickerState || e.pointerId !== pickerState.pointerId || pickerState.tapOpen) return;
-    const dist = Math.hypot(e.clientX - pickerState.startX, e.clientY - pickerState.startY);
-    if (!pickerState.dragged && dist > 8) { pickerState.dragged = true; fan.setDragging(true); }
-    if (pickerState.dragged) fan.setHot(fan.hit(e.clientX, e.clientY));
-  };
-  const onBulgePointerUp = e => {
-    if (!pickerState || e.pointerId !== pickerState.pointerId || pickerState.tapOpen) return;
-    const {edge, cell, dragged} = pickerState, hotType = fan.hotType;
-    if (dragged) {
-      closePicker();
-      if (hotType) addCell(hotType, edge, cell);
-    } else {
-      pickerState.tapOpen = true;
-      pickerState.pointerId = null;
-    }
-  };
-  const onBulgePointerCancel = e => {
-    if (pickerState && e.pointerId === pickerState.pointerId) closePicker();
-  };
-  const onBulgeClick = e => { e.preventDefault(); e.stopPropagation(); };
-  const bulgeEvs = {pointerdown: onBulgePointerDown, pointermove: onBulgePointerMove, pointerup: onBulgePointerUp, pointercancel: onBulgePointerCancel, click: onBulgeClick};
-  for (const b of [bulgeAbove, bulgeBelow]) on(b, bulgeEvs, sig);
-  const onPickerClick = e => {
-    const opt = e.target.closest('button[data-type]');
-    if (!opt || !pickerState) return;
-    e.preventDefault(); e.stopPropagation();
-    const {edge, cell} = pickerState;
-    closePicker();
-    addCell(opt.dataset.type, edge, cell);
-  };
-  on(picker, 'click', onPickerClick, sig);
-  /* A manual popover: light dismiss would close it on the pointerup of the tap that opened it. */
-  on(document, 'pointerdown', e => { if (pickerState && !picker.contains(e.target) && !e.target.closest?.('.craft-edge-bulge')) closePicker(); }, cap);
-  on(document, 'keydown', e => { if (e.key === 'Escape' && pickerState) closePicker(); }, cap);
-
-/* #cc9a7fbd */
-/* After Run/Send the output lands below the fold: keep the cell in view while it grows,
-     until it has been still for ~10s or the user scrolls on their own. */
-  let stopFollow = null;
-  function followCell(id) {
-    stopFollow?.();
-    const el = getCellEl(id);
-    if (!el) return;
-    let quietTimer = null, offStop = null;
-    const stop = () => {
-      ro.disconnect(); clearTimeout(quietTimer); clearTimeout(cap);
-      offStop?.();
-      if (stopFollow === stop) stopFollow = null;
-    };
-    const bump = () => {
-      if (!el.isConnected) return stop();
-      el.scrollIntoView({block: 'nearest'});
-      clearTimeout(quietTimer);
-      quietTimer = setTimeout(stop, 10000);
-    };
-    const ro = new ResizeObserver(bump);
-    ro.observe(el);
-    bump();
-    const cap = setTimeout(stop, 120000);
-    offStop = on(window, 'touchstart wheel', stop, {capture: true, passive: true});
-    stopFollow = stop;
-  }
-
-  /* Run the editor's own Tab binding (accepts completions, indents); plain indent if nothing handled it. */
-  function pressTab({view, kind}) {
-    const ev = new KeyboardEvent('keydown', {key: 'Tab', code: 'Tab', keyCode: 9, bubbles: true, cancelable: true});
-    view.contentDOM.dispatchEvent(ev);
-    if (!ev.defaultPrevented) view.dispatch(view.state.replaceSelection(kind === 'code' ? '    ' : '  '));
-    view.focus();
-  }
-
-  const toggleNav = force => {
-    const open = root.classList.toggle('craft-nav-open', force);
-    qs('[data-act="nav"]', bar).setAttribute('aria-pressed', String(open));
-    if (open) setBarHidden(false);
-  };
-
-  const actions = {
-    nav: () => toggleNav(),
-    files: () => { toggleNav(false); setBarHidden(false); window.solveitFileTree?.toggle(false); },
-    tab: () => { const ed = editing(); if (ed) pressTab(ed); },
-    run: () => {
-      const ed = editing();
-      if (!ed) return;
-      if (ed.kind === 'code') window.craftC2.run(ed.id, 'run');
-      else if (ed.kind === 'prompt' && ed.part !== 'out') window.craftMd.run(ed.id, 'run');
-      else return;
-      followCell(ed.id);
-    },
-    done: () => {
-      const ed = editing();
-      if (!ed) return;
-      if (ed.kind === 'code') window.craftC2.exit(ed.id); else window.craftMd.exit(ed.key);
-    },
-  };
-  const onBarMouseDown = e => { if (e.target.closest('button')) e.preventDefault(); };  // keep the editor (and soft keyboard) focused
-  const onBarClick = e => {
-    const b = e.target.closest('button[data-act]');
-    if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    Promise.resolve(actions[b.dataset.act]?.(b)).catch(err => console.error('craftMobileBar', err)).finally(scheduleMode);
-  };
-  on(bar, {mousedown: onBarMouseDown, click: onBarClick}, sig);
-  on(backdrop, 'click', () => window.solveitFileTree?.close?.(), sig);
-
-  /* ── Scroll-hiding floating dock & jump-to-bottom button ── */
-  let scrollerEl = null, lastScrollY = 0;
-  const scrollMetrics = () => {
-    const sc = dialog();
-    if (sc && sc.scrollHeight > sc.clientHeight + 4) {
-      return {el: sc, top: sc.scrollTop, height: sc.scrollHeight, client: sc.clientHeight};
-    }
-    const doc = document.scrollingElement || document.documentElement;
-    return {el: window, top: window.scrollY || doc.scrollTop, height: doc.scrollHeight, client: window.innerHeight};
-  };
-  const syncJump = () => {
-    if (!mounted || bar.dataset.mode === 'edit' || !dialog()) { jumpBtn.classList.remove('visible'); return; }
-    const m = scrollMetrics();
-    const distFromBottom = m.height - m.top - m.client;
-    jumpBtn.classList.toggle('visible', distFromBottom > 360);
-  };
-  const onScroll = () => {
-    if (!mounted) return;
-    if (pickerState?.tapOpen) closePicker();
-    const m = scrollMetrics();
-    const dy = m.top - lastScrollY;
-    lastScrollY = m.top;
-    const distFromBottom = m.height - m.top - m.client;
-    if (m.top < 40 || distFromBottom < 40) setBarHidden(false);
-    else if (dy > 14) setBarHidden(true);
-    else if (dy < -10) setBarHidden(false);
-    syncJump();
-  };
-  let offScroll = null;
-  const bindScroller = () => {
-    const next = dialog();
-    if (next === scrollerEl) return;
-    offScroll?.();
-    scrollerEl = next;
-    offScroll = on(scrollerEl, 'scroll', onScroll, {passive: true});
-    lastScrollY = scrollMetrics().top;
-    syncJump();
-  };
-  on(jumpBtn, 'click', e => {
-    e.preventDefault(); e.stopPropagation();
-    const m = scrollMetrics();
-    (m.el === window ? window : m.el).scrollTo({top: m.height, behavior: 'smooth'});
-  }, sig);
-
-/* #730a733f */
-/* ── Tap-to-select first on mobile ──
-     Tapping an unselected cell (or a different cell while editing another) selects
-     it first instead of immediately opening the inline editor and soft keyboard.
-     A second tap into the already-selected cell opens the editor normally. */
-  let guardedTapCell = null, guardClearTimer = null;
-  const INTERACTIVE_SEL = 'button, a, input, textarea, select, summary, label, .craft-edge-bulge, .craft-action-trigger, .craft-omit-marker, .craft-part-restore, .cm-editor';
-  const isEditingOther = cell => {
-    const cid = cellId(cell);
-    const c2 = window.craftC2?.active?.();
-    if (c2 && normId(c2) !== cid) return true;
-    const md = window.craftMd?.active?.();
-    if (md && normId(String(md).split(':')[0]) !== cid) return true;
-    return false;
-  };
-  const onWinMouseDown = e => {
-    if (!mounted || e.button !== 0) return;
-    const t = e.target;
-    if (!(t instanceof Element) || t.closest(INTERACTIVE_SEL)) return;
-    const cell = t.closest(SOLVEIT.sel.cellWithId);
-    if (!cell) return;
-    const editingOther = isEditingOther(cell);
-    if (cell.matches(SOLVEIT.sel.primaryCell) && !editingOther) return;
-    guardedTapCell = cell;
-    clearTimeout(guardClearTimer);
-    guardClearTimer = setTimeout(() => { guardedTapCell = null; }, 800);
-    e.stopPropagation();
-    selectCell(cell);
-    if (editingOther) {
-      closeEditors().then(() => {
-        if (cell.isConnected) selectCell(cell);
-        scheduleMode();
-      }).catch(err => console.error('craftMobileBar: close on cell switch failed', err));
-    }
-  };
-  const onWinTapFinish = e => {
-    if (!guardedTapCell) return;
-    const t = e.target;
-    if (t instanceof Element && guardedTapCell.contains(t) && !t.closest(INTERACTIVE_SEL)) {
-      e.stopPropagation();
-      if (e.type === 'click') {
-        e.preventDefault();
-        guardedTapCell = null;
-      }
-    } else if (e.type === 'click') {
-      guardedTapCell = null;
-    }
-  };
-
-  /* Tapping outside the revealed top nav (and outside its dropdowns) hides it again;
-     tapping outside a tap-opened edge picker dismisses it. */
-  const onDocPointerDown = e => {
-    const t = e.target;
-    if (!root.classList.contains('craft-nav-open')) return;
-    if (bar.contains(t) || navEl()?.contains(t) || t.closest?.('#craft-mobile-toggle, [role="menu"], [data-bits-menu-content], [role="dialog"]')) return;
-    toggleNav(false);
-  };
-  on(document, 'pointerdown', onDocPointerDown, cap);
-
-  /* Observe DOM updates for: temp editor auto-close, selected cell changes, scroller changes. */
-  const onDomMut = () => {
-    if (!mounted) return;
-    if (window.craftMobile?.active() && qs('#solveit-temp-editor[open], #solveit-temp-editor.open') && window.solveitFileTree?.isOpen?.()) window.solveitFileTree.close();
-    bindScroller();
-    scheduleBulges();
-  };
-
-  /* Soft keyboard: lift the bar above it when the browser only shrinks the visual viewport. */
-  /* Only while something editable has focus (the keyboard can't be up otherwise), so a zoomed or oddly sized
-     layout viewport never strands the bar mid-screen. With interactive-widget=resizes-content this stays 0. */
-  const vv = window.visualViewport;
-  const place = () => {
-    if (!vv) return;
-    const a = document.activeElement;
-    const typing = a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
-    const kb = typing ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
-    root.style.setProperty('--craft-kb', (kb > 120 ? kb : 0) + 'px');
-  };
-  on(vv, 'resize scroll', place, sig);
-  on(window, 'resize', place, sig);
-  on(window, 'scroll', onScroll, pas);
-  on(document, 'focusin focusout', place, cap);
-  on(document, 'focusin focusout', scheduleMode, cap);
-
-  let mounted = false, offMount = null, offDom = null;
-  const mount = active => {
-    if (active && !mounted) {
-      document.body.append(backdrop, bar, jumpBtn, picker);
-      offMount = on(window, {mousedown: onWinMouseDown, mouseup: onWinTapFinish, click: onWinTapFinish}, true);
-      offDom = onDomChange(onDomMut, {attrs: ['class', 'aria-current', 'data-c2-editing', 'data-md-editing', 'hidden'], delay: 0});
-      mounted = true; bindScroller(); syncMode(); place(); syncBulges();
-    } else if (!active && mounted) {
-      guardedTapCell = null; clearTimeout(guardClearTimer);
-      offMount?.(); offMount = null;
-      offDom?.(); offDom = null;
-      closePicker(); detachBulges();
-      bar.remove(); backdrop.remove(); jumpBtn.remove(); picker.remove();
-      toggleNav(false);
-      offScroll?.(); offScroll = null; scrollerEl = null;
-      root.classList.remove('craft-mobile-editing');
-      mounted = false;
-    }
-  };
-  const start = () => mount(!!window.craftMobile?.active());
-  const offChange = window.craftMobile?.onChange(mount);
-  if (document.body) start(); else on(document, 'DOMContentLoaded', start, {once: true, signal: ac.signal});
-
+  if (!CORE?.features?.init?.('mobile-bar', 'Mobile Bottom Toolbar', 'Mobile editing bar, cell-edge insertion bulges, and tap-to-select')) return;
+  const load = () => CORE.loadAsset('craft_mobile.js', 'craftMobileBar');
+  const offChange = window.craftMobile?.onChange?.(active => { if (active) load().catch(() => {}); });
   window.craftMobileBar = {
-    addCell,
-    disable() {
-      offChange?.(); mount(false); clearTimeout(modeTimer); scheduleBulges.cancel();
-      ac.abort();
-      root.style.removeProperty('--craft-kb');
-      delete window.craftMobileBar;
-    },
+    addCell: (...args) => load().then(a => a?.addCell?.(...args)),
+    disable() { offChange?.(); delete window.craftMobileBar; },
   };
+  if (window.craftMobile?.active?.()) load().catch(() => {});
 })();
 
 /* %% ship/craft/13_context_control.ipynb #1dc6810b */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"ctx_staging_bar": "<div id=\"craft-ab-bar\" class=\"craft-ui\" role=\"region\" aria-label=\"All-But context staging\"><span class=\"craft-ab-summary\" data-ref=\"summary\"></span><select aria-label=\"Context presets\" data-ref=\"preset\" class=\"craft-ab-preset\"><option value=\"\">Presets…</option></select><button data-ref=\"save\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-save\">Save preset</button><button data-ref=\"perm\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-perm\">Apply perm</button><button data-ref=\"run\" type=\"button\" data-size=\"xs\" class=\"craft-ab-run\">Run prompt</button><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-cancel\">Cancel</button></div>", "ctx_recover_bar": "<div id=\"craft-ab-recover\" class=\"craft-ui\" role=\"alert\"><span class=\"craft-ab-rec-msg\" data-ref=\"msg\">Pre-All-But cell visibility snapshot detected.</span><button data-ref=\"restore\" type=\"button\" data-size=\"xs\">Restore pre-All-But visibility</button><button data-ref=\"dismiss\" type=\"button\" secondary data-size=\"xs\">Dismiss</button></div>", "ctx_meter": "<button type=\"button\" aria-label=\"Active AI context budget\" id=\"craft-ctx-meter\" class=\"craft-ctx-meter\" title=\"Active AI context budget (click to preview what the AI sees)\" name=\"craft-ctx-meter\"><span class=\"craft-ctx-meter-val\" data-ref=\"val\">0 tok</span></button>", "ctx_preview_modal": "<dialog aria-label=\"What the AI Sees preview\" id=\"craft-ai-preview\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-ctx-prev-card\"><div class=\"craft-modal-head\"><strong>What the AI Sees</strong><span class=\"craft-ctx-prev-total\" data-ref=\"total\"></span><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-ctx-prev-note\">Approximation of dialog cells sent to the AI. Server-side system prompts, tool schemas, and CRAFT.ipynb injections are not inspectable from the client.</div><div class=\"craft-ctx-prev-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"heat\" type=\"button\" secondary data-size=\"xs\">Toggle heat strip</button><button data-ref=\"savePreset\" type=\"button\" secondary data-size=\"xs\">Save as preset</button><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "ctx_tb_fix_btn": "<button type=\"button\" class=\"craft-tb-fix-btn\" title=\"Insert a prompt below and run All-But scoped to this failing cell and traceback\">Ask AI about this error</button>", "ctx_prompt_modal": "<dialog aria-label=\"Context preset prompt\" id=\"craft-ctx-prompt\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-ctx-prompt-card\"><div class=\"craft-modal-head\"><strong data-ref=\"title\">Context Preset</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><form data-ref=\"form\"><div class=\"craft-ctx-prompt-body\"><input placeholder=\"Preset name\" data-ref=\"input\" type=\"text\"><select data-ref=\"select\" class=\"craft-ab-preset\"></select></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button><button type=\"submit\" data-ref=\"ok\" data-size=\"xs\">OK</button></div></form></div></dialog>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"ctx_staging_bar": "<div id=\"craft-ab-bar\" class=\"craft-ui\" role=\"region\" aria-label=\"All-But context staging\"><span class=\"craft-ab-summary\" data-ref=\"summary\"></span><select aria-label=\"Context presets\" data-ref=\"preset\" class=\"craft-ab-preset\"><option value=\"\">Presets…</option></select><button data-ref=\"save\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-save\">Save preset</button><button data-ref=\"perm\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-perm\">Apply perm</button><button data-ref=\"run\" type=\"button\" data-size=\"xs\" class=\"craft-ab-run\">Run prompt</button><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-cancel\">Cancel</button></div>", "ctx_recover_bar": "<div id=\"craft-ab-recover\" class=\"craft-ui\" role=\"alert\"><span class=\"craft-ab-rec-msg\" data-ref=\"msg\">Pre-All-But cell visibility snapshot detected.</span><button data-ref=\"restore\" type=\"button\" data-size=\"xs\">Restore pre-All-But visibility</button><button data-ref=\"dismiss\" type=\"button\" secondary data-size=\"xs\">Dismiss</button></div>", "ctx_meter": "<button type=\"button\" aria-label=\"Active AI context budget\" id=\"craft-ctx-meter\" class=\"craft-ctx-meter\" title=\"Active AI context budget (click to preview what the AI sees)\" name=\"craft-ctx-meter\"><span class=\"craft-ctx-meter-val\" data-ref=\"val\">0 tok</span></button>", "ctx_preview_modal": "<dialog aria-label=\"What the AI Sees preview\" id=\"craft-ai-preview\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-ctx-prev-card\"><div class=\"craft-modal-head\"><strong>What the AI Sees</strong><span class=\"craft-ctx-prev-total\" data-ref=\"total\"></span><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><div class=\"craft-ctx-prev-note\">Approximation of dialog cells sent to the AI. Server-side system prompts, tool schemas, and CRAFT.ipynb injections are not inspectable from the client.</div><div class=\"craft-ctx-prev-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"heat\" type=\"button\" secondary data-size=\"xs\">Toggle heat strip</button><button data-ref=\"savePreset\" type=\"button\" secondary data-size=\"xs\">Save as preset</button><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "ctx_tb_fix_btn": "<button type=\"button\" class=\"craft-tb-fix-btn\" title=\"Insert a prompt below and run All-But scoped to this failing cell and traceback\">Ask AI about this error</button>", "ctx_prompt_modal": "<dialog aria-label=\"Context preset prompt\" id=\"craft-ctx-prompt\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-ctx-prompt-card\"><div class=\"craft-modal-head\"><strong data-ref=\"title\">Context Preset</strong><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><form data-ref=\"form\"><div class=\"craft-ctx-prompt-body\"><input placeholder=\"Preset name\" data-ref=\"input\" type=\"text\"><select data-ref=\"select\" class=\"craft-ab-preset\"></select></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button><button type=\"submit\" data-ref=\"ok\" data-size=\"xs\">OK</button></div></form></div></dialog>"});
 
 /* %% ship/craft/13_context_control.ipynb #8e750387 */
 (() => { /* iife:craftContext */
@@ -5942,8 +4222,8 @@ const isPinned = cell => !!cell?.querySelector(SOLVEIT.sel.pinActive);
 const hasTraceback = cell => {
   const out = cell?.querySelector(SOLVEIT.sel.cardOut);
   if (!out) return false;
-  if (out.matches(`:has(${SOLVEIT.sel.ansiRed}, .ansi-red-intense-fg)`)) return true;
-  return /Traceback \(most recent call last\)|Error:|Exception:/i.test(out.textContent || '');
+  if (out.querySelector(`pre.error, ${SOLVEIT.sel.ansiRed}, .ansi-red-intense-fg`)) return true;
+  return /Traceback \(most recent call last\)/i.test(out.textContent || '');
 };
 
 const parseTokenNum = raw => {
@@ -6478,7 +4758,6 @@ const offMenu = window.craftActionMenus?.registerProvider?.(ctx => {
     {label: 'Lens: This heading section', onClick: () => lensHeadingSection(ctx.cell)},
     {label: 'Lens: Pinned + this cell', onClick: () => lensPinnedPlus(ctx.cell)},
     {label: 'Lens: Code + errors only', onClick: () => lensCodeAndErrors()},
-    {label: 'What the AI sees…', onClick: () => openPreview()},
   ];
 });
 
@@ -6554,9 +4833,6 @@ window.craftContext = {
     }
   }
   const load = () => CORE.loadAsset('craft_fonts.js', 'craftFonts');
-  const offMenu = window.craftActionMenus?.registerProvider?.(ctx => ctx.isOutput ? [] : [
-    {label: 'Font settings…', onClick: () => load().then(api => api?.open?.())},
-  ]);
   window.__hotkeyRegister?.({id: 'craft-font-settings', label: 'Font settings (by cell type)', group: 'CRAFT · Appearance', combo: '', handler: () => { load().then(api => api?.open?.()); return true; }});
   window.__hotkeyRegister?.({id: 'craft-font-reset', label: 'Reset font settings to defaults', group: 'CRAFT · Appearance', combo: '', handler: () => { load().then(api => api?.reset?.()); return true; }});
   window.craftFonts = {
@@ -6565,12 +4841,12 @@ window.craftContext = {
     get: () => load().then(api => api?.get?.()),
     apply: cfg => load().then(api => api?.apply?.(cfg)),
     snippet: () => load().then(api => api?.snippet?.()),
-    disable() { offMenu?.(); delete window.craftFonts; },
+    disable() { delete window.craftFonts; },
   };
 })();
 
 /* %% ship/craft/15_structural_ops.ipynb #c190c6dc */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"struct_batch_bar": "<div id=\"craft-batch-bar\" class=\"craft-ui\" role=\"toolbar\" aria-label=\"Multi-cell batch actions\"><span class=\"craft-batch-count\" data-ref=\"count\">0 selected</span><button data-act=\"run\" type=\"button\" secondary data-size=\"xs\">Run</button><button data-act=\"copy\" type=\"button\" secondary data-size=\"xs\">Copy</button><select aria-label=\"Change selected cell types\" data-ref=\"typeSel\" class=\"craft-ab-preset craft-batch-type\"><option value=\"\">Type…</option><option value=\"code\">Code</option><option value=\"note\">Note</option><option value=\"prompt\">Prompt</option><option value=\"raw\">Raw</option></select><button data-act=\"allbut\" type=\"button\" secondary data-size=\"xs\">All-But</button><button data-act=\"omit\" type=\"button\" secondary data-size=\"xs\">Omit</button><button data-act=\"hide\" type=\"button\" secondary data-size=\"xs\">Hide AI</button><button data-act=\"partition\" type=\"button\" secondary data-size=\"xs\">Partition</button><button data-act=\"merge\" data-ref=\"mergeBtn\" type=\"button\" secondary data-size=\"xs\">Merge</button><button data-act=\"up\" aria-label=\"Move selection up\" type=\"button\" secondary data-size=\"xs\" title=\"Move up (Alt+Up)\">↑</button><button data-act=\"down\" aria-label=\"Move selection down\" type=\"button\" secondary data-size=\"xs\" title=\"Move down (Alt+Down)\">↓</button><button data-act=\"send\" type=\"button\" secondary data-size=\"xs\">Send to…</button><button data-act=\"delete\" data-ref=\"delBtn\" type=\"button\" danger data-size=\"xs\">Delete</button><button type=\"button\" data-act=\"clear\" aria-label=\"Clear selection\" class=\"craft-modal-x craft-batch-x\" title=\"Clear selection\">×</button></div>", "struct_partition_modal": "<dialog aria-label=\"Partition Dialog\" id=\"craft-partition-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Partition Dialog</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><div class=\"craft-ctx-prev-note\">Note: Each Solveit dialog owns its own kernel (kid). The newly created dialog will start with a fresh kernel state.</div><div class=\"craft-part-modes\" data-ref=\"modes\"><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"split\" checked><span> Split here — keep cells above, move cut &amp; below to new dialog</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"fork\"><span> Fork from here — duplicate dialog and drop everything below cut</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"extract\"><span> Extract selection — copy or move selected cells to new dialog</span></label></div><div class=\"craft-part-field\"><label class=\"craft-part-lbl\">New dialog name</label><input placeholder=\"new_dialog.ipynb\" data-ref=\"name\" type=\"text\"></div><div class=\"craft-part-extra\" data-ref=\"extractOpts\"><label class=\"craft-part-opt craft-part-move-opt\"><input type=\"checkbox\" data-ref=\"moveSel\"><span> Remove extracted cells from current dialog (move)</span></label><label class=\"craft-part-opt craft-part-link-opt\"><input type=\"checkbox\" data-ref=\"leaveLink\" checked><span> Leave a note with a link to the new dialog</span></label></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button><button data-ref=\"go\" type=\"button\" data-size=\"xs\">Create dialog</button></div></div></dialog>", "struct_send_modal": "<dialog aria-label=\"Send cells to another dialog\" id=\"craft-send-dialog-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Send Cell(s) to Another Dialog</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><input placeholder=\"Filter dialogs…\" data-ref=\"filter\" type=\"text\"><label class=\"craft-part-opt\"><input type=\"checkbox\" data-ref=\"moveFlag\"><span> Move (delete from current dialog after copying)</span></label><div class=\"craft-send-list\" data-ref=\"list\"></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button></div></div></dialog>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"struct_batch_bar": "<div id=\"craft-batch-bar\" class=\"craft-ui\" role=\"toolbar\" aria-label=\"Multi-cell batch actions\"><span class=\"craft-batch-count\" data-ref=\"count\">0 selected</span><button data-act=\"run\" type=\"button\" secondary data-size=\"xs\">Run</button><button data-act=\"copy\" type=\"button\" secondary data-size=\"xs\">Copy</button><select aria-label=\"Change selected cell types\" data-ref=\"typeSel\" class=\"craft-ab-preset craft-batch-type\"><option value=\"\">Type…</option><option value=\"code\">Code</option><option value=\"note\">Note</option><option value=\"prompt\">Prompt</option><option value=\"raw\">Raw</option></select><button data-act=\"allbut\" type=\"button\" secondary data-size=\"xs\">All-But</button><button data-act=\"omit\" type=\"button\" secondary data-size=\"xs\">Omit</button><button data-act=\"hide\" type=\"button\" secondary data-size=\"xs\">Hide AI</button><button data-act=\"partition\" type=\"button\" secondary data-size=\"xs\">Partition</button><button data-act=\"merge\" data-ref=\"mergeBtn\" type=\"button\" secondary data-size=\"xs\">Merge</button><button data-act=\"up\" aria-label=\"Move selection up\" type=\"button\" secondary data-size=\"xs\" title=\"Move up (Alt+Up)\">↑</button><button data-act=\"down\" aria-label=\"Move selection down\" type=\"button\" secondary data-size=\"xs\" title=\"Move down (Alt+Down)\">↓</button><button data-act=\"send\" type=\"button\" secondary data-size=\"xs\">Send to…</button><button data-act=\"delete\" data-ref=\"delBtn\" type=\"button\" danger data-size=\"xs\">Delete</button><button type=\"button\" data-act=\"clear\" aria-label=\"Clear selection\" class=\"craft-modal-x craft-batch-x\" title=\"Clear selection\">×</button></div>", "struct_partition_modal": "<dialog aria-label=\"Partition Dialog\" id=\"craft-partition-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Partition Dialog</strong><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><div class=\"craft-ctx-prev-note\">Note: Each Solveit dialog owns its own kernel (kid). The newly created dialog will start with a fresh kernel state.</div><div class=\"craft-part-modes\" data-ref=\"modes\"><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"split\" checked><span> Split here — keep cells above, move cut &amp; below to new dialog</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"fork\"><span> Fork from here — duplicate dialog and drop everything below cut</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"extract\"><span> Extract selection — copy or move selected cells to new dialog</span></label></div><div class=\"craft-part-field\"><label class=\"craft-part-lbl\">New dialog name</label><input placeholder=\"new_dialog.ipynb\" data-ref=\"name\" type=\"text\"></div><div class=\"craft-part-extra\" data-ref=\"extractOpts\"><label class=\"craft-part-opt craft-part-move-opt\"><input type=\"checkbox\" data-ref=\"moveSel\"><span> Remove extracted cells from current dialog (move)</span></label><label class=\"craft-part-opt craft-part-link-opt\"><input type=\"checkbox\" data-ref=\"leaveLink\" checked><span> Leave a note with a link to the new dialog</span></label></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button><button data-ref=\"go\" type=\"button\" data-size=\"xs\">Create dialog</button></div></div></dialog>", "struct_send_modal": "<dialog aria-label=\"Send cells to another dialog\" id=\"craft-send-dialog-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Send Cell(s) to Another Dialog</strong><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><input placeholder=\"Filter dialogs…\" data-ref=\"filter\" type=\"text\"><label class=\"craft-part-opt\"><input type=\"checkbox\" data-ref=\"moveFlag\"><span> Move (delete from current dialog after copying)</span></label><div class=\"craft-send-list\" data-ref=\"list\"></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button></div></div></dialog>"});
 
 /* %% ship/craft/15_structural_ops.ipynb #f52d5c1c */
 (() => { /* iife:craftStruct */
@@ -6689,10 +4965,10 @@ async function dialogExists(folder, filename) {
 async function fetchDialogNb(relPath) {
   if (!relPath) return null;
   try {
+    const d = await fetchJson(`${contentsUrl(relPath)}?content=1`, {method: 'GET'}).catch(() => null);
+    if (d?.content) return typeof d.content === 'string' ? JSON.parse(d.content) : d.content;
     const r = await fetch(staticUrl(relPath), {credentials: 'same-origin', cache: 'no-store'});
-    if (r.ok) return await r.json();
-    const d = await fetchJson(`${contentsUrl(relPath)}?content=1`, {method: 'GET'});
-    return typeof d?.content === 'string' ? JSON.parse(d.content) : (d?.content || null);
+    return r.ok ? await r.json() : null;
   } catch { return null; }
 }
 
@@ -6759,6 +5035,8 @@ function openPartitionModal(cells = null) {
   if (!partModal) {
     partModal = mountModal('struct_partition_modal', {refs: true, signal: ac.signal});
     on(partModal.cancel, 'click', () => partModal.close(), sig);
+    const syncMode = () => { partModal.root.dataset.mode = partModal.modes.querySelector('input:checked')?.value || 'split'; };
+    on(partModal.modes, 'change', syncMode, sig);
     on(partModal.name, 'input', () => { delete partModal.go.dataset.overwrite; partModal.go.textContent = 'Create dialog'; }, sig);
     on(partModal.go, 'click', async () => {
       const mode = partModal.modes.querySelector('input:checked')?.value || 'split';
@@ -6777,6 +5055,7 @@ function openPartitionModal(cells = null) {
   const base = (dlgPath || 'dialog').split('/').pop().replace(/\.ipynb$/, ''), defName = `${base}_part`;
   partModal.name.value = defName;
   if (partTargetCells.length > 1) { const rad = partModal.modes.querySelector('input[value="extract"]'); if (rad) rad.checked = true; }
+  partModal.root.dataset.mode = partModal.modes.querySelector('input:checked')?.value || 'split';
   partModal.open();
   partModal.name.focus(); partModal.name.select();
   fetchJson(`${folder && folder !== '.' ? contentsUrl(folder) : SOLVEIT.api.rustyContents}?content=1`, {method: 'GET'}).then(data => {
@@ -6876,11 +5155,10 @@ async function moveBlock(block, anchorId, position) {
   try {
     await sv.messages({op: 'move', ids, msgid: anchorId, position});
     return true;
-  } catch {
-    const msgs = block.map(c => ({content: getSource(cellId(c)) ?? '', msg_type: cellMtype(c)}));
-    await sv.messages({op: 'add', msgs, msgid: anchorId, position});
-    await sv.messages({op: 'delete', ids});
-    return true;
+  } catch (err) {
+    console.error('craftStruct: move failed', err);
+    notifyErr('Could not reorder cells without risking outputs.', 'craftStruct');
+    return false;
   }
 }
 
@@ -6928,32 +5206,38 @@ on(document, 'pointerdown', e => {
   dragState = {cell, group, startY: e.clientY, active: false, targetCell: null, before: true, noop: true};
 }, cap);
 
+const buildDragTargets = st => {
+  const all = allCells(), gSet = new Set(st.group);
+  st.g0 = all.indexOf(st.group[0]); st.g1 = all.indexOf(st.group.at(-1));
+  st.contig = st.g1 - st.g0 + 1 === st.group.length;
+  st.targets = [];
+  for (let i = 0; i < all.length; i++) {
+    const c = all[i];
+    if (gSet.has(c) || !CORE.isCellVisible(c)) continue;
+    const r = c.getBoundingClientRect();
+    st.targets.push({c, idx: i, top: r.top, bottom: r.bottom, left: r.left, width: r.width});
+  }
+};
+on(document, 'scroll', () => { if (dragState?.active) buildDragTargets(dragState); }, {capture: true, passive: true, signal: ac.signal});
 on(document, 'pointermove', e => {
   if (!dragState) return;
   if (!dragState.active && Math.abs(e.clientY - dragState.startY) > 6) {
     dragState.active = true;
     for (const c of dragState.group) c.classList.add('craft-dragging');
+    buildDragTargets(dragState);
   }
   if (!dragState.active) return;
-  const all = allCells();
-  const cells = all.filter(c => !dragState.group.includes(c) && c.offsetParent !== null);
   let best = null, before = true, bestDist = Infinity;
-  for (const c of cells) {
-    const r = c.getBoundingClientRect();
-    const dTop = Math.abs(e.clientY - r.top), dBot = Math.abs(e.clientY - r.bottom);
-    if (dTop < bestDist) { bestDist = dTop; best = c; before = true; }
-    if (dBot < bestDist) { bestDist = dBot; best = c; before = false; }
+  for (const t of dragState.targets || []) {
+    const dTop = Math.abs(e.clientY - t.top), dBot = Math.abs(e.clientY - t.bottom);
+    if (dTop < bestDist) { bestDist = dTop; best = t; before = true; }
+    if (dBot < bestDist) { bestDist = dBot; best = t; before = false; }
   }
   if (!best) { dropLine.hidden = true; dragState.noop = true; return; }
-  const g0 = all.indexOf(dragState.group[0]), g1 = all.indexOf(dragState.group.at(-1)), bi = all.indexOf(best);
-  const contig = g1 - g0 + 1 === dragState.group.length;
-  const noop = contig && ((before && bi === g1 + 1) || (!before && bi === g0 - 1));
-  dragState.targetCell = best; dragState.before = before; dragState.noop = noop;
+  const noop = dragState.contig && ((before && best.idx === dragState.g1 + 1) || (!before && best.idx === dragState.g0 - 1));
+  dragState.targetCell = best.c; dragState.before = before; dragState.noop = noop;
   dropLine.hidden = noop;
-  if (!noop) {
-    const r = best.getBoundingClientRect();
-    Object.assign(dropLine.style, {left: r.left + 'px', width: r.width + 'px', top: (before ? r.top : r.bottom) + 'px'});
-  }
+  if (!noop) Object.assign(dropLine.style, {left: best.left + 'px', width: best.width + 'px', top: (before ? best.top : best.bottom) + 'px'});
 }, sig);
 
 on(document, 'pointercancel', cancelDrag, sig);
@@ -7128,7 +5412,7 @@ function renderMinimap() {
     const mtype = cellMtype(c);
     const lvl = headingLevel(c);
     const h = lvl ? c.querySelector('[data-role="message-source"] :is(h1,h2,h3,h4,h5,h6)') : null;
-    const isErr = !!c.querySelector(`${SOLVEIT.sel.cardOut}:has(${SOLVEIT.sel.ansiRed}, .ansi-red-intense-fg)`);
+    const isErr = !!c.querySelector(`${SOLVEIT.sel.cardOut} :is(pre.error, ${SOLVEIT.sel.ansiRed}, .ansi-red-intense-fg)`);
     const isHid = !!window.craftContext?.isHiddenFromAI?.(c);
     const isOmit = c.classList.contains('craft-omitted');
     const isSel = c.matches(SOLVEIT.sel.selectedCell);
@@ -7168,6 +5452,8 @@ let refPane = null;
 
 function sanitizeRefClone(node) {
   const clone = node.cloneNode(true);
+  clone.querySelectorAll('.craft-cm-host, .craft-md-host, .cm-editor').forEach(n => n.remove());
+  clone.querySelectorAll('[data-role="message-source"], [data-rendered]').forEach(n => { n.style.display = ''; });
   for (const elNode of [clone, ...qsa('*', clone)]) {
     elNode.removeAttribute?.('id');
     for (const attr of [...(elNode.attributes || [])]) {
@@ -7222,13 +5508,17 @@ function renderRefPane() {
   refPane.root.classList.add('open');
   document.documentElement.classList.add('craft-ref-open');
   syncRightRails();
-  refPane.list.replaceChildren(...pinnedRefIds.map(id => {
+  const existing = new Map([...refPane.list.children].map(n => [n.dataset.refId, n]));
+  const nextNodes = pinnedRefIds.map(id => {
     const src = getCellEl(id);
-    const body = el('div', {cls: 'craft-ref-clone'});
     const inPart = src.querySelector(`${SOLVEIT.sel.cardIn} ${SOLVEIT.sel.msgContent}`) || src.querySelector(SOLVEIT.sel.cardIn);
     const outPart = src.querySelector(`${SOLVEIT.sel.cardOut} ${SOLVEIT.sel.msgBody}`) || src.querySelector(SOLVEIT.sel.cardOut);
+    const sigKey = `${cellMtype(src)}|${inPart?.innerHTML?.length || 0}:${inPart?.textContent?.slice(0, 120) || ''}|${outPart?.innerHTML?.length || 0}:${outPart?.textContent?.slice(-120) || ''}`;
+    const prev = existing.get(id);
+    if (prev && prev.dataset.refSig === sigKey) return prev;
+    const body = el('div', {cls: 'craft-ref-clone'});
     for (const part of [inPart, outPart]) if (part && (part.textContent?.trim() || part.querySelector('img, svg, canvas, table, iframe'))) body.append(sanitizeRefClone(part));
-    return el('div', {cls: 'craft-ref-item craft-ref-card', 'data-mtype': cellMtype(src)},
+    return el('div', {cls: 'craft-ref-item craft-ref-card', 'data-mtype': cellMtype(src), 'data-ref-id': id, 'data-ref-sig': sigKey},
       el('div', {cls: 'craft-ref-item-head'},
         el('span', {cls: 'craft-ref-type'}, `${cellMtype(src)} #${id.slice(0, 6)}`),
         el('button', {type: 'button', secondary: true, 'data-size': 'xs', onClick: () => getCellEl(id)?.scrollIntoView({behavior: 'smooth', block: 'center'})}, 'Jump'),
@@ -7236,7 +5526,9 @@ function renderRefPane() {
       ),
       body,
     );
-  }));
+  });
+  const sameOrder = nextNodes.length === refPane.list.children.length && nextNodes.every((n, i) => refPane.list.children[i] === n);
+  if (!sameOrder) refPane.list.replaceChildren(...nextNodes);
 }
 
 function pinRef(cell) {
@@ -7271,13 +5563,13 @@ ac.signal.addEventListener('abort', () => offs.forEach(off => off()));
 
 function syncStaleBadges(cells = allCells()) {
   for (const c of cells) {
+    if (cellMtype(c) !== 'code') { c.classList.remove('craft-is-stale'); continue; }
     const id = normId(c.dataset?.id || c.id);
-    const isCode = cellMtype(c) === 'code';
     const outEl = c.querySelector(`${SOLVEIT.sel.cardOut} ${SOLVEIT.sel.msgBody}`) || c.querySelector(SOLVEIT.sel.cardOut);
-    const hasOut = !!(outEl && (outEl.textContent?.trim() || outEl.querySelector('img, svg, canvas, table, iframe')));
-    const curSrc = isCode ? CORE.getSource?.(id) : null;
+    const hasOut = !!(outEl && (outEl.childElementCount || outEl.firstChild));
+    const curSrc = CORE.getSource?.(id);
     const edited = (lastEditTs.get(id) || 0) > (lastRunTs.get(id) || 0) && (!lastRunSrc.has(id) || curSrc !== lastRunSrc.get(id));
-    c.classList.toggle('craft-is-stale', isCode && hasOut && edited);
+    c.classList.toggle('craft-is-stale', hasOut && edited);
   }
 }
 
@@ -7411,7 +5703,7 @@ window.craftNavRef = {
   if (!CORE || !CORE.qs(CORE.SOLVEIT.sel.dialog) || !CORE.features.init('tts-reader', 'TTS Reader', 'Read notes and AI responses aloud with Web Speech API')) return;
   const load = () => CORE.loadAsset('craft_tts.js', 'craftTTS');
   const offMenu = window.craftActionMenus?.registerProvider?.(ctx => {
-    if (!ctx.cell) return [];
+    if (!ctx.cell || ['code', 'raw'].includes(CORE.cellMtype(ctx.cell))) return [];
     return [
       {header: 'Read Aloud'},
       {label: 'Read aloud', onClick: () => load().then(api => api?.readCell?.(ctx.cell, ctx.isOutput))},
@@ -7473,17 +5765,21 @@ window.craftNavRef = {
   const {SOLVEIT, on, notify, notifyErr, fetchJson, isDark, cellId, primaryCell, cellMtype} = CORE;
   const ac = new AbortController(), sig = {signal: ac.signal};
 
-  /* Stale-file check: compare the build stamps the page loaded with the server's. */
+  /* Stale-file check: compare the build stamps the page loaded with the server's (throttled per session). */
   const assetUrl = name => [...document.querySelectorAll('link[href], script[src]')].map(e => e.href || e.src).find(u => new URL(u).pathname.endsWith('/' + name));
+  const STALE_TS_KEY = 'craft-diag:stale-ts', STALE_TTL_MS = 300_000;
   const build = {js: window.__craftBuild || '', css: '', server: ''};
-  async function checkStale({quiet = false} = {}) {
+  async function checkStale({quiet = false, force = false} = {}) {
     const css = assetUrl('CRAFT.css'), js = assetUrl('CRAFT.js');
     /* Classic inlines CRAFT.css into each page it serves, so only a linked stylesheet can be stale. */
     if (!css) return build;
     build.css = getComputedStyle(document.documentElement).getPropertyValue('--craft-build').trim().replace(/^"|"$/g, '');
+    const now = Date.now(), prev = Number(sessionStorage.getItem(STALE_TS_KEY) || 0);
+    if (!force && prev && (now - prev) < STALE_TTL_MS) return build;
     try {
-      /* `no-cache` revalidates with the server: an unchanged file costs a 304, and a changed one replaces the cached copy. */
-      build.server = (await (await fetch(css, {cache: 'no-cache'})).text()).match(/--craft-build:\s*"([^"]+)"/)?.[1] || '';
+      sessionStorage.setItem(STALE_TS_KEY, String(now));
+      const res = await fetch(css, {cache: 'no-cache', headers: {Range: 'bytes=0-255'}});
+      build.server = (await res.text()).match(/--craft-build:\s*"([^"]+)"/)?.[1] || '';
       if (build.server && (build.server !== build.js || build.server !== build.css)) {
         if (js) await fetch(js, {cache: 'no-cache'});
         if (!quiet) notify('CRAFT was updated. Reload the page to use the new version.', {status: 'warning', timeout: 0});
@@ -7492,8 +5788,8 @@ window.craftNavRef = {
     return build;
   }
 
-  /* Interaction and error buffers for the debug report, kept from page load. */
-  const trace = [], errors = [];
+  /* Interaction, console.error, and long-task buffers kept from page load (shared with craftBugCapture). */
+  const trace = [], errors = [], longTasks = [];
   const push = (list, item, max) => { list.push({t: Math.round(performance.now()), ...item}); if (list.length > max) list.shift(); };
   const describe = target => {
     if (!(target instanceof Element)) return '';
@@ -7506,9 +5802,27 @@ window.craftNavRef = {
     keydown: e => push(trace, {ev: 'key', key: keyName(e), target: describe(e.target)}, 60),
   }, {capture: true, passive: true, signal: ac.signal});
   on(window, {
-    error: e => push(errors, {msg: String(e.message), at: `${e.filename}:${e.lineno}`}, 20),
-    unhandledrejection: e => push(errors, {msg: String(e.reason?.stack || e.reason).slice(0, 500)}, 20),
+    error: e => push(errors, {ts: new Date().toISOString(), msg: String(e.message), at: `${e.filename}:${e.lineno}`}, 50),
+    unhandledrejection: e => push(errors, {ts: new Date().toISOString(), msg: String(e.reason?.stack || e.reason).slice(0, 500)}, 50),
   }, sig);
+  const origConsoleError = console.error, boundConsoleError = origConsoleError.bind(console);
+  const wrappedConsoleError = (...args) => {
+    try {
+      const msg = args.map(a => (a instanceof Error ? (a.stack || a.message) : typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ').slice(0, 600);
+      if (msg) push(errors, {ts: new Date().toISOString(), msg}, 50);
+    } catch {}
+    return boundConsoleError(...args);
+  };
+  console.error = wrappedConsoleError;
+  let perfObs = null;
+  try {
+    if (typeof PerformanceObserver === 'function') {
+      perfObs = new PerformanceObserver(list => {
+        for (const e of list.getEntries()) push(longTasks, {start: Math.round(e.startTime), dur: Math.round(e.duration), name: e.name}, 30);
+      });
+      perfObs.observe({type: 'longtask', buffered: true});
+    }
+  } catch {}
 
   /* Debug report: a JSON snapshot of the tab, saved to `.craft-debug/` on the instance. */
   const STYLE_KEYS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStretch', 'lineHeight', 'letterSpacing', 'whiteSpace', 'color'];
@@ -7525,9 +5839,13 @@ window.craftNavRef = {
       view: blocks(view ? [...view.children] : []), editor: blocks([...cell.querySelectorAll('.cm-line')]),
     };
   };
+  const frontendName = () => (location.pathname.startsWith('/svelteit') || !!document.querySelector('main.notebook')) ? 'svelteit' : 'classic';
+  const getErrors = () => errors.map(e => `[${e.ts || e.t}] ${e.msg}${e.at ? ` (${e.at})` : ''}`);
   const report = async () => ({
-    when: new Date().toISOString(), url: location.href, frontend: 'svelteit',
-    build: await checkStale({quiet: true}),
+    when: new Date().toISOString(), url: location.href, frontend: frontendName(),
+    build: await checkStale({quiet: true, force: true}),
+    subs: CORE.domSubCounts?.() || null,
+    longTasks: [...longTasks],
     window: {w: innerWidth, h: innerHeight, dpr: devicePixelRatio, dark: isDark(), htmlClass: document.documentElement.className, ua: navigator.userAgent},
     cell: cellInfo(),
     settings: Object.fromEntries(Object.keys(localStorage).filter(k => /craft|solveit|hotkey/i.test(k)).map(k => [k, String(localStorage.getItem(k)).slice(0, 300)])),
@@ -7543,8 +5861,14 @@ window.craftNavRef = {
     } catch (err) { notifyErr('Could not save the debug report.', 'craftDiag'); }
   }
 
-  const offMenu = window.craftActionMenus?.registerProvider?.(ctx => ctx.isOutput ? [] : [{label: 'Save a debug report', onClick: save}]);
   window.__hotkeyRegister?.({id: 'craft-debug-report', label: 'Save a debug report', group: 'CRAFT · Diagnostics', combo: '', handler: () => { save(); return true; }});
   if (document.readyState === 'complete') checkStale(); else on(window, 'load', () => checkStale(), {once: true, signal: ac.signal});
-  window.craftDiag = {build, checkStale, report, save, disable() { ac.abort(); offMenu?.(); delete window.craftDiag; }};
+  window.craftDiag = {
+    build, checkStale, report, save, getErrors,
+    disable() {
+      ac.abort(); perfObs?.disconnect();
+      if (console.error === wrappedConsoleError) console.error = origConsoleError;
+      delete window.craftDiag;
+    },
+  };
 })();

@@ -6,9 +6,9 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/build.md"""
 
 # %% auto #0
 __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'CRAFT_ROOT_ASSETS', 'CRAFT_SUB_ASSETS', 'CRAFT_ASSET_FILES',
-           'svg_icon', 'craft_overlay', 'craft_card', 'craft_menu', 'craft_btn', 'craft_input', 'answerui_scoped_css',
-           'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'build_dist', 'sync_dist_to_root',
-           'dist_deploy_files', 'stage_dist', 'deploy_dist']
+           'svg_icon', 'craft_overlay', 'craft_modal', 'craft_card', 'craft_menu', 'craft_btn', 'craft_input',
+           'answerui_scoped_css', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'build_dist',
+           'sync_dist_to_root', 'dist_deploy_files', 'stage_dist', 'deploy_dist']
 
 # %% #29e848b3
 import hashlib, json, re, shutil, subprocess, tempfile
@@ -33,7 +33,7 @@ REPO_ROOT = _find_repo_root()
 DEFAULT_DIST_DIR = REPO_ROOT/'dist'
 DEFAULT_CRAFT_NBS_DIR = REPO_ROOT/'ship'/'craft'
 CRAFT_ROOT_ASSETS = ('CRAFT.css', 'CRAFT.js')
-CRAFT_SUB_ASSETS = ('craft_md.js', 'hotkey_manager.js', 'hotkey_builtins.js', 'craft_fonts.js', 'craft_history.js', 'craft_tts.js', 'craft_bug_capture.js')
+CRAFT_SUB_ASSETS = ('craft_md.js', 'hotkey_manager.js', 'hotkey_builtins.js', 'craft_file_tree.js', 'craft_mobile.js', 'craft_fonts.js', 'craft_history.js', 'craft_tts.js', 'craft_bug_capture.js')
 CRAFT_ASSET_FILES = (*CRAFT_ROOT_ASSETS, *CRAFT_SUB_ASSETS)
 _EXPORT_RE = re.compile(r'^#\|\s*export[_-](js[_-]iife|js|css|ft)\s+(\S+)(?:\s+(\S+))?\s*$')
 _PREFIX_RE = re.compile(r'^(\d+)_')
@@ -50,6 +50,17 @@ def _cls(*parts): return ' '.join(p.strip() for p in parts if p and p.strip())
 def craft_overlay(*kids, cls='', **kw):
     "Native `<dialog>` modal overlay `FT` component (`craft-ui craft-overlay`)."
     return aui.Dialog(*kids, cls=_cls('craft-ui craft-overlay', cls), **kw)
+
+def craft_modal(title, *body, subtitle=None, footer=None, card_cls='', cls='',
+                head_cls='craft-modal-head', close_cls='craft-modal-x', foot_cls='craft-modal-foot', **kw):
+    "Native `<dialog>` modal with unified header, quiet close button, body, and optional footer."
+    head = [title if isinstance(title, FT) else ft('strong', title)]
+    if subtitle is not None: head.append(subtitle)
+    head.append(craft_btn('×', variant='quiet', size='', cls=close_cls, aria_label='Close', data_ref='close'))
+    kids = [ft('div', *head, cls=head_cls), *body]
+    if footer is not None:
+        kids.append(ft('div', *(footer if isinstance(footer, (tuple, list)) else (footer,)), cls=foot_cls))
+    return craft_overlay(craft_card(*kids, cls=card_cls), cls=cls, **kw)
 
 def craft_card(*kids, cls='', **kw):
     "Elevated `answerui` card `FT` component (`craft-card`)."
@@ -78,10 +89,10 @@ def craft_input(cls='', **kw):
 _AUI_COMPONENTS = (
     'Button.base', 'Button.secondary', 'Button.quiet', 'Button.icon-only',
     'text-controls', 'Input.base', 'Textarea.base', 'Select.base',
-    'Group.base', 'Toolbar.base', 'Group.inset',
-    'Switch.base', 'choice-controls', 'Checkbox.base', 'Radio.base', 'Range.base',
-    'Field.base', 'Fieldset.base', 'Card.base', 'Badge.base', 'Badge.secondary',
-    'notice', 'Alert.base', 'Spinner.base', 'Popover.base', 'Dialog.base', 'Tooltip.base',
+    'Group.base', 'Toolbar.base',
+    'choice-controls', 'Checkbox.base', 'Radio.base', 'Range.base',
+    'Fieldset.base', 'Card.base', 'Badge.base', 'Badge.secondary',
+    'notice', 'Alert.base', 'Popover.base', 'Dialog.base',
 )
 
 def _rule_css(r): return (r.css() if callable(r.css) else r.css).strip()
@@ -99,16 +110,18 @@ def answerui_scoped_css():
         _rule_css(r) for r in aui_reg.layers['utilities'].values() if r.css
     ]
     body = re.sub(r':root\b', ':scope', '\n'.join(p for p in parts if p))
-    return (
-        '/* ── answerui (scoped to .craft-ui) ───────────────────────────── */\n'
-        'html.dark .craft-ui { color-scheme: dark; }\n'
-        'html:not(.dark) .craft-ui { color-scheme: light; }\n'
-        '@scope (.craft-ui) {\n'
-        f'{body}\n'
-        ':is(button, a[button])[data-size="xs"] { --pad-block: 2px; --pad-inline: 8px; font-size: 12px; }\n'
-        ':is(button, a[button])[data-size="sm"] { --pad-block: 4px; --pad-inline: 10px; font-size: 12.5px; }\n'
-        '}'
-    )
+    body = re.sub(r'color-scheme:\s*light dark;?', '', body)
+    return f"""/* ── answerui (scoped to .craft-ui) ───────────────────────────── */
+@layer craft-theme, craft-components, craft-mobile;
+@layer craft-components {{
+html.dark .craft-ui {{ color-scheme: dark; }}
+html:not(.dark) .craft-ui {{ color-scheme: light; }}
+@scope (.craft-ui) {{
+{body}
+:is(button, a[button])[data-size="xs"] {{ --pad-block: 2px; --pad-inline: 8px; font-size: 12px; }}
+:is(button, a[button])[data-size="sm"] {{ --pad-block: 4px; --pad-inline: 10px; font-size: 12.5px; }}
+}}
+}}"""
 
 # %% #d9f7c149
 def ft_templates_js(tpls, var='__craftTpl'):
@@ -165,7 +178,7 @@ def extract_nb_assets(nb_path):
                 ft_ns = {k: getattr(fx, k) for k in dir(fx) if not k.startswith('_')}
                 ft_ns.update({k: getattr(aui, k) for k in aui_reg.elements if hasattr(aui, k)})
                 ft_ns.update(L=L, merge=merge, listify=listify, svg_icon=svg_icon, craft_overlay=craft_overlay,
-                    craft_card=craft_card, craft_menu=craft_menu, craft_btn=craft_btn, craft_input=craft_input,
+                    craft_card=craft_card, craft_modal=craft_modal, craft_menu=craft_menu, craft_btn=craft_btn, craft_input=craft_input,
                     ft_templates_js=ft_templates_js, ft_config_js=ft_config_js)
             code = _eval_ft_cell(code, ft_ns)
         if code: out[target].append((cid, code))
@@ -256,12 +269,13 @@ def build_dist(
     expected = {(out_dir/target).resolve() for target in report}
     for p in list(out_dir.rglob('*')):
         if not p.is_file(): continue
-        if (out_dir/'vscode-icons') in p.parents: continue
+        if any((out_dir/d) in p.parents for d in ('vscode-icons', 'cm6')): continue
         if p.resolve() not in expected: p.unlink()
 
-    icons_src, icons_dst = src_dir/'vscode-icons', out_dir/'vscode-icons'
-    if icons_dst.exists(): shutil.rmtree(icons_dst)
-    if icons_src.is_dir(): shutil.copytree(icons_src, icons_dst)
+    for dname in ('vscode-icons', 'cm6'):
+        dsrc, ddst = src_dir/dname, out_dir/dname
+        if ddst.exists(): shutil.rmtree(ddst)
+        if dsrc.is_dir(): shutil.copytree(dsrc, ddst)
 
     if check_js:
         for target in report:
@@ -292,9 +306,10 @@ def dist_deploy_files(dist_dir=DEFAULT_DIST_DIR):
     dist_dir = Path(dist_dir)
     files = [(dist_dir/name, name if name in CRAFT_ROOT_ASSETS else f'.craft-assets/{name}')
              for name in CRAFT_ASSET_FILES if (dist_dir/name).is_file()]
-    icons = dist_dir/'vscode-icons'
-    if icons.is_dir():
-        files += [(p, f'.craft-assets/vscode-icons/{p.relative_to(icons)}') for p in sorted(icons.rglob('*')) if p.is_file()]
+    for dname in ('vscode-icons', 'cm6'):
+        sub = dist_dir/dname
+        if sub.is_dir():
+            files += [(p, f'.craft-assets/{dname}/{p.relative_to(sub)}') for p in sorted(sub.rglob('*')) if p.is_file()]
     return files
 
 def stage_dist(

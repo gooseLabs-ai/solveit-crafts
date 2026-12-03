@@ -18,7 +18,7 @@ from warmpy import warm_parse
 
 from solveit_connect.auth import DEFAULT_SOLVEIT_URL, default_session_file, default_target_url, login
 from solveit_connect.dashboard import verify_session
-from .build import DEFAULT_CRAFT_NBS_DIR, DEFAULT_DIST_DIR, build_dist, deploy_dist, sync_dist_to_root
+from .build import DEFAULT_CRAFT_NBS_DIR, DEFAULT_DIST_DIR, REPO_ROOT, build_dist, deploy_dist, sync_dist_to_root
 
 Mode = Annotated[str, "CRAFT override mode", dict(choices=['local', 'live', 'vanilla'])]
 
@@ -77,14 +77,19 @@ def cmd_inspect(
     eval:str=None, # JavaScript expression to evaluate on the page
     screenshot:Path=None, # Save screenshot to this path
     json:bool=False, # Output full report as JSON
+    perf:bool=False, # Run CDP performance and hot-reload leak profile
     session_file:Path=None, # Path to saved Solveit session file
 ):
     "Inspect a Solveit dialog with local CRAFT overrides."
-    from craft_dev.cdp import inspect_dialog
+    from craft_dev.cdp import inspect_dialog, profile_dialog
     sf = Path(session_file) if session_file else default_session_file()
+    adir = Path(assets_dir).resolve() if assets_dir else None
+    if perf:
+        res = profile_dialog(url=url or default_target_url(), session_file=sf, mode=mode, assets_dir=adir, wait_ms=wait_ms, headed=headed, mobile=mobile)
+        print(dumps(res, indent=2, default=str))
+        return 0 if not res.get('page_errors') else 1
     report = inspect_dialog(
-        url=url or default_target_url(), session_file=sf, mode=mode,
-        assets_dir=Path(assets_dir).resolve() if assets_dir else None,
+        url=url or default_target_url(), session_file=sf, mode=mode, assets_dir=adir,
         wait_ms=wait_ms, eval_js=eval, screenshot=Path(screenshot) if screenshot else None,
         headed=headed, mobile=mobile)
     if json: print(dumps(asdict(report), indent=2, default=str))
@@ -122,6 +127,9 @@ def cmd_build(
     sync:bool=False, # Copy built assets to repo root
 ):
     "Build dist/ assets from ship/craft/ notebooks + unmigrated root files."
+    nb_p, py_p = REPO_ROOT/'ship'/'03_build.ipynb', REPO_ROOT/'craft_dev'/'build.py'
+    if nb_p.is_file() and (not py_p.is_file() or nb_p.stat().st_mtime > py_p.stat().st_mtime):
+        print("Warning: ship/03_build.ipynb is newer than craft_dev/build.py; run 'ship-export' first.")
     rep = build_dist(out_dir=Path(out), nbs_dir=Path(nbs_dir), check_js=check)
     for name, info in sorted(rep.items()): print(f"  [{info['source']:6s}] {name} ({info['lines']} lines)")
     print(f"Built {len(rep)} assets into {out}")

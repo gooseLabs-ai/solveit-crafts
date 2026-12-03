@@ -1,5 +1,5 @@
 /* %% ship/craft/03_hotkey_manager.ipynb #ea005e0d */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dialog aria-label=\"Keyboard shortcuts\" class=\"craft-ui craft-overlay hk-overlay\"><div stack card class=\"craft-card hk-modal\"><header class=\"hk-head\"><strong>Keyboard shortcuts</strong><span class=\"hk-sub\">Click Change to rebind · Esc cancels · ⊘ also disables a Solveit row's original key</span><button class=\"hk-close\" type=\"button\" aria-label=\"Close\">×</button></header><div class=\"hk-body\"></div><footer class=\"hk-foot\"><span>Overrides are saved in this browser.</span><button type=\"button\" secondary data-size=\"sm\" class=\"hk-reset-all\">Reset all</button></footer></div></dialog>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dialog aria-label=\"Keyboard shortcuts\" class=\"craft-ui craft-overlay hk-overlay\"><div stack card class=\"craft-card hk-modal\"><div class=\"craft-modal-head hk-head\"><strong>Keyboard shortcuts</strong><span class=\"hk-sub\">Click Change to rebind · Esc cancels · ⊘ also disables a Solveit row's original key</span><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x hk-close\">×</button></div><div class=\"hk-search-wrap\"><input placeholder=\"Filter shortcuts…\" aria-label=\"Filter shortcuts\" type=\"text\" class=\"hk-search\"></div><div class=\"hk-body\"></div><div class=\"craft-modal-foot hk-foot\"><span>Overrides are saved in this browser.</span><button type=\"button\" secondary data-size=\"sm\" class=\"hk-reset-all\">Reset all</button></div></div></dialog>"});
 
 /* %% ship/craft/03_hotkey_manager.ipynb #8b08b80e */
 (() => { /* iife:hotkeyManager */
@@ -64,7 +64,8 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
     if (a.ctrl) return b.ctrl && !b.meta;
     return !b.meta && !b.ctrl;
   }
-  const sameCombo = (ev, ac) => !!ev && !!ac && ev.key === ac.key && ev.m.shift === ac.m.shift && ev.m.alt === ac.m.alt && sameMods(ac.m, ev.m);
+  const keyMatches = (evKey, acKey) => evKey === acKey || (/^\d-\d$/.test(acKey) && evKey.length === 1 && evKey >= acKey[0] && evKey <= acKey[2]);
+  const sameCombo = (ev, ac) => !!ev && !!ac && keyMatches(ev.key, ac.key) && ev.m.shift === ac.m.shift && ev.m.alt === ac.m.alt && sameMods(ac.m, ev.m);
 
   function norm(o) { return typeof o === 'string' ? {combo: o, suppress: false} : (o ?? {combo: null, suppress: false}); }
   const isSuppressed = id => !!norm(overrides[id]).suppress;
@@ -96,25 +97,51 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
 
   function effective(id) { return norm(overrides[id]).combo ?? actions.get(id)?.combo; }
 
+  let keyIndex = new Map(), dirtyIndex = true;
+  const rebuildIndex = () => {
+    keyIndex = new Map();
+    const addEntry = (pc, entry) => {
+      const keys = /^\d-\d$/.test(pc.key) ? Array.from({length: Number(pc.key[2]) - Number(pc.key[0]) + 1}, (_, i) => String(Number(pc.key[0]) + i)) : [pc.key];
+      for (const k of keys) {
+        let bucket = keyIndex.get(k);
+        if (!bucket) keyIndex.set(k, bucket = []);
+        bucket.push(entry);
+      }
+    };
+    for (const id of order) {
+      const spec = actions.get(id), eff = parseCombo(effective(id));
+      if (eff) addEntry(eff, {id, pc: eff, suppressedOrig: false});
+      if (spec?.builtin && isSuppressed(id)) {
+        const orig = parseCombo(spec.combo);
+        if (orig) addEntry(orig, {id, pc: orig, suppressedOrig: true});
+      }
+    }
+    dirtyIndex = false;
+  };
+
   function match(e) {
     const ec = eventCombo(e);
     if (!ec) return null;
+    if (dirtyIndex) rebuildIndex();
+    const bucket = keyIndex.get(ec.key);
+    if (!bucket) return null;
     let suppressedHit = null;
-    for (const id of order) {
-      if (sameCombo(ec, parseCombo(effective(id)))) return id;
-      const spec = actions.get(id);
-      if (!suppressedHit && spec.builtin && isSuppressed(id) && sameCombo(ec, parseCombo(spec.combo))) suppressedHit = id;
+    for (const entry of bucket) {
+      if (!sameCombo(ec, entry.pc)) continue;
+      if (!entry.suppressedOrig) return entry.id;
+      if (!suppressedHit) suppressedHit = entry.id;
     }
     return suppressedHit;  // an active override outranks a suppressed original
   }
 
   function inTextField(e) {
     const t = e.target;
-    return !!t && typeof t.closest === 'function' && !!t.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], .monaco-editor');
+    return !!t && typeof t.closest === 'function' && !!t.closest('input, textarea, select, [contenteditable], .cm-editor, .monaco-editor');
   }
 
   function dispatch(e) {
     if (redispatching) return false;  // our own synthetic re-fire: let it reach solveit untouched
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && inTextField(e)) return false;
     const id = match(e);
     if (!id) return false;
     const spec = actions.get(id);
@@ -129,6 +156,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
   }
 
   function comboParts(combo) {
+    if (!combo) return [];
     const c = parseCombo(combo);
     if (!c) return [String(combo)];
     const parts = [];
@@ -153,7 +181,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
     return parts.join('+');
   }
 
-  const save = () => store.setJson(STORAGE_KEY, overrides);
+  const save = () => { dirtyIndex = true; store.setJson(STORAGE_KEY, overrides); };
 
   function refreshChips() {
     qsa('[data-hotkey]').forEach(el => { el.textContent = formatCombo(effective(el.dataset.hotkey)) || ''; });
@@ -163,29 +191,39 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
 /* ── settings modal ── */
 
   function buildMenu() {
-    menuRefs = mountTpl('hk_overlay', {refs: {reset: '.hk-reset-all', body: '.hk-body', modal: '.hk-modal'}});
+    menuRefs = mountTpl('hk_overlay', {refs: {reset: '.hk-reset-all', body: '.hk-body', modal: '.hk-modal', search: '.hk-search'}});
     overlay = menuRefs.root;
     on(overlay, 'click', e => { if (e.target === overlay || e.target.closest('.hk-close')) closeMenu(); });
-    on(overlay, 'close', () => { menuOpen = false; capturing = null; });
+    on(overlay, 'close', () => { menuOpen = false; capturing = null; document.documentElement.classList.remove('craft-modal-open'); });
     on(overlay, 'cancel', e => { e.preventDefault(); closeMenu(); });
     menuRefs.reset.onclick = () => { overrides = {}; save(); refreshChips(); renderRows(); };
+    on(menuRefs.search, 'input', () => renderRows());
     return overlay;
   }
 
   function rowFor(id) {
     const spec = actions.get(id), isCap = capturing === id;
+    const eff = effective(id);
     const combo = isCap
       ? mkEl('span', {cls: 'hk-combo hk-capturing'}, 'Press keys…')
-      : mkEl('span', {cls: 'hk-combo'}, comboParts(effective(id)).map(p => mkEl('kbd', {}, p)));
+      : eff
+        ? mkEl('span', {cls: 'hk-combo'}, comboParts(eff).map(p => mkEl('kbd', {}, p)))
+        : mkEl('span', {cls: 'hk-combo hk-unbound'}, 'Unbound');
     const reset = overrides[id] && mkEl('button', {
       type: 'button', secondary: true, 'data-size': 'sm', cls: 'hk-reset', title: 'Reset to default',
       onclick: () => { delete overrides[id]; save(); refreshChips(); renderRows(); },
     }, '↺');
-    const sup = spec.builtin && overrides[id] && mkEl('button', {
+    const sup = spec.builtin && mkEl('button', {
       type: 'button', secondary: true, 'data-size': 'sm', cls: 'hk-suppress' + (isSuppressed(id) ? ' on' : ''),
       'aria-pressed': String(isSuppressed(id)),
-      title: isSuppressed(id) ? `Original ${formatCombo(spec.combo)} disabled — click to re-enable` : `Also disable original ${formatCombo(spec.combo)}`,
-      onclick: () => { const o = norm(overrides[id]); o.suppress = !o.suppress; overrides[id] = o; save(); renderRows(); },
+      title: isSuppressed(id) ? `Original ${formatCombo(spec.combo)} disabled — click to re-enable` : `Disable original ${formatCombo(spec.combo)}`,
+      onclick: () => {
+        const o = norm(overrides[id]);
+        o.suppress = !o.suppress;
+        if (!o.suppress && (!o.combo || o.combo === spec.combo)) delete overrides[id];
+        else overrides[id] = {combo: o.combo || spec.combo, suppress: o.suppress};
+        save(); renderRows();
+      },
     }, '⊘');
     return mkEl('div', {cls: 'hk-row', dataset: {id}},
       mkEl('span', {cls: 'hk-label'}, spec.label),
@@ -195,15 +233,27 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
       reset, sup);
   }
 
+  const visibleIds = () => {
+    const isSv = document.documentElement.classList.contains('craft-svelteit');
+    const q = (menuRefs?.search?.value || '').trim().toLowerCase();
+    return order.filter(id => {
+      const s = actions.get(id), grp = s.group || 'Other';
+      if (isSv && (grp === 'Solveit · Index page' || grp === 'Solveit · Editing (Monaco)')) return false;
+      if (!q) return true;
+      return `${s.label} ${grp} ${effective(id) || ''}`.toLowerCase().includes(q);
+    });
+  };
+
   function renderRows() {
     if (!overlay || !menuOpen) return;
-    const body = menuRefs.body;
+    const body = menuRefs.body, ids = visibleIds();
     body.replaceChildren();
-    const groups = [...new Set(order.map(id => actions.get(id).group || 'Other'))];
+    const groups = [...new Set(ids.map(id => actions.get(id).group || 'Other'))];
     for (const g of groups) {
       body.append(mkEl('div', {cls: 'hk-group'}, g));
-      for (const id of order) if ((actions.get(id).group || 'Other') === g) body.append(rowFor(id));
+      for (const id of ids) if ((actions.get(id).group || 'Other') === g) body.append(rowFor(id));
     }
+    if (!ids.length) body.append(mkEl('div', {cls: 'craft-empty-state'}, 'No matching shortcuts.'));
   }
 
   function openMenu() {
@@ -213,9 +263,11 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
     if (!dlg.isConnected) document.body.append(dlg);
     renderRows();
     if (!dlg.open) dlg.showModal();
+    document.documentElement.classList.add('craft-modal-open');
+    menuRefs.search?.focus({preventScroll: true});
     return true;
   }
-  function closeMenu() { menuOpen = false; capturing = null; if (overlay?.open) overlay.close(); }
+  function closeMenu() { menuOpen = false; capturing = null; if (overlay?.open) overlay.close(); document.documentElement.classList.remove('craft-modal-open'); }
 
   on(window, 'keydown', e => {
     if (e.repeat) return;
@@ -224,14 +276,16 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
       if (e.key === 'Escape') { capturing = null; renderRows(); return; }
       const c = eventCombo(e);
       if (!c) return;  // bare modifier press: keep listening
-      const conflict = order.find(other => other !== capturing && sameCombo(c, parseCombo(effective(other))));
+      const conflict = visibleIds().find(other => other !== capturing && sameCombo(c, parseCombo(effective(other))));
       if (conflict) {
         const msg = qs(`.hk-row[data-id="${CSS.escape(capturing)}"] .hk-msg`, overlay);
         if (msg) msg.textContent = `In use by “${actions.get(conflict).label}”`;
         return;  // stay in capture mode so they can try another key
       }
       const id = capturing; capturing = null;
-      overrides[id] = comboStrFrom(c); save(); refreshChips(); renderRows();
+      const prev = norm(overrides[id]);
+      overrides[id] = prev.suppress ? {combo: comboStrFrom(c), suppress: true} : comboStrFrom(c);
+      save(); refreshChips(); renderRows();
       return;
     }
     if (menuOpen) {
@@ -260,8 +314,10 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
 
   function register(spec) {
     if (!spec?.id || typeof spec.combo !== 'string' || typeof spec.handler !== 'function') { console.warn('hotkey_manager: bad registration', spec); return; }
+    if (spec.builtin && actions.has(spec.id) && !actions.get(spec.id).builtin) return;
     if (!actions.has(spec.id)) order.push(spec.id);
     actions.set(spec.id, spec);
+    dirtyIndex = true;
     renderRows();
   }
 

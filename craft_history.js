@@ -1,5 +1,5 @@
 /* %% ship/craft/17_cell_history.ipynb #b2c07f30 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hist_modal": "<dialog aria-label=\"Cell Version History\" id=\"craft-history-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-hist-card\"><div class=\"craft-modal-head\"><strong>Cell History (Session)</strong><span class=\"craft-ctx-prev-total\" data-ref=\"cellLabel\"></span><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg></button></div><div class=\"craft-hist-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "hist_diff_bar": "<div class=\"craft-ui craft-diff-bar\"><span class=\"craft-diff-tag\" data-ref=\"tag\"></span><button data-ref=\"accept\" type=\"button\" data-size=\"xs\">Accept</button><button data-ref=\"revert\" type=\"button\" danger data-size=\"xs\">Revert</button><details class=\"craft-diff-details\" data-ref=\"details\"><summary class=\"craft-diff-sum\" button secondary data-size=\"xs\">Toggle diff</summary><div class=\"craft-diff-box\" data-ref=\"diffBox\"></div></details></div>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hist_modal": "<dialog aria-label=\"Cell Version History\" id=\"craft-history-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-hist-card\"><div class=\"craft-modal-head\"><strong>Cell History (Session)</strong><span class=\"craft-ctx-prev-total\" data-ref=\"cellLabel\"></span><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><div class=\"craft-hist-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "hist_diff_bar": "<div class=\"craft-ui craft-diff-bar\"><span class=\"craft-diff-tag\" data-ref=\"tag\"></span><button data-ref=\"accept\" type=\"button\" data-size=\"xs\">Accept</button><button data-ref=\"revert\" type=\"button\" danger data-size=\"xs\">Revert</button><details class=\"craft-diff-details\" data-ref=\"details\"><summary class=\"craft-diff-sum\" button secondary data-size=\"xs\">Toggle diff</summary><div class=\"craft-diff-box\" data-ref=\"diffBox\"></div></details></div>"});
 
 /* %% ship/craft/17_cell_history.ipynb #4625dbf6 */
 (() => { /* iife:craftHistory */
@@ -25,6 +25,10 @@ const persistHistory = () => {
     } catch {}
   }
 };
+let persistTimer = 0;
+const flushPersist = () => { if (!persistTimer) return; clearTimeout(persistTimer); persistTimer = 0; persistHistory(); };
+const schedulePersist = () => { if (!persistTimer) persistTimer = setTimeout(() => { persistTimer = 0; persistHistory(); }, 400); };
+on(window, 'pagehide', flushPersist, sig);
 
 function recordSnapshot(id, text, source = 'save') {
   const k = normId(id);
@@ -34,7 +38,7 @@ function recordSnapshot(id, text, source = 'save') {
   list.push({ts: Date.now(), source, text});
   if (list.length > MAX_PER_CELL) list.splice(0, list.length - MAX_PER_CELL);
   historyMap.set(k, list);
-  persistHistory();
+  schedulePersist();
 }
 
 function snapshotAll(source = 'baseline') {
@@ -97,7 +101,7 @@ async function restoreText(id, text) {
 /* #d292a245 */
 /* Capture snapshots on every Svelteit cell edit and before every cell run. */
 const offEdits = sv.listen('edit', id => recordSnapshot(id, getSource(id), 'edit'));
-const offRuns = sv.listen('run', () => snapshotAll('pre-run'));
+const offRuns = sv.listen('run', id => { if (id) recordSnapshot(id, getSource(id), 'pre-run'); });
 
 /* Inline AI Edit Review bars for data-diff="changed" | "deleted" */
 const diffBaselines = new Map();
@@ -203,7 +207,7 @@ window.craftHistory = {
   recordSnapshot, renderLineDiff,
   restoreText,
   disable() {
-    ac.abort(); offDom?.(); offEdits?.(); offRuns?.(); offMenu?.();
+    flushPersist(); ac.abort(); offDom?.(); offEdits?.(); offRuns?.(); offMenu?.();
     modal?.destroy();
     qsa('.craft-diff-bar').forEach(b => b.remove());
     delete window.craftHistory;

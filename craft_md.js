@@ -124,9 +124,9 @@ window.craftInlineNote?.disable?.();
     /* ── CM6 & Markdown bundle loader (shares single CM6 core via __craftCMCore) ── */
   const loadMdCM = () => window.__craftCM6MdPromise ??= (async () => {
     const cm = CORE.buildStyles(await CORE.loadCoreCM());
-    const [lm, lezerMd] = await Promise.all([
+    const [lm, lezerMd] = (cm.md && cm.lezerMd) ? [cm.md, cm.lezerMd] : await Promise.all([
       import(`https://esm.sh/@codemirror/lang-markdown@6.3.2?${CM_DEPS}`),
-      import(`https://esm.sh/@lezer/markdown@1.8.1`),
+      import(`https://esm.sh/@lezer/markdown@1.8.1?target=es2022&deps=@lezer/common@1.2.3,@lezer/highlight@1.2.5`),
     ]);
     const mdLangExt = lm.markdown({base: lm.markdownLanguage, codeLanguages: CORE.codeLanguages(cm)});
     const livePreviewExt = buildLivePreview(cm);
@@ -137,7 +137,9 @@ window.craftInlineNote?.disable?.();
     throw err;
   });
 
-  loadMdCM().then(b => { mdCache = b; cmCache = b.cm; }).catch(() => {});
+  const warmMd = () => { if (!ed.destroyed) loadMdCM().then(b => { mdCache = b; cmCache = b.cm; }).catch(() => {}); };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(warmMd, {timeout: 3000});
+  else setTimeout(warmMd, 2000);
 
 /* #4d4b0f47 */
 /* ── Obsidian-style Live Preview ViewPlugin ───────────────────────────── */

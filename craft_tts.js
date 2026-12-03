@@ -225,7 +225,7 @@ on(window, 'beforeunload', stop, sig);
 on(window, 'pagehide', stop, sig);
 
 const offMenu = window.craftActionMenus?.registerProvider?.(ctx => {
-  if (!ctx.cell) return [];
+  if (!ctx.cell || ['code', 'raw'].includes(CORE.cellMtype(ctx.cell))) return [];
   return [
     {header: 'Read Aloud'},
     {label: 'Read aloud', onClick: () => readCell(ctx.cell, ctx.isOutput)},

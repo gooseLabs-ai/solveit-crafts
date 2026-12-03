@@ -1,5 +1,5 @@
 /* %% ship/craft/14_font_settings.ipynb #5017f048 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"font_modal": "<dialog aria-label=\"Font Settings by Cell Type\" id=\"craft-font-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-font-card\"><div class=\"craft-modal-head\"><strong>Font Settings by Cell Type</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-font-main\"><div class=\"craft-font-tabs\" role=\"tablist\" data-ref=\"tabs\"><button type=\"button\" role=\"tab\" data-tab=\"prompt\" aria-selected=\"false\" class=\"craft-font-tab\">Prompt</button><button type=\"button\" role=\"tab\" data-tab=\"response\" aria-selected=\"false\" class=\"craft-font-tab\">Assistant response</button><button type=\"button\" role=\"tab\" data-tab=\"note\" aria-selected=\"false\" class=\"craft-font-tab\">Note</button><button type=\"button\" role=\"tab\" data-tab=\"code\" aria-selected=\"false\" class=\"craft-font-tab\">Code</button><button type=\"button\" role=\"tab\" data-tab=\"raw\" aria-selected=\"false\" class=\"craft-font-tab\">Raw</button></div><div class=\"craft-font-body\" data-ref=\"body\"><datalist id=\"craft-font-presets\"><option value=\"'Craft Encode Sans', -apple-system, sans-serif\">Craft Encode Sans (default prose)</option><option value=\"'Craft Iosevka', monospace\">Craft Iosevka (default code)</option><option value=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\">System Sans-Serif</option><option value=\"Georgia, 'Iowan Old Style', 'Times New Roman', serif\">System Serif</option><option value=\"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace\">System Monospace</option></datalist><div class=\"craft-font-grid\"><label class=\"craft-font-row\"><span>CSS font-family</span><input type=\"text\" list=\"craft-font-presets\" placeholder=\"Pick a preset or type a CSS font-family stack\" data-ref=\"family\" class=\"craft-font-ctrl\"></label><label class=\"craft-font-row\"><span>Size <span class=\"craft-font-val\" data-ref=\"sizeVal\"></span></span><input type=\"range\" min=\"8\" max=\"24\" step=\"0.5\" data-ref=\"size\" class=\"craft-font-range\"></label><label class=\"craft-font-row\"><span>Line height <span class=\"craft-font-val\" data-ref=\"lhVal\"></span></span><input type=\"range\" min=\"1.0\" max=\"2.0\" step=\"0.05\" data-ref=\"lh\" class=\"craft-font-range\"></label><label class=\"craft-font-row\"><span>Weight <span class=\"craft-font-val\" data-ref=\"wtVal\"></span></span><input type=\"range\" min=\"200\" max=\"700\" step=\"20\" data-ref=\"weight\" class=\"craft-font-range\"></label></div><div class=\"craft-font-prev-wrap\"><div class=\"craft-font-prev-lbl\" data-ref=\"prevLbl\"></div><div class=\"craft-font-preview\" data-ref=\"preview\"></div></div></div></div><div class=\"craft-modal-foot\"><button data-ref=\"copyCss\" type=\"button\" secondary data-size=\"xs\">Copy as CRAFT.css snippet</button><button data-ref=\"reset\" type=\"button\" secondary data-size=\"xs\">Reset to defaults</button><button data-ref=\"save\" type=\"button\" data-size=\"xs\">Save &amp; Close</button></div></div></dialog>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"font_modal": "<dialog aria-label=\"Font Settings by Cell Type\" id=\"craft-font-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-font-card\"><div class=\"craft-modal-head\"><strong>Font Settings by Cell Type</strong><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><div class=\"craft-font-main\"><div class=\"craft-font-tabs\" role=\"tablist\" data-ref=\"tabs\"><button type=\"button\" role=\"tab\" data-tab=\"prompt\" aria-selected=\"false\" class=\"craft-font-tab\">Prompt</button><button type=\"button\" role=\"tab\" data-tab=\"response\" aria-selected=\"false\" class=\"craft-font-tab\">Assistant response</button><button type=\"button\" role=\"tab\" data-tab=\"note\" aria-selected=\"false\" class=\"craft-font-tab\">Note</button><button type=\"button\" role=\"tab\" data-tab=\"code\" aria-selected=\"false\" class=\"craft-font-tab\">Code</button><button type=\"button\" role=\"tab\" data-tab=\"raw\" aria-selected=\"false\" class=\"craft-font-tab\">Raw</button></div><div class=\"craft-font-body\" data-ref=\"body\"><datalist id=\"craft-font-presets\"><option value=\"'Craft Encode Sans', -apple-system, sans-serif\">Craft Encode Sans (default prose)</option><option value=\"'Craft Iosevka', monospace\">Craft Iosevka (default code)</option><option value=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\">System Sans-Serif</option><option value=\"Georgia, 'Iowan Old Style', 'Times New Roman', serif\">System Serif</option><option value=\"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace\">System Monospace</option></datalist><div class=\"craft-font-grid\"><label class=\"craft-font-row\"><span>CSS font-family</span><input type=\"text\" list=\"craft-font-presets\" placeholder=\"Pick a preset or type a CSS font-family stack\" data-ref=\"family\" class=\"craft-font-ctrl\"></label><label class=\"craft-font-row\"><span>Size <span class=\"craft-font-val\" data-ref=\"sizeVal\"></span></span><input type=\"range\" min=\"8\" max=\"24\" step=\"0.5\" data-ref=\"size\" class=\"craft-font-range\"></label><label class=\"craft-font-row\"><span>Line height <span class=\"craft-font-val\" data-ref=\"lhVal\"></span></span><input type=\"range\" min=\"1.0\" max=\"2.0\" step=\"0.05\" data-ref=\"lh\" class=\"craft-font-range\"></label><label class=\"craft-font-row\"><span>Weight <span class=\"craft-font-val\" data-ref=\"wtVal\"></span></span><input type=\"range\" min=\"200\" max=\"700\" step=\"20\" data-ref=\"weight\" class=\"craft-font-range\"></label></div><div class=\"craft-font-prev-wrap\"><div class=\"craft-font-prev-lbl\" data-ref=\"prevLbl\"></div><div class=\"craft-font-preview\" data-ref=\"preview\"></div></div></div></div><div class=\"craft-modal-foot\"><button data-ref=\"copyCss\" type=\"button\" secondary data-size=\"xs\">Copy as CRAFT.css snippet</button><button data-ref=\"reset\" type=\"button\" secondary data-size=\"xs\">Reset to defaults</button><button data-ref=\"save\" type=\"button\" data-size=\"xs\">Save &amp; Close</button></div></div></dialog>"});
 
 /* %% ship/craft/14_font_settings.ipynb #ca029cb5 */
 (() => { /* iife:craftFonts */
@@ -114,6 +114,17 @@ function openModal() {
       activeTab = btn.dataset.tab;
       renderModal();
     }, sig);
+    on(modal.tabs, 'keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const tabs = [...modal.tabs.querySelectorAll('[data-tab]')];
+      const idx = tabs.findIndex(b => b.dataset.tab === activeTab);
+      if (idx < 0) return;
+      e.preventDefault();
+      const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+      activeTab = next.dataset.tab;
+      renderModal();
+      next.focus();
+    }, sig);
     on(modal.family, 'input', () => {
       const t = activeType();
       current[t.key].family = modal.family.value.trim() || t.defFamily;
@@ -170,9 +181,6 @@ function openModal() {
 // Apply persisted settings immediately on load
 if (store.json(STORE_KEY, null)) applySettings(current);
 
-const offMenu = window.craftActionMenus?.registerProvider?.(ctx => ctx.isOutput ? [] : [
-  {label: 'Font settings…', onClick: openModal},
-]);
 window.__hotkeyRegister?.({id: 'craft-font-settings', label: 'Font settings (by cell type)', group: 'CRAFT · Appearance', combo: '', handler: () => { openModal(); return true; }});
 window.__hotkeyRegister?.({id: 'craft-font-reset', label: 'Reset font settings to defaults', group: 'CRAFT · Appearance', combo: '', handler: () => {
   current = defaults(); store.del(STORE_KEY); applySettings(current);
@@ -188,7 +196,7 @@ window.craftFonts = {
   reset: () => { current = defaults(); store.del(STORE_KEY); applySettings(current); },
   snippet: () => buildCssSnippet(current),
   disable() {
-    ac.abort(); offMenu?.();
+    ac.abort();
     modal?.destroy?.();
     delete window.craftFonts;
   },

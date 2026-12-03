@@ -7,10 +7,10 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/cdp.md"""
 # %% auto #0
 __all__ = ['ROOT_ASSET_NAMES', 'HEALTH_PROBE_JS', 'InspectReport', 'resolve_local_asset', 'patch_dialog_html',
            'install_craft_routes', 'default_assets_dir', 'default_craft_mode', 'open_solveit', 'ainspect_dialog',
-           'inspect_dialog', 'asmoke_dialog', 'smoke_dialog']
+           'inspect_dialog', 'asmoke_dialog', 'smoke_dialog', 'aprofile_dialog', 'profile_dialog']
 
 # %% #f2d6010f
-import asyncio, json
+import asyncio, json, time
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from urllib.parse import unquote
@@ -78,8 +78,10 @@ HEALTH_PROBE_JS = r"""(() => {
     .filter(u => u && (/CRAFT\.(js|css)/i.test(u) || u.includes('.craft-assets')));
   return {
     hasDialogContainer: !!document.querySelector(sv ? 'section.messages' : '#dialog-container'),
-    hasFileTreePanel: !!document.getElementById('solveit-file-tree-panel'),
-    hasLauncher: !!document.getElementById('solveit-launcher'),
+    hasFileTreePanel: Boolean(document.getElementById('solveit-file-tree-panel') || window.solveitFileTree),
+    hasLauncher: Boolean(document.getElementById('solveit-launcher') || window.craftLauncher),
+    build: {js: window.__craftBuild || '', css: cs.getPropertyValue('--craft-build').trim().replace(/^"|"$/g, '')},
+    domSubs: window.__craftCMCore?.domSubCounts?.() ?? null,
     isMobile: document.documentElement.classList.contains('craft-mobile'),
     totalCells: cells.length, cellCounts,
     hotkeyCount: window.solveitHotkeys?.list?.()?.length ?? null,
@@ -105,6 +107,13 @@ def resolve_local_asset(url_path, assets_dir):
 # %% #65c64ade
 def _patch_block(doc, tag, asset_name, pred, path, label, parent_tag, attrs, mode, records):
     replaced = False
+    ext_tag, ext_attr = ('link', 'href') if asset_name == 'CRAFT.css' else ('script', 'src')
+    for el in list(walk_els(doc)):
+        if el.is_tag(ext_tag) and asset_name in (el.attrs.get(ext_attr) or ''):
+            replaced = True
+            if mode == 'vanilla':
+                records.append(InterceptRecord(url=el.attrs[ext_attr], action='blocked-vanilla'))
+                el.detach()
     for el in walk_els(doc):
         if not el.is_tag(tag): continue
         if el.attrs.get('data-craft-asset') != asset_name and not pred(el.to_text()): continue
@@ -128,7 +137,7 @@ def _patch_block(doc, tag, asset_name, pred, path, label, parent_tag, attrs, mod
 def patch_dialog_html(html, *, mode, assets_dir):
     "Replace or strip Solveit's inlined `CRAFT.css` `<style>` and `CRAFT.js` `<script>` blocks."
     records = []
-    if mode == 'live': return html, records
+    if mode == 'live' or (mode == 'local' and ('/svelteit/' in html or '__sveltekit' in html)): return html, records
     doc = fast5ever.parse(html)
     _patch_block(doc, 'style', 'CRAFT.css', lambda b: '--craft-prose' in b or 'Tokyo Night Pure' in b or 'ship/craft/' in b,
         assets_dir/'CRAFT.css', 'inline:<style>CRAFT.css', 'head', None, mode, records)
@@ -207,6 +216,10 @@ def _write_shot(path, shot):
     p = Path(path); p.parent.mkdir(parents=True, exist_ok=True)
     p.write_bytes(shot.data if hasattr(shot, "data") else bytes(shot))
 
+async def _wait_hydrated(page, timeout=8):
+    with suppress(Exception): await page.wait_for_selector('section.messages > article.message, #dialog-container > .editable', timeout=timeout)
+    with suppress(Exception): await page.wait_for("!window.__craftCMCore || window.__craftCMCore.allCells().length > 0", timeout=3)
+
 async def ainspect_dialog(
     *, url=None, session_file=None, auth_file=None, mode='local', assets_dir=None, wait='load', wait_ms=2000,
     eval_js=None, screenshot=None, headed=False, mobile=False,
@@ -224,9 +237,12 @@ async def ainspect_dialog(
         authenticated = await is_authenticated_page(page)
         if authenticated:
             with suppress(Exception): await page.wait_for_selector('section.messages, #dialog-container', timeout=10)
+            await _wait_hydrated(page, timeout=5)
             if wait_ms > 0: await asyncio.sleep(wait_ms / 1000)
         title = await page.eval('document.title') or ''
         health = await page.eval(HEALTH_PROBE_JS) if authenticated else {}
+        if authenticated and not health.get('hasDialogContainer'):
+            raise CliError(f"Page is not a Solveit dialog (no dialog container at {final_url}). Pass --url <dialog-url>.")
         eval_result = await page.eval(eval_js) if eval_js and authenticated else None
         msgs = await page.console()
         console_errors = [m for m in msgs if m.startswith('error:')]
@@ -237,7 +253,6 @@ async def ainspect_dialog(
     return InspectReport(url=target_url, final_url=final_url, mode=mode, assets_dir=str(assets_dir), authenticated=authenticated,
         title=title, intercepted=records, console_errors=console_errors, console_warnings=console_warnings, page_errors=page_errors,
         craft_health=health, eval_result=eval_result, screenshot=str(screenshot) if screenshot else None)
-
 @delegates(ainspect_dialog)
 def inspect_dialog(**kwargs):
     "Synchronous wrapper around `ainspect_dialog`."
@@ -377,6 +392,10 @@ _EDIT_PARITY_JS = r"""(async kind => {
     }
     return out;
   };
+  if (kind !== 'code') {
+    for (let i = 0; i < 20 && !cell.querySelector(`${C.SOLVEIT.sel.cardIn} [data-rendered="true"]`); i++) await wait(50);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
   const view = measure(cell.querySelector(`${C.SOLVEIT.sel.cardIn} :is([prose], pre[data-role="message-source"], .msg-content)`));
   await ed.edit(id); await wait(800);
   /* Put the cursor at the start, as a click would, so a table or formula at the end of the cell is measured drawn, not raw. */
@@ -415,8 +434,10 @@ async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='lo
             url=url, mode=mode, assets_dir=assets_dir, session_file=session_file or auth_file, wait_ms=wait_ms,
             headed=headed, mobile=mobile,
         ) as (page, intercepted, page_errors):
+            await _wait_hydrated(page)
             record('authenticated', True, await page.eval('location.href'))
             health = await page.eval(HEALTH_PROBE_JS)
+            counts = health.get('cellCounts') or {}
             record('dialog-container-present', bool(health['hasDialogContainer']))
             if mode == 'local':
                 served = [r for r in intercepted if r.action == 'served-local']
@@ -426,16 +447,15 @@ async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='lo
                 record('core-craft-globals', not missing, f"missing={missing}" if missing else 'all present')
                 full_ed_ok = bool(await page.eval(_FULL_EDITOR_HIDDEN_JS))
 
-                ok, det, hid = await _smoke_click_editor(page, 'code', 'craftC2')
-                full_ed_ok = full_ed_ok and hid
-                record('code-cell-click-edit', ok, det)
-
-                ok, det, hid = await _smoke_click_editor(page, 'note', 'craftMd')
-                full_ed_ok = full_ed_ok and hid
-                record('note-cell-click-edit', ok, det)
+                for kind, gname in (('code', 'craftC2'), ('note', 'craftMd')):
+                    ok, det, hid = await _smoke_click_editor(page, kind, gname)
+                    full_ed_ok = full_ed_ok and hid
+                    if det.startswith('skipped') and counts.get(kind, 0) > 0: ok = False
+                    record(f'{kind}-cell-click-edit', ok, det)
 
                 for kind in ('note', 'prompt', 'code'):
                     ok, det = await _smoke_edit_parity(page, kind)
+                    if det.startswith('skipped') and counts.get(kind, 0) > 0: ok = False
                     record(f'{kind}-view-edit-parity', ok, det)
 
                 ok, det = await _smoke_native_dialog(page)
@@ -463,3 +483,55 @@ async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='lo
 def smoke_dialog(**kwargs):
     "Synchronous wrapper around `asmoke_dialog`."
     return run_sync(asmoke_dialog(**kwargs))
+
+# %% #87037930
+async def _cdp_metrics(page):
+    res = await page.Performance.getMetrics()
+    return {m['name']: m['value'] for m in (res.get('metrics', []) if isinstance(res, dict) else (res or []))}
+
+_ms = lambda t0: round((time.perf_counter() - t0) * 1000, 1)
+_recalc_ms = lambda m1, m0: round((m1.get('RecalcStyleDuration', 0) - m0.get('RecalcStyleDuration', 0)) * 1000, 1)
+
+async def aprofile_dialog(*, url=None, session_file=None, auth_file=None, mode='local', assets_dir=None, wait_ms=2000, headed=False, mobile=False):
+    "Measure boot/interaction `RecalcStyleDuration`, editor mount times, and hot-reload listener delta via CDP."
+    adir = Path(assets_dir).resolve() if assets_dir else default_assets_dir()
+    async with open_solveit(url=url, mode=mode, assets_dir=adir, session_file=session_file or auth_file,
+        wait_ms=wait_ms, headed=headed, mobile=mobile) as (page, _, page_errors):
+        await page.Performance.enable()
+        await _wait_hydrated(page)
+        boot = await _cdp_metrics(page)
+        out = dict(url=await page.eval('location.href'), mode=mode, page_errors=len(page_errors),
+            boot=dict(recalc_ms=round(boot.get('RecalcStyleDuration', 0) * 1000, 1), recalc_count=int(boot.get('RecalcStyleCount', 0)),
+                layout_ms=round(boot.get('LayoutDuration', 0) * 1000, 1), script_ms=round(boot.get('ScriptDuration', 0) * 1000, 1),
+                nodes=int(boot.get('Nodes', 0)), listeners=int(boot.get('JSEventListeners', 0))))
+        if mode != 'vanilla':
+            for kind, gname in (('code', 'craftC2'), ('note', 'craftMd')):
+                cid = await page.eval(f"(() => {{ const C = window.__craftCMCore; const c = C.allCells({{visible: true}}).find(e => C.cellMtype(e) === {json.dumps(kind)}); return c ? C.cellId(c) : null; }})()")
+                if not cid: continue
+                m0, t0 = await _cdp_metrics(page), time.perf_counter()
+                await page.eval(f"window.{gname}.edit({json.dumps(cid)})")
+                await page.wait_for(f"Boolean(window.__craftCMCore.getCellEl({json.dumps(cid)})?.querySelector('.cm-editor .cm-content'))", timeout=15)
+                wall_ms, m1 = _ms(t0), await _cdp_metrics(page)
+                await page.eval(f"window.{gname}.exit({json.dumps(cid)})")
+                await asyncio.sleep(0.15)
+                out[f'{gname}_mount'] = dict(wall_ms=wall_ms, recalc_ms=_recalc_ms(m1, m0))
+            m0, t0 = await _cdp_metrics(page), time.perf_counter()
+            for _ in range(10):
+                await page.press('j')
+                await asyncio.sleep(0.02)
+            m1 = await _cdp_metrics(page)
+            out['nav_10_j'] = dict(wall_ms=_ms(t0), recalc_ms=_recalc_ms(m1, m0))
+            craft_js = adir/'CRAFT.js'
+            if craft_js.is_file():
+                pre = await _cdp_metrics(page)
+                await page.eval(f"(() => {{ const s = document.createElement('script'); s.type = 'module'; s.textContent = {json.dumps(craft_js.read_text(encoding='utf-8'))}; document.body.appendChild(s); }})()")
+                await asyncio.sleep(0.4)
+                post = await _cdp_metrics(page)
+                out['hot_reload'] = dict(listener_delta=int(post.get('JSEventListeners', 0) - pre.get('JSEventListeners', 0)),
+                    node_delta=int(post.get('Nodes', 0) - pre.get('Nodes', 0)))
+        return out
+
+@delegates(aprofile_dialog)
+def profile_dialog(**kwargs):
+    "Synchronous wrapper around `aprofile_dialog`."
+    return run_sync(aprofile_dialog(**kwargs))

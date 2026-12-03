@@ -1,4 +1,4 @@
-"""Extracts `#| export_js`, `#| export_js_iife`, `#| export_css`, and `#| export_ft` cells from feature notebooks in `ship/craft/` into a standalone `dist/` build directory, copying any not-yet-migrated root assets so `dist/` is always complete and verifiable via `--assets-dir dist`.
+"""Extracts `#| export_js`, `#| export_js_iife`, `#| export_css`, and `#| export_ft` cells from `ship/craft/` into `dist/` alongside static `cm6/` and `vscode-icons/` assets.
 
 Docs: https://gooseLabs-ai.github.io/solveit-crafts/build.md"""
 

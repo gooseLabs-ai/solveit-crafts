@@ -4,11 +4,11 @@
 
 ## Notebook layout
 
-- `ship/01_cdp.ipynb` → `craft_dev/cdp.py` — CRAFT HTML/asset `Fetch` interception on top of `solveit-connect`, [`inspect_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#inspect_dialog), [`smoke_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#smoke_dialog)
-- `ship/02_cli.ipynb` -\> `craft_dev/cli.py` — `craft-cdp` CLI entry point (delegates auth to `solveit-connect`)
-- `ship/03_build.ipynb` → `craft_dev/build.py` — `#| export_js` / `export_js_iife` / `export_css` / `export_ft` compiler, [`build_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#build_dist), [`sync_dist_to_root()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#sync_dist_to_root), and [`deploy_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#deploy_dist)
-- `ship/craft/00_architecture.ipynb` — UI architecture map, dependency layers, and Solveit DOM/runtime contracts
-- `ship/craft/01_theme_and_tokens.ipynb` .. `20_diagnostics.ipynb` — feature-owned CRAFT UI notebooks ordered by load/cascade layer (`01_theme_and_tokens`, `02_hotkey_builtins`, `03_hotkey_manager`, `04_cm_core`, `05_dialog_chrome`, `06_file_tree`, `07_cell_presentation`, `08_tables`, `09_cell_insertion`, `10_code_editor_c2`, `11_markdown_editor`, `12_mobile`, `13_context_control`, `14_font_settings`, `15_structural_ops`, `16_navigation_reference`, `17_cell_history`, `18_tts_reader`, `19_bug_capture`, `20_diagnostics`)
+- `ship/01_cdp.ipynb` -\> `craft_dev/cdp.py`: `fastcdp` route interception on top of `solveit-connect`, [`inspect_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#inspect_dialog), [`smoke_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#smoke_dialog), [`profile_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#profile_dialog)
+- `ship/02_cli.ipynb` -\> `craft_dev/cli.py`: `craft-cdp` CLI entry point
+- `ship/03_build.ipynb` -\> `craft_dev/build.py`: asset builder ([`build_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#build_dist), [`sync_dist_to_root()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#sync_dist_to_root), [`deploy_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#deploy_dist))
+- `ship/craft/00_architecture.ipynb`: UI architecture map, load-order layers, and Solveit DOM contracts
+- `ship/craft/01_theme_and_tokens.ipynb` .. `20_diagnostics.ipynb`: feature notebooks ordered by load and cascade layer
 
 ## Quick start
 
@@ -21,7 +21,7 @@ uv run craft-cdp auth
 2. Build `dist/` from `ship/craft/*.ipynb` and run checks:
 
 ```bash
-uv run craft-cdp build              # compile ship/craft/ -> dist/ and run node --check (+ tsc if installed)
+uv run craft-cdp build              # compile ship/craft/ -> dist/ and run node --check
 uv run craft-cdp auth-status        # verify saved session
 uv run craft-cdp inspect --assets-dir dist --screenshot .craft-debug/dialog.png
 uv run craft-cdp smoke --assets-dir dist

@@ -1,4 +1,4 @@
-"""Reusable `fastcdp` async context manager (`open_solveit`), CDP `Fetch` HTML/asset interceptor (`install_craft_routes`), health probe (`inspect_dialog`), and smoke checks (`smoke_dialog`) for testing local CRAFT changes safely against any Solveit dialog.
+"""Reusable `fastcdp` async context manager (`open_solveit`), CDP `Fetch` interceptor (`install_craft_routes`), health probe (`inspect_dialog`), smoke checks (`smoke_dialog`), and profiler (`profile_dialog`).
 
 Docs: https://gooseLabs-ai.github.io/solveit-crafts/cdp.md"""
 

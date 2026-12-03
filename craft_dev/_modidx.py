@@ -70,9 +70,8 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build'],
                'assembles it into `dist/`, and which Solveit DOM and runtime contracts it relies on.'),
              ( 'Core Theme, Typography & Solveit Overlays (`CRAFT.css`)',
                'craft/theme_and_tokens.md',
-               'Base Tokyo Night Pure palette, `--craft-prose` and `--craft-code` typography scale, Encode Sans and '
-               'Iosevka webfonts, compact disclosures, and Solveit-native overlay cohesion (Find/Replace, modals, '
-               '`#vars-sb`, task lists, raw cells, and ANSI tracebacks).'),
+               'Tokyo Night Pure light/dark tokens, `--craft-prose` and `--craft-code` typography scale, Encode Sans '
+               'and Iosevka webfonts, compact disclosures, task lists, raw cells, and `pre.error` tracebacks.'),
              ( 'Solveit Built-in Hotkeys (`hotkey_builtins.js`)',
                'craft/hotkey_builtins.md',
                "Reference snapshot of Solveit's built-in keyboard shortcuts registered into `window.solveitHotkeys` so "
@@ -83,13 +82,13 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build'],
                '(`window.solveitHotkeys`).'),
              ( 'Shared CodeMirror 6 & Solveit Editor Core (`__craftCMCore`)',
                'craft/cm_core.md',
-               'Single source of truth for CM6 loading from `esm.sh`, GitHub Dark/Light syntax highlight styles, '
-               'language loaders, and shared editor/DOM utilities consumed by both `craftC2` and `craftMd`.'),
+               'CodeMirror 6 loader (local `.craft-assets/cm6/` split bundle with `esm.sh` fallback), GitHub '
+               'Dark/Light highlight styles, lazy language loaders, and shared editor/DOM utilities used by `craftC2` '
+               'and `craftMd`.'),
              ( 'Dialog Chrome, Navigation, Launcher & Accessibility (`CRAFT.js`, `CRAFT.css`)',
                'craft/dialog_chrome.md',
                'Page-level UI chrome around Solveit dialogs: mobile/desktop mode detection (`window.craftMobile`), CSS '
-               'auto-hiding top navbar, `Mod+Shift+P` command/file launcher, and CSS-hidden bottom composer '
-               '(`window.craftIdleComposer`, `Shift+I` toggle).'),
+               'auto-hiding top navbar, and `Mod+Shift+P` command/file launcher (`window.craftLauncher`).'),
              ( 'Lightweight File Tree (`solveitFileTree`)',
                'craft/file_tree.md',
                'Sidebar file browser (`Mod+b`) with keyboard navigation, context menu, drag-and-drop uploads, and '
@@ -105,10 +104,10 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build'],
                'prompt replies) and `AnswerDotAI/answerstyle` for code-cell tabular outputs.'),
              ( 'Cell Insertion, Desktop Quick-Pickers, Slash-Morph & Image Drop (`CRAFT.js`, `CRAFT.css`)',
                'craft/cell_insertion.md',
-               'Every way a desktop user creates or morphs cells: the active cell-type picker '
-               '(`window.craftInsertPreview`), hover-edge drag-to-insert and 4-option fan picker, `Shift+A`/`Shift+B` '
-               'seam quick-picker, `/c` `/n` `/p` `/r` slash-morph and click-margin escape (`window.craftDesktopUX`), '
-               'and native Monaco image-drop handoff (`window.craftImageDrop`).'),
+               'Desktop cell creation and morphing: active cell-type picker (`window.craftInsertPreview`), hover-edge '
+               'drag-to-insert and fan picker, `Alt+Shift+A`/`Alt+Shift+B` seam quick-picker, `/c` `/n` `/p` `/r` '
+               'slash-morph and click-margin escape (`window.craftDesktopUX`), and image-drop upload '
+               '(`window.craftImageDrop`).'),
              ( 'Inline CodeMirror 6 Code Editor (`craftC2`)',
                'craft/code_editor_c2.md',
                'Inline CM6 editor for Solveit code cells, sharing CM6 core loading, syntax highlight styles, language '
@@ -120,37 +119,30 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build'],
              ('Mobile Layout & Bottom Toolbar (`craftMobileBar`)', 'craft/mobile.md', ''),
              ( 'Context Control & Scoping (`window.craftContext`)',
                'craft/context_control.md',
-               "Transactional visibility engine for Solveit's per-cell hide-from-AI flags: **All-But (1.1)**, "
-               '**Context Lens (1.2)**, **Saved Context Presets (1.3)**, **Context Budget Meter (1.4)**, **"What the '
-               'AI Sees" Preview (1.5)**, and **Traceback Quick-Fix (1.6)**.'),
+               "Transactional visibility engine for Solveit's per-cell hide-from-AI flags: All-But scoping, Context "
+               'Lenses, Saved Context Presets, Context Budget Meter, "What the AI Sees" preview, and Traceback '
+               'Quick-Fix.'),
              ( 'Font Settings by Cell Type (`window.craftFonts`)',
                'craft/font_settings.md',
-               '**Feature 4.1:** Per-cell-type font family, size, line height, and weight customization for '
-               '**Prompt**, **Assistant response**, **Note**, **Code**, and **Raw** cells with live-rendered preview '
-               'cards, instant live-reload on the active dialog, `localStorage` persistence, and **Copy as CRAFT.css '
-               'snippet**.'),
+               'Per-cell-type font family, size, line height, and weight customization for Prompt, Assistant response, '
+               'Note, Code, and Raw cells with live preview cards, `localStorage` persistence, and `CRAFT.css` snippet '
+               'export.'),
              ( 'Structural Cell Operations (`window.craftStruct`)',
                'craft/structural_ops.md',
-               '**Phase 3 structural features:** **Multi-Cell Batch Bar (2.4)**, **Merge Cells (2.2)**, **Partition '
-               'Dialog — Split / Fork / Extract (2.1)**, **Send Cell(s) to Another Dialog (2.6)**, and **Drag + '
-               'Modifier & Keyboard Cell Reordering (2.3)**. *(Note: **Section-Level Actions on Markdown Headings '
-               '(2.5)** are hidden — to re-explore: planned for redesign and rebuild.)*'),
+               'Multi-Cell Batch Bar, Merge Cells, Partition Dialog (Split / Fork / Extract), Send Cell(s) to Another '
+               'Dialog, and Alt/Hyper drag and keyboard cell reordering.'),
              ( 'Navigation, Sticky Reference, Stale Badges & Scratchpad (`window.craftNavRef`)',
                'craft/navigation_reference.md',
-               '**Phase 4 navigation & reference features:** **Minimap / Outline Rail (3.1)**, **Sticky Reference Pane '
-               '(3.2)**, **Stale-Output Badges (3.4)**, and **Scratchpad / Ephemeral Cell Flag (3.5)**.'),
+               'Minimap / Outline Rail, Sticky Reference Pane, Stale-Output Badges, and Scratchpad cell flag.'),
              ( 'Per-Cell Version History & AI Edit Review (`window.craftHistory`)',
                'craft/cell_history.md',
-               '**Feature 3.3:** Snapshots cell input text in memory + `sessionStorage` on every save: Classic hooks '
-               "`/set_contents_` and `/add_runq_`, and Svelteit records each change to a cell's saved source. On "
-               'Classic, it surfaces an inline **Diff / Accept / Revert** bar on cells marked `data-diff="changed"` or '
-               '`"deleted"`; Svelteit doesn\'t mark AI-edited cells. Both frontends get a **Cell history** dialog from '
-               'the cell `…` action menu, where each snapshot can be compared with the latest one and restored.'),
+               'Snapshots cell input text in memory and `sessionStorage` on edits and runs, providing a Cell History '
+               'modal from the cell `…` action menu to diff and restore earlier snapshots (plus an inline diff bar on '
+               '`data-diff` cells).'),
              ( 'Text-to-Speech (TTS) Reader (`window.craftTTS`)',
                'craft/tts_reader.md',
-               '**Feature 4.2:** Zero-setup Web Speech API (`window.speechSynthesis`) reader for prose notes and AI '
-               'responses. Cleans Markdown/URLs/hex/paths, replaces code blocks and tables with concise spoken '
-               "placeholders, chunks by sentence to avoid Chrome's long-utterance stall bug, highlights the active "
-               'cell, and provides a compact floating player bar.'),
+               'Web Speech API (`window.speechSynthesis`) reader for prose notes and AI responses. Cleans '
+               'Markdown/URLs/paths, replaces code blocks and tables with spoken placeholders, chunks by sentence, '
+               'highlights the active cell, and provides a floating player bar.'),
              ('In-App Bug Capture Widget (`window.craftBugCapture`)', 'craft/bug_capture.md', ''),
              ('Diagnostics (`window.craftDiag`)', 'craft/diagnostics.md', '')]}

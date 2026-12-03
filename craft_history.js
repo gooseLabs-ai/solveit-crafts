@@ -7,11 +7,11 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hist_modal": "<dial
 window.craftHistory?.disable?.();
 const CORE = window.__craftCMCore;
 if (!CORE || !CORE.qs(CORE.SOLVEIT.sel.dialog) || !CORE.features.isEnabled('cell-history')) return;
-const {el, qsa, on, store, mountTpl, mountModal, onCells, notify, notifyErr, kid, normId, cellId, getCellEl, allCells, primaryCell, sv, getSource, saveInputContents} = CORE;
+const {el, qsa, on, store, mountTpl, mountModal, onCells, notify, notifyErr, dlgKey, normId, cellId, getCellEl, allCells, primaryCell, sv, getSource, saveInputContents} = CORE;
 const ac = new AbortController(), sig = {signal: ac.signal};
 const rawText = c => getSource(cellId(c));
 
-const HIST_KEY = () => `craft-cell-hist:${kid() || location.pathname}`;
+const HIST_KEY = () => `craft-cell-hist:${dlgKey()}`;
 const MAX_PER_CELL = 25;
 
 const historyMap = new Map(Object.entries(store.json(HIST_KEY(), {}, sessionStorage) || {}));
@@ -200,7 +200,7 @@ window.craftHistory = {
   __loaded: true,
   open: openHistory,
   snapshots: id => [...(historyMap.get(normId(id)) || [])],
-  recordSnapshot,
+  recordSnapshot, renderLineDiff,
   restoreText,
   disable() {
     ac.abort(); offDom?.(); offEdits?.(); offRuns?.(); offMenu?.();

@@ -27,6 +27,8 @@ dev = [
     "fastship>=0.1.23",
     "fastaistyle>=0.0.21",
     "aidialog>=0.0.45",
+    "aai-coding>=0.1.3",
+    "clikernel>=0.2.22",
 ]
 deploy = [
     "solveit-connect",

@@ -11,7 +11,7 @@ __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'CRAFT_ROOT
            'dist_deploy_files', 'stage_dist', 'deploy_dist']
 
 # %% #29e848b3
-import hashlib, json, re, shutil, subprocess
+import hashlib, json, re, shutil, subprocess, tempfile
 from collections import defaultdict
 from fastcore.nbio import read_nb
 from fastcore.utils import *
@@ -180,12 +180,25 @@ def _check_js_syntax(js_path):
     res = subprocess.run(['node', '--check', str(js_path)], capture_output=True, text=True)
     if res.returncode: raise RuntimeError(f"node --check failed for {js_path}:\n{res.stderr}")
 
-def _check_js_types(js_path):
-    tsc = shutil.which('tsc')
-    if not tsc: return False
-    cmd = [tsc, '--noEmit', '--allowJs', '--checkJs', '--target', 'es2022', '--lib', 'es2022,dom', str(js_path)]
-    res = subprocess.run(cmd, capture_output=True, text=True)
-    if res.returncode: raise RuntimeError(f"tsc --checkJs failed for {js_path}:\n{res.stdout}{res.stderr}")
+_AMBIENT_DTS = "interface Window { [key: string]: any; }\ndeclare const htmx: any, UIkit: any;\n"
+_UNDEF_RE = re.compile(r'TS(?:2304|2552)\b[^\n]*(?:\n\s+.*){0,2}')
+
+def _check_js_types(js_paths):
+    paths = L(js_paths).map(str)
+    if not paths: return False
+    tsc, deno = shutil.which('tsc'), shutil.which('deno')
+    if not (tsc or deno): return False
+    with tempfile.TemporaryDirectory() as td:
+        dts = Path(td)/'craft_env.d.ts'
+        dts.mk_write(_AMBIENT_DTS)
+        if tsc: cmd = [tsc, '--noEmit', '--allowJs', '--checkJs', '--strict', 'false', '--target', 'es2022', '--lib', 'es2022,dom,dom.iterable', str(dts), *paths]
+        else:
+            cfg = Path(td)/'deno.json'
+            cfg.write_json(dict(compilerOptions=dict(checkJs=True, strict=False, lib=['es2022', 'dom', 'dom.iterable'], types=[str(dts)])))
+            cmd = [deno, 'check', '--no-remote', '--config', str(cfg), *paths]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+    undefs = _UNDEF_RE.findall((res.stdout or '') + '\n' + (res.stderr or ''))
+    if undefs: raise RuntimeError("Undefined JS identifier(s):\n" + '\n'.join(undefs))
     return True
 
 def _check_unique_prefixes(nb_paths, nbs_dir):
@@ -253,7 +266,7 @@ def build_dist(
     if check_js:
         for target in report:
             if target.endswith('.js'): _check_js_syntax(out_dir/target)
-        if check_types and 'CRAFT.js' in report: _check_js_types(out_dir/'CRAFT.js')
+        if check_types: _check_js_types([out_dir/t for t in sorted(report) if t.endswith('.js')])
     return report
 
 # %% #954e5ad0

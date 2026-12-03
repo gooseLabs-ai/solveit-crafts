@@ -52,7 +52,6 @@ window.craftInlineNote?.disable?.();
     normValue: normalizeText,
     getCard: (el, key) => getCard(el, parseKey(key).part),
     getText: (el, key) => getCellText(el, parseKey(key).part),
-    getInput: (el, key) => el?.querySelector(parseKey(key).part === 'out' ? 'form [name="output"]' : 'form [name="content"]'),
     saveState: (m, k, rec) => m.set(k, {state: rec.view.state, kind: rec.kind}),
     getStateDoc: st => st.state.doc.toString(),
     applySaveState: (key, st) => {
@@ -101,7 +100,6 @@ window.craftInlineNote?.disable?.();
     domAttrs: ['data-diff', 'data-type', 'data-running'],
     inDialog: true,
     pointerEdit: {
-      ignoreMods: true,
       ignoreSel: 'a, button, summary, input, select, textarea, label, [role="button"], .craft-md-host, .craft-c2-host, .copy-wrap > button',
       resolveTarget: e => {
         const body = e.target.closest?.(`article.message:is([data-type="note"],[data-type="prompt"],[data-type="raw"]) .pane.input ${SOLVEIT.sel.msgBody}`);
@@ -784,22 +782,7 @@ window.craftInlineNote?.disable?.();
     const isOut = part === 'out';
     const isMd = kind !== 'raw';
 
-    const autoSurroundExt = view.EditorView.inputHandler.of((v, _from, _to, text) => {
-      if (v.state.readOnly || text.length !== 1 || !SURROUND_PAIRS[text]) return false;
-      const sel = v.state.selection;
-      if (!sel.ranges.some(r => !r.empty)) return false;
-      const close = SURROUND_PAIRS[text];
-      const tr = v.state.changeByRange(r => {
-        if (r.empty) return {changes: {from: r.from, to: r.to, insert: text}, range: state.EditorSelection.cursor(r.from + 1)};
-        const inner = v.state.doc.sliceString(r.from, r.to);
-        return {
-          changes: {from: r.from, to: r.to, insert: text + inner + close},
-          range: state.EditorSelection.range(r.from + 1, r.to + 1),
-        };
-      });
-      v.dispatch(tr);
-      return true;
-    });
+    const autoSurroundExt = CORE.autoSurroundExt(cm, SURROUND_PAIRS);
 
     const jumpLastKey = isMac ? 'Ctrl-Shift-ArrowUp' : 'Mod-Shift-ArrowUp';
     const solveitKeys = state.Prec.high(view.keymap.of([
@@ -957,9 +940,12 @@ window.craftInlineNote?.disable?.();
     await exitCell(key);
     const {id} = parseKey(ref?.key || key);
     const el = getCellEl(id);
-    if (el) {
-      await CORE.addCell({msgid: id, position: 'after', content: '', msgType: 'note'});
-    }
+    if (!el) return;
+    const msgType = CORE.cellMtype(el) === 'raw' ? 'raw' : 'note';
+    const before = new Set(CORE.allCells().map(cellId));
+    await CORE.addCell({msgid: id, position: 'after', content: '', msgType});
+    const added = await CORE.waitForNewCell(before, 3000);
+    if (added) openCell(cellId(added), {toEnd: true}, 'in');
   }
 
   const saveAndRun = (id, cmd) => ed.saveAndRun(makeKey(id, 'in'), cmd);
@@ -1285,9 +1271,10 @@ window.craftInlineNote?.disable?.();
     window.getSelection()?.removeAllRanges();
     openCell(cellId(el), {caretHint: captureCaretHint(content, e.clientX, e.clientY)}, 'out');
   };
-  document.addEventListener('dblclick', onReplyDblClick);
+  document.addEventListener('dblclick', onReplyDblClick, true);
 
   window.craftMd = {
+    __loaded: true,
     manages: (id, part = 'in') => managesPart(getCellEl(id), partOf(part)),
     edit: (id, opts, part = 'in') => openCell(id, opts, part),
     editOutput: (id, opts) => openCell(id, opts, 'out'),
@@ -1303,7 +1290,7 @@ window.craftInlineNote?.disable?.();
     disable() {
       CORE.setComposerHidden('craftMd', false);
       unsubSoftBreaks();
-      document.removeEventListener('dblclick', onReplyDblClick);
+      document.removeEventListener('dblclick', onReplyDblClick, true);
       ed.disable();
       delete window.craftMd;
     },

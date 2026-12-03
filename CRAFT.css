@@ -1,4 +1,4 @@
-:root { --craft-build: "467f141a8587"; }
+:root { --craft-build: "d65556dd62d5"; }
 /* ── answerui (scoped to .craft-ui) ───────────────────────────── */
 html.dark .craft-ui { color-scheme: dark; }
 html:not(.dark) .craft-ui { color-scheme: light; }
@@ -343,7 +343,7 @@ dialog::backdrop { background: oklch(from var(--n2) l c h / .4); }
   --craft-font-note-lh: var(--craft-prose-lh);
   --craft-font-note-weight: 360;
   --craft-font-code-family: var(--craft-code-family);
-  --craft-font-code-size: var(--craft-prose);
+  --craft-font-code-size: var(--craft-code);
   --craft-font-code-lh: var(--craft-code-lh);
   --craft-font-code-weight: 400;
   --craft-font-raw-family: var(--craft-code-family);
@@ -362,15 +362,22 @@ dialog::backdrop { background: oklch(from var(--n2) l c h / .4); }
   --craft-fg: #24292e;
   --craft-fg-strong: #1f2328;
   --craft-muted: #57606a;
-  --craft-muted-soft: #57606a88;
-  --craft-placeholder: #57606a66;
+  --craft-fg-muted: var(--craft-muted);
+  --craft-muted-soft: #636c76;
+  --craft-placeholder: #6e7781;
+  --craft-comment: #57606a;
   --craft-border: #d0d7de;
   --craft-border-soft: #eaeef2;
   --craft-accent: #0969da;
-  --craft-accent-soft: #0969da10;
+  --craft-accent-soft: #0969da14;
   --craft-accent-bg: #ddf4ff;
-  --craft-accent-border: #0969da44;
-  --craft-accent-muted: #0969da77;
+  --craft-accent-border: #0969da55;
+  --craft-accent-muted: #216fd6;
+  --craft-hover-ring: #24292e2e;
+  --craft-sel-ring: #0969dacc;
+  --craft-sel-glow: #0969da18;
+  --craft-edit-ring: #1a7f37cc;
+  --craft-edit-glow: #1a7f3718;
   --craft-cyan: #0550ae;
   --craft-purple: #8250df;
   --craft-amber: #9a6700;
@@ -403,16 +410,23 @@ html.dark {
   --craft-fg: #cfc9c2;
   --craft-fg-strong: #ffffff;
   --craft-muted: #9aa5ce;
+  --craft-fg-muted: var(--craft-muted);
   --craft-meta-fg: #b8c0e0;
-  --craft-muted-soft: #cfc9c255;
-  --craft-placeholder: #cfc9c244;
+  --craft-muted-soft: #8892b6;
+  --craft-placeholder: #7e88ac;
+  --craft-comment: #8c96ba;
   --craft-border: #292e42;
   --craft-border-soft: #24283b;
   --craft-accent: #7aa2f7;
-  --craft-accent-soft: #7aa2f712;
+  --craft-accent-soft: #7aa2f718;
   --craft-accent-bg: #292e42;
-  --craft-accent-border: #7aa2f766;
-  --craft-accent-muted: #7aa2f777;
+  --craft-accent-border: #7aa2f777;
+  --craft-accent-muted: #7aa2f7cc;
+  --craft-hover-ring: #ffffff2e;
+  --craft-sel-ring: #7aa2f7c4;
+  --craft-sel-glow: #7aa2f714;
+  --craft-edit-ring: #9ece6acc;
+  --craft-edit-glow: #9ece6a18;
   --craft-cyan: #7dcfff;
   --craft-purple: #bb9af7;
   --craft-amber: #e0af68;
@@ -471,6 +485,7 @@ main.notebook article.message [prose] {
   font-variant-numeric: lining-nums;
 }
 main.notebook article.message [prose] :is(strong, b, th, h1, h2, h3, h4, h5, h6) { color: var(--craft-fg-strong); }
+main.notebook article.message [prose] a { color: var(--craft-cyan); }
 main.notebook article.message pre.code,
 main.notebook article.message code {
   font-family: var(--craft-code-family);
@@ -481,9 +496,12 @@ main.notebook section.composer {
   background: var(--craft-recessed);
   border-color: var(--craft-border);
 }
-/* Cells sit on the page canvas as in Classic, with no slab, outline or stripe. Outputs sit on answerui's raised surface. */
-main.notebook article.message .message-body { border-color: transparent; }
+/* Cells sit on the page canvas as in Classic, with no slab, outline or stripe. Suppress Svelteit's -14px ::before border protrusion so borders never bleed into adjacent cells; 07_cell_presentation draws inset:0 selection/edit rings. */
+:is(main.notebook article.message, #craft-ref-pane) .message-body { border-color: transparent !important; }
+main.notebook article.message:is(.selected, .edited, [aria-current="true"])::before { display: none !important; content: none !important; }
+main.notebook article.message, main.notebook article.message:focus, main.notebook article.message:focus-visible { outline: none !important; }
 main.notebook article.message .pane.output > .message-body { background: var(--color-surface); }
+main.notebook article.message[data-type="prompt"] .pane.output > .message-body { padding-inline-start: 10px; }
 main.notebook article.message .pane.output :is([prose] :not(pre) > code, .craft-md-host .craft-md-inline-code) { background: var(--color-background); box-shadow: inset 0 0 0 1px var(--color-border); }
 main.notebook article.message .pane.output [prose] pre { position: relative; background: var(--color-background); box-shadow: inset 0 0 0 1px var(--color-border); }
 /* The reply editor draws that box line by line: the fill and side edges on each code line, a top edge on the first shown line, a bottom edge on the last, and nothing on a hidden opening fence. */
@@ -492,14 +510,14 @@ main.notebook article.message .pane.output .craft-md-host .cm-line.craft-md-code
 main.notebook article.message .pane.output .craft-md-host .cm-line:is(.craft-md-codeblock-first:not(.craft-md-fence-hidden), .craft-md-codeblock-first.craft-md-fence-hidden + .cm-line) { box-shadow: inset 1px 0 var(--color-border), inset -1px 0 var(--color-border), inset 0 1px var(--color-border); }
 main.notebook article.message .pane.output .craft-md-host .cm-line.craft-md-codeblock-line.craft-md-codeblock-last { box-shadow: inset 1px 0 var(--color-border), inset -1px 0 var(--color-border), inset 0 -1px var(--color-border); }
 main.notebook article.message .pane.output [prose] pre.copy-wrap > .craft-fence-add { position: absolute; }
-/* Cells fill the page. Desktop text is a fixed 22px so that browser zoom scales it; a size tied to the window width would cancel zoom out. At 22px, a 1440px window holds 120 code characters per line: the width fastai style's chkstyle wraps code to. Raw cells and code outputs are 14/16 of that size. Mobile keeps its own sizes. */
-html:has(main.notebook):not(.craft-mobile) { --craft-prose: 22px; --craft-code: calc(var(--craft-prose) * 0.875); }
+/* Desktop text uses a fixed 16px prose / 14px code scale (matching :root) so browser zoom scales it predictably without inflated layout density. Mobile keeps its own sizes. */
+html:has(main.notebook):not(.craft-mobile) { --craft-prose: 16px; --craft-code: calc(var(--craft-prose) * 0.875); }
 main.notebook article.message[data-type="code"] .pane.output { font-size: var(--craft-code); }
 /* A cell's outputs render as sibling blocks with no spacing, so a gap shows where one output ends and the next begins. */
 main.notebook article.message .pane.output > .message-body > * + * { margin-block-start: 0.5em; }
 /* The reply editor replaces the hidden view in place, so it takes the view's position, not a following block's gap. */
 main.notebook article.message .pane.output > .message-body > .craft-md-host { margin-block-start: 0; }
-main.notebook article.message .message-id { color: var(--craft-muted); }
+main.notebook article.message .message-id { color: var(--craft-muted); top: 2px !important; right: 34px !important; font-size: 11px; line-height: 1; }
 /* CRAFT's notices on Svelteit (see `notify` in 04_cm_core): answerui alerts stacked at the bottom right. */
 #craft-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1300; display: flex; flex-direction: column; gap: 8px; max-width: min(420px, 90vw); }
 #craft-toasts > [alert] { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
@@ -508,19 +526,28 @@ main.notebook article.message .message-pane > .message-controls { display: none;
 main.notebook article.message .message-pane { grid-template-columns: minmax(0, 1fr); }
 main.notebook article.message .message-pane > .message-body { grid-column: 1; }
 /* Prompt text and replies read in answerui's vivid ladder, blended into body text: blue for the prompt, purple for the reply. */
+main.notebook article.message[data-type="prompt"] .pane.input > .message-body { border-inline-start: 2.5px solid var(--craft-accent-border); padding-inline-start: 10px; }
 main.notebook article.message[data-type="prompt"] .pane.input :is([prose], .craft-md-host .cm-editor) { color: color-mix(in oklab, var(--n2) 55%, oklch(from var(--v1) l c 265)); }
 main.notebook article.message[data-type="prompt"] .pane.output :is([prose], .craft-md-host .cm-editor) { color: color-mix(in oklab, var(--n2) 55%, oklch(from var(--v1) l c 300)); }
-/* Space between cells clears Svelteit's selection outline, which reaches 14px above the cell to wrap its ID. */
+/* Default spacing between unchained cells; 07_cell_presentation tightens chained cells without border bleed. */
 main.notebook section.messages > article.message { margin-block-end: var(--space1); }
 main.notebook article.message [prose] ::marker { color: oklch(from var(--v1) l c var(--message-hue)); }
-/* Markdown tables: a header band on the raised surface and a border on every cell. */
-html:has(main.notebook) main.notebook article.message [prose] table :is(th, td) { border: 1px solid var(--color-border); }
-html:has(main.notebook) main.notebook article.message [prose] table thead th { background: var(--color-surface); padding: 0.375em 0.5em; }
+html:has(main.notebook):not(.craft-mobile):not(.craft-wide-layout) main.notebook section.messages { max-width: 1040px; width: 100%; margin-inline: auto; padding-inline: 28px; box-sizing: border-box; }
+main.notebook article.message > button.heading-toggle { top: 6px !important; left: -22px !important; width: 20px !important; height: 20px !important; color: var(--craft-muted); }
+@media (max-width: 1120px) { main.notebook article.message > button.heading-toggle { left: 2px !important; } }
+html.dark :is(main.notebook article.message, #craft-ref-pane) pre.code :is(span[style*="106, 115, 125"], span[style*="106,115,125"]) { color: var(--craft-comment) !important; }
 
 /* ── 1. Canvas and scroller ─────────────────────────────────────────── */
 html, body { background-color: var(--craft-bg) !important; }
 
 /* %% ship/craft/01_theme_and_tokens.ipynb #7030195b */
+/* Compact disclosures: borderless, tight stacking */
+main.notebook article.message :is(details[data-panel], .tool-usage-details, details) { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+main.notebook article.message details > summary { margin: 0; padding: 0.05em 0; }
+main.notebook article.message details[open] { margin: 0.15em 0; padding: 0.1em 0 0.1em 0.6em; }
+
+
+
 /* Encode Sans: all non-code UI and prose; condensed + lining numerals scoped to .prose only. */
 @font-face { font-family: 'Craft Encode Sans'; font-style: normal; font-weight: 100 900; font-stretch: 75% 125%; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/encodesans/EncodeSans%5Bwdth%2Cwght%5D.ttf') format('truetype'); }
 html, body { font-family: var(--craft-prose-family) !important; font-weight: 360; }
@@ -548,7 +575,15 @@ main.notebook article.message[data-type="raw"] .pane.input {
 main.notebook article.message[data-type="raw"] :is([data-role="message-source"], pre, code) {
   font-variant-ligatures: none;
 }
-
+/* Task lists: suppress duplicate ::marker bullets next to checkboxes */
+main.notebook article.message [prose] :is(ul.task-list, ul:has(> li > input[type="checkbox"])) { list-style: none !important; padding-left: 0.25em !important; }
+main.notebook article.message [prose] li:has(> input[type="checkbox"])::marker { content: none !important; }
+main.notebook article.message [prose] li > input[type="checkbox"] { accent-color: var(--craft-accent); margin-right: 0.4em; }
+/* Traceback output: compact quick-fix button & readable multi-tone hierarchy */
+main.notebook article.message .pane.output > .craft-tb-fix-btn { width: fit-content !important; justify-self: start; }
+main.notebook article.message .pane.output pre.error { color: var(--craft-fg) !important; border-inline-start: 2px solid var(--craft-red); padding-inline-start: 10px; }
+main.notebook article.message .pane.output pre.error > span:first-child { color: var(--craft-muted); }
+main.notebook article.message .pane.output pre.error > :is(span:has(+ span:last-child:empty), span:last-child:not(:empty)) { color: var(--craft-red) !important; font-weight: 600; }
 /* ── 17. Accessibility: High-Contrast ANSI Traceback Remapping (dark) ─ */
 html.dark .pane.output pre span[style*="rgb(187,0,0)"],
 html.dark .pane.output pre span[style*="rgb(187, 0, 0)"],
@@ -600,14 +635,14 @@ html.craft-mobile .craft-menu {
   width: 100%; min-width: 0; max-width: 100%; max-height: 70dvh; overflow-y: auto;
   margin: 0;
   padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
-  border: 0; border-top: 1px solid #ffffff1c;
+  border: 0; border-top: 1px solid var(--craft-border);
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -12px 36px #000b;
   box-sizing: border-box;
 }
 html.craft-mobile .craft-menu::before {
   content: ""; display: block; width: 36px; height: 4px; margin: 0 auto 10px;
-  border-radius: 999px; background: #ffffff30;
+  border-radius: 999px; background: var(--craft-border);
 }
 html.craft-mobile .craft-ui.craft-menu button, html.craft-mobile .craft-menu button { padding: 12px 14px; font-size: 15px; border-radius: 8px; }
 
@@ -662,13 +697,13 @@ main.notebook article.message[data-type="raw"] :is([data-role="message-source"],
 /* Native <dialog> renders in the browser top layer; no z-index needed. */
 .hk-modal { width: min(560px, calc(100vw - 32px)); max-height: 74vh; display: flex; flex-direction: column; font-size: 13px; line-height: 1.4; }
 .hk-head { display: flex; align-items: baseline; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--craft-border); }
-.hk-sub { font-size: 11px; opacity: .6; }
+.hk-sub { font-size: 11px; color: var(--craft-muted); }
 .hk-close { margin-left: auto; background: transparent; border: 0; color: inherit; cursor: pointer; }
 .hk-body { overflow: auto; padding: 4px 16px; }
-.hk-group { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .55; margin: 12px 0 4px; }
+.hk-group { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--craft-muted); margin: 12px 0 4px; }
 .hk-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--craft-border-soft); }
 .hk-row:last-child { border-bottom: 0; }
-.hk-suppress { opacity: .55; }
+.hk-suppress { color: var(--craft-muted); }
 .hk-suppress.on { opacity: 1; background: var(--craft-accent); border-color: var(--craft-accent); color: var(--craft-recessed); }
 .hk-label { flex: 1; }
 .hk-combo kbd { background: var(--craft-kbd-bg); border: 1px solid var(--craft-border); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; font-family: inherit; font-size: 12px; margin-right: 3px; }
@@ -699,6 +734,12 @@ html.craft-mobile .hk-overlay { padding: 8px; }
 /* Hide Svelteit bottom composer while inline CM6 is active (window.monaco stays intact for diff viewer) */
 html.craft-cm6-svelteit main.notebook section.composer { display: none !important; }
 
+/* Desktop left selection rail: 18px gutter selects/multi-selects cells without opening inline CM6; prevent Shift+Click text-selection bleed */
+html:not(.craft-mobile) main.notebook section.messages > article.message { position: relative; padding-left: 18px; }
+html:not(.craft-mobile) main.notebook section.messages > article.message::before { content: ""; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 3.5px; border-radius: 999px; background: transparent; transition: background .12s ease; pointer-events: none; }
+html:not(.craft-mobile) main.notebook section.messages > article.message:hover::before { background: var(--craft-border-soft, #7aa2f733); }
+html:not(.craft-mobile) main.notebook section.messages > article.message:is(.selected, [aria-current="true"])::before { background: var(--craft-accent, #7aa2f7); }
+
 /* Shared save-status dot & error bar */
 article.message[data-c2-save="error"] .pane.input,
 article.message .pane[data-md-save="error"] { box-shadow: inset 2px 0 0 var(--craft-amber) !important; }
@@ -717,40 +758,22 @@ html.craft-mobile .craft-cm-host .cm-content { white-space: pre-wrap !important;
 html.craft-mobile .craft-cm-host .cm-search :is(input, button) { font-size: 14px; padding: 6px 8px; }
 
 /* %% ship/craft/05_dialog_chrome.ipynb #e965a7e0 */
-/* Reserve top-right space inside desktop top nav so #craft-mobile-toggle never overlaps header buttons. */
-html:not(.craft-mobile) header.notebook-header {
-  padding-right: 44px !important;
-  box-sizing: border-box;
+/* Slim visible desktop header by default; opt-in pure-CSS auto-hide when html.craft-autohide-header is active. */
+html:not(.craft-mobile):not(.craft-autohide-header) header.notebook-header { position: sticky; top: 0; z-index: 40; }
+html.craft-autohide-header:not(.craft-mobile) header.notebook-header {
+  padding-right: 44px !important; box-sizing: border-box; position: fixed !important; top: 0; left: 0; right: 0; z-index: 40;
+  opacity: 0; pointer-events: auto; transform: translateY(calc(-100% + 6px)); transition: opacity .18s ease .7s, transform .18s ease .7s;
 }
+html.craft-autohide-header:not(.craft-mobile) header.notebook-header:is(:hover, :focus-within, .nav-shown),
+html.craft-autohide-header:not(.craft-mobile) body:has(header.notebook-header [role="menu"]:not([hidden]), [data-bits-menu-content], [data-radix-popper-content-wrapper]) header.notebook-header { opacity: 1; transform: none; transition-delay: 0s; }
+html.craft-autohide-header:not(.craft-mobile) header.notebook-header > * { pointer-events: none; }
+html.craft-autohide-header:not(.craft-mobile) header.notebook-header:is(:hover, :focus-within, .nav-shown) > *,
+html.craft-autohide-header:not(.craft-mobile) body:has(header.notebook-header [role="menu"]:not([hidden]), [data-bits-menu-content], [data-radix-popper-content-wrapper]) header.notebook-header > * { pointer-events: auto; }
+body:has(dialog.craft-overlay[open]) header.notebook-header { opacity: 0 !important; pointer-events: none !important; }
 
-/* ── Top nav: pure-CSS auto-hiding overlay on Svelteit header.notebook-header ── */
-html:not(.craft-mobile) header.notebook-header {
-  position: fixed !important;
-  top: 0; left: 0; right: 0;
-  z-index: 40;
-  opacity: 0;
-  pointer-events: auto;
-  transform: translateY(calc(-100% + 6px));
-  transition: opacity 0.18s ease 0.7s, transform 0.18s ease 0.7s;   /* 700ms grace period before fading out */
-}
-html:not(.craft-mobile) header.notebook-header:is(:hover, :focus-within, .nav-shown),
-html:not(.craft-mobile) body:has(header.notebook-header [role="menu"]:not([hidden]), [data-bits-menu-content], [data-radix-popper-content-wrapper]) header.notebook-header {
-  opacity: 1;
-  transform: none;
-  transition-delay: 0s;
-}
-html:not(.craft-mobile) header.notebook-header > * { pointer-events: none; }
-html:not(.craft-mobile) header.notebook-header:is(:hover, :focus-within, .nav-shown) > *,
-html:not(.craft-mobile) body:has(header.notebook-header [role="menu"]:not([hidden]), [data-bits-menu-content], [data-radix-popper-content-wrapper]) header.notebook-header > * {
-  pointer-events: auto;
-}
-body:has(dialog.craft-overlay[open]) header.notebook-header {
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-
-/* Desktop mobile-view toggle positioning and icon swap (pure CSS) */
-html:not(.craft-mobile) #craft-mobile-toggle { left: auto; right: 10px; top: 6px; }
+/* Desktop mobile-view toggle: docked inside header .global-actions when present, else top-right */
+html:not(.craft-mobile) header.notebook-header .global-actions #craft-mobile-toggle { position: static; flex: none; margin-left: 2px; }
+html:not(.craft-mobile) body > #craft-mobile-toggle { left: auto; right: 10px; top: 6px; }
 html.craft-mobile #craft-mobile-toggle .craft-icon-phone,
 html:not(.craft-mobile) #craft-mobile-toggle .craft-icon-desk { display: none !important; }
 
@@ -760,8 +783,8 @@ html.craft-mobile header.notebook-header {
   height: auto !important; min-height: 48px !important;
   flex-wrap: wrap !important; align-items: center; gap: 6px 10px;
   padding: calc(6px + env(safe-area-inset-top, 0px)) 54px 6px 12px !important;
-  background: var(--craft-recessed) !important; border-bottom: 1px solid #ffffff14 !important;
-  box-shadow: 0 8px 24px #0009;
+  background: var(--craft-recessed) !important; border-bottom: 1px solid var(--craft-border) !important;
+  box-shadow: var(--craft-shadow);
   opacity: 0; pointer-events: none; transform: translateY(-100%);
   transition: opacity .16s ease, transform .16s ease;
 }
@@ -771,7 +794,7 @@ html.craft-mobile.craft-nav-open header.notebook-header > * { pointer-events: au
 
 /* ── Launcher (⌘⇧P) ─────────────────────────────────────────────────── */
 #solveit-launcher .solveit-launcher-card { width: min(640px, 92vw); background: var(--craft-bg); border-radius: 8px; overflow: hidden; }
-#solveit-launcher input { box-sizing: border-box; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid #ffffff14; outline: 0; background: transparent; color: var(--craft-fg); font-size: 14px; }
+#solveit-launcher input { box-sizing: border-box; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--craft-border); outline: 0; background: transparent; color: var(--craft-fg); font-size: 14px; }
 #solveit-launcher ul { max-height: 50vh; overflow-y: auto; margin: 0; padding: 4px; list-style: none; }
 #solveit-launcher li { display: flex; align-items: baseline; gap: 10px; padding: 5px 10px; border-radius: 4px; color: var(--craft-fg); font-size: 12.5px; cursor: pointer; }
 #solveit-launcher li[aria-selected="true"] { background: var(--craft-hover); }
@@ -781,14 +804,15 @@ html.craft-mobile.craft-nav-open header.notebook-header > * { pointer-events: au
 #solveit-launcher li.kind-dialog .hint { color: var(--craft-purple); }
 #solveit-launcher li.empty { color: var(--craft-muted-soft); cursor: default; }
 
-/* ── Shared floating top-right nav icon buttons (#craft-mobile-toggle & #craft-insert-preview) ── */
+/* ── Shared nav icon buttons (#craft-mobile-toggle & #craft-insert-preview) ── */
 .craft-nav-icon-btn {
   position: fixed; z-index: 955; width: 28px; height: 26px; display: grid; place-items: center;
-  border: 0; border-radius: 4px; background: transparent; color: #9b9cab; opacity: .4; padding: 0;
-  cursor: pointer; transition: opacity .15s ease, color .15s ease;
+  border: 0; border-radius: 4px; background: transparent; color: var(--craft-muted); opacity: .88; padding: 0;
+  cursor: pointer; transition: opacity .15s ease, color .15s ease, background-color .15s ease;
 }
 .craft-nav-icon-btn:is(:hover, :focus-visible),
-body:has(header.notebook-header:is(:hover, :focus-within, .nav-shown)) .craft-nav-icon-btn { opacity: 1; color: #e0e0e8; }
+body:has(header.notebook-header:is(:hover, :focus-within, .nav-shown)) .craft-nav-icon-btn { opacity: 1; color: var(--craft-fg-strong); }
+.craft-nav-icon-btn:hover { background: var(--craft-hover); }
 .craft-nav-icon-btn:focus-visible { outline: 1px solid var(--craft-accent); outline-offset: 2px; }
 
 /* Move the desktop/mobile toggle into the revealed top nav instead of floating over cells. */
@@ -796,7 +820,7 @@ html.craft-mobile #craft-mobile-toggle {
   top: calc(8px + env(safe-area-inset-top, 0px));
   left: auto; right: 10px; z-index: 970;
   width: 36px; height: 36px; border-radius: 8px;
-  background: #242638; border: 1px solid #ffffff28;
+  background: var(--craft-raised); border: 1px solid var(--craft-border);
   color: var(--craft-fg);
   opacity: 0; pointer-events: none; transform: translateY(-100%);
   transition: opacity .16s ease, transform .16s ease;
@@ -814,71 +838,40 @@ html.craft-mobile #solveit-launcher li .hint { display: none; }
 /* %% ship/craft/06_file_tree.ipynb #445de251 */
 /* ── Lightweight file tree prototype ─────────────────────────────────── */
 .solveit-tree-row-more { display: none; }
-.solveit-tree-workspace {
-  display: flex;
-  flex: 1 1 0%;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-.solveit-tree-workspace > .overflow-y-auto { flex: 1 1 0%; min-width: 0; min-height: 0; }
 #solveit-file-tree-panel {
-  position: relative;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  flex: 0 0 0;
-  width: 0;
-  min-width: 0;
-  max-width: 90vw;
-  height: 100%;
-  padding: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-  visibility: hidden;
-  pointer-events: none;
-  background: var(--craft-surface);
-  color: var(--craft-fg);
-  box-shadow: none;
-  transition: flex-basis .16s ease, padding .16s ease;
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 1090; display: flex; flex-direction: column; flex: 0 0 0;
+  width: 0; min-width: 0; max-width: 90vw; height: 100%; padding: 0; box-sizing: border-box; overflow: hidden;
+  visibility: hidden; pointer-events: none; background: var(--craft-surface); color: var(--craft-fg); box-shadow: none;
 }
-#solveit-file-tree-panel.open {
-  flex: 0 0 auto;
-  width: var(--solveit-tree-w, min(320px, 90vw));
-  min-width: 200px;
-  padding: 10px 10px 0 8px;
-  visibility: visible;
-  pointer-events: auto;
-  border-right: 1px solid #ffffff10;
-  box-shadow: 8px 0 24px #0008;
-}
-body:has(main.notebook) > #solveit-file-tree-panel { position: fixed; top: 0; left: 0; bottom: 0; z-index: 1090; }
-#solveit-file-tree-panel.resizing { transition: none; user-select: none; }
+#solveit-file-tree-panel.open { width: var(--solveit-tree-w, min(300px, 38vw)); min-width: 200px; padding: 10px 10px 0 8px; visibility: visible; pointer-events: auto; border-right: 1px solid var(--craft-border); }
+html:not(.craft-mobile) body:has(> #solveit-file-tree-panel.open):not(:has(#solveit-temp-editor[open])) main.notebook { margin-left: var(--solveit-tree-w, min(300px, 38vw)); transition: margin-left .14s ease; }
+html.craft-autohide-header:not(.craft-mobile) body:has(> #solveit-file-tree-panel.open):not(:has(#solveit-temp-editor[open])) header.notebook-header { left: var(--solveit-tree-w, min(300px, 38vw)); }
+#solveit-file-tree-panel.resizing, html:not(.craft-mobile) body:has(> #solveit-file-tree-panel.open.resizing) main.notebook { transition: none; user-select: none; }
 #solveit-file-tree-panel > :not(#solveit-file-tree):not(.solveit-tree-resizer) { flex: 0 0 auto; }
 #solveit-file-tree-panel .solveit-tree-resizer {
   position: absolute; top: 0; right: -2px; bottom: 0; width: 6px; z-index: 60;
   cursor: col-resize; background: transparent; transition: background .12s ease;
 }
 #solveit-file-tree-panel .solveit-tree-resizer:hover,
-#solveit-file-tree-panel.resizing .solveit-tree-resizer { background: #7aa2f788; }
+#solveit-file-tree-panel.resizing .solveit-tree-resizer { background: var(--craft-accent-border); }
 #solveit-file-tree-panel > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 #solveit-file-tree-panel .solveit-tree-brand { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; min-width: 0; }
 #solveit-file-tree-panel .solveit-tree-appname { flex: 0 0 auto; font-weight: 700; font-size: 13px; letter-spacing: .02em; color: var(--craft-fg); }
-#solveit-file-tree-panel h2#dlg-name { flex: 1 1 0%; min-width: 0; font-size: 12.5px !important; line-height: 1.3 !important; font-weight: 400 !important; padding: 0 !important; color: #cfc9c2cc !important; }
+#solveit-file-tree-panel h2#dlg-name { flex: 1 1 0%; min-width: 0; font-size: 12.5px !important; line-height: 1.3 !important; font-weight: 400 !important; padding: 0 !important; color: var(--craft-fg) !important; }
 #solveit-file-tree-panel > header :is(button, a) { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: inherit; text-decoration: none; font-size: 1.25rem; line-height: 1; padding: 2px; cursor: pointer; }
-#solveit-file-tree-panel .solveit-tree-shortcut { margin-left: auto; color: #cfc9c288; font: 11px monospace; }
+#solveit-file-tree-panel .solveit-tree-shortcut { margin-left: auto; color: var(--craft-muted); font: 11px monospace; }
 #solveit-file-tree-panel .solveit-tree-refresh { margin-left: 6px; }
-#solveit-file-tree-panel .solveit-tree-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--craft-accent); background: #30364d; }
+#solveit-file-tree-panel .solveit-tree-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--craft-accent); background: var(--craft-hover); }
 #solveit-file-tree-panel .solveit-tree-close { margin-left: 6px; }
 #solveit-file-tree-panel .solveit-tree-back { margin-left: auto; }
 #solveit-file-tree-panel .solveit-tree-back:disabled { opacity: .35; cursor: default; }
 #solveit-file-tree-panel .solveit-tree-up { margin-left: 6px; }
-.solveit-file-tree-path { color: #cfc9c299; font: 12px monospace; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; }
+.solveit-file-tree-path { color: var(--craft-muted); font: 12px monospace; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; }
 #solveit-file-tree ul.solveit-tree-list { list-style: none; margin: 0; padding-left: 0; }
 #solveit-file-tree ul.solveit-tree-list ul.solveit-tree-list {
   padding-left: 13px;
   margin-left: 7px;
-  border-left: 1px solid #ffffff12;
+  border-left: 1px solid var(--craft-border-soft);
 }
 #solveit-file-tree li.solveit-tree-item { margin: 2px 0; color: var(--craft-fg); }
 #solveit-file-tree .solveit-tree-row {
@@ -886,24 +879,24 @@ body:has(main.notebook) > #solveit-file-tree-panel { position: fixed; top: 0; le
   cursor: pointer; user-select: none; list-style: none;
 }
 #solveit-file-tree summary.solveit-tree-row::-webkit-details-marker { display: none; }
-#solveit-file-tree .solveit-tree-row:hover { background: #222434; }
+#solveit-file-tree .solveit-tree-row:hover { background: var(--craft-hover); }
 #solveit-file-tree .solveit-tree-label { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #solveit-file-tree .solveit-tree-caret,
 #solveit-file-tree .solveit-tree-caret-spacer {
   display: inline-flex; align-items: center; justify-content: center;
   width: 14px; flex: 0 0 14px; margin-right: 2px; padding: 0;
-  color: #787c99; font-size: 10px; line-height: 1;
+  color: var(--craft-muted); font-size: 10px; line-height: 1;
   transition: transform .12s ease, color .12s ease;
 }
-#solveit-file-tree details.solveit-tree-folder[open] > summary > .solveit-tree-caret { transform: rotate(90deg); color: #a9b1d6; }
+#solveit-file-tree details.solveit-tree-folder[open] > summary > .solveit-tree-caret { transform: rotate(90deg); color: var(--craft-fg); }
 #solveit-file-tree-panel .solveit-tree-new { margin-left: 6px; font-weight: 600; color: var(--craft-accent); }
-#solveit-file-tree-panel .solveit-tree-new:hover { color: #c0caf5; }
+#solveit-file-tree-panel .solveit-tree-new:hover { color: var(--craft-fg-strong); }
 #solveit-file-tree-panel .solveit-tree-icon { width: 16px; height: 16px; max-width: 16px; max-height: 16px; flex: 0 0 16px; object-fit: contain; margin-right: 7px; }
 #solveit-file-tree-panel .solveit-tree-folder-icon { display: inline-block; background: url('/static/.craft-assets/vscode-icons/default_folder.svg') center/contain no-repeat; }
 #solveit-file-tree details.solveit-tree-folder[open] > summary > .solveit-tree-folder-icon { background-image: url('/static/.craft-assets/vscode-icons/default_folder_opened.svg'); }
 
 #solveit-file-tree-panel .solveit-tree-filter { margin: 8px 0; height: auto; padding: 5px 8px; background: var(--craft-recessed); }
-#solveit-file-tree-panel .solveit-tree-status { color: #cfc9c299; font-size: 12px; }
+#solveit-file-tree-panel .solveit-tree-status { color: var(--craft-muted); font: 12px; }
 #solveit-temp-editor { z-index: 1000; padding-top: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; background: var(--craft-recessed); color: var(--craft-fg); }
 body:has(#solveit-temp-editor[open]) #solveit-file-tree-panel.open {
   position: fixed;
@@ -912,40 +905,40 @@ body:has(#solveit-temp-editor[open]) #solveit-file-tree-panel.open {
   height: auto;
   z-index: 1010;
 }
-#solveit-temp-editor .solveit-temp-editor-bar { display: flex; flex: 0 0 36px; align-items: center; justify-content: space-between; padding: 0 12px; background: var(--craft-surface); border-bottom: 1px solid #ffffff22; }
+#solveit-temp-editor .solveit-temp-editor-bar { display: flex; flex: 0 0 36px; align-items: center; justify-content: space-between; padding: 0 12px; background: var(--craft-surface); border-bottom: 1px solid var(--craft-border); }
 #solveit-temp-editor .solveit-temp-editor-bar button { border: 0; background: transparent; color: inherit; font-size: 1.4rem; cursor: pointer; }
 #solveit-temp-editor iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--craft-recessed); }
 
 /* ── File tree: header toggles, context menu ───────────────────────── */
 #solveit-file-tree-panel .solveit-tree-upload,
-#solveit-file-tree-panel .solveit-tree-collapse { margin-left: 6px; color: #cfc9c2aa; }
+#solveit-file-tree-panel .solveit-tree-collapse { margin-left: 6px; color: var(--craft-muted); }
 #solveit-file-tree-panel .solveit-tree-upload:hover,
-#solveit-file-tree-panel .solveit-tree-collapse:hover { color: var(--craft-fg); }
-#solveit-file-tree-panel .solveit-tree-dots { margin-left: 6px; font: 600 .95rem monospace; color: #cfc9c288; }
-#solveit-file-tree-panel .solveit-tree-dots[aria-pressed="true"] { color: var(--craft-accent); filter: drop-shadow(0 0 4px #7aa2f7aa); }
+#solveit-file-tree-panel .solveit-tree-collapse:hover { color: var(--craft-fg-strong); }
+#solveit-file-tree-panel .solveit-tree-dots { margin-left: 6px; font: 600 .95rem monospace; color: var(--craft-muted); }
+#solveit-file-tree-panel .solveit-tree-dots[aria-pressed="true"] { color: var(--craft-accent); }
 #solveit-file-tree-panel .solveit-tree-home { margin-left: 6px; }
 .solveit-tree-menu { min-width: 170px; }
-#solveit-file-tree-panel .solveit-tree-rootbar { display: flex; align-items: center; gap: 6px; padding: 4px; margin-bottom: 4px; border-radius: 4px; font: 11.5px monospace; color: #cfc9c299; background: #16161e88; border: 1px solid transparent; user-select: none; cursor: default; }
-#solveit-file-tree-panel .solveit-tree-rootbar:hover { background: #222434; color: var(--craft-fg); }
-#solveit-file-tree-panel .solveit-tree-rootbar-hint { margin-left: auto; font-size: 10px; color: #cfc9c255; }
-#solveit-file-tree-panel .solveit-tree-row-upload { opacity: 0; pointer-events: none; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #cfc9c299; cursor: pointer; }
+#solveit-file-tree-panel .solveit-tree-rootbar { display: flex; align-items: center; gap: 6px; padding: 4px; margin-bottom: 4px; border-radius: 4px; font: 11.5px monospace; color: var(--craft-muted); background: var(--craft-recessed); border: 1px solid transparent; user-select: none; cursor: default; }
+#solveit-file-tree-panel .solveit-tree-rootbar:hover { background: var(--craft-hover); color: var(--craft-fg); }
+#solveit-file-tree-panel .solveit-tree-rootbar-hint { margin-left: auto; font-size: 10px; color: var(--craft-muted-soft); }
+#solveit-file-tree-panel .solveit-tree-row-upload { opacity: 0; pointer-events: none; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--craft-muted); cursor: pointer; }
 #solveit-file-tree-panel .solveit-tree-row:is(:hover, :focus-within) .solveit-tree-row-upload,
 #solveit-file-tree-panel .solveit-tree-rootbar:is(:hover, :focus-within) .solveit-tree-row-upload { opacity: 1; pointer-events: auto; }
-#solveit-file-tree-panel .solveit-tree-row-upload:is(:hover, :focus-visible) { background: #30364d; color: var(--craft-accent); outline: none; }
+#solveit-file-tree-panel .solveit-tree-row-upload:is(:hover, :focus-visible) { background: var(--craft-hover); color: var(--craft-accent); outline: none; }
 @media (hover: none) { #solveit-file-tree-panel .solveit-tree-row-upload { opacity: 1; pointer-events: auto; } }
 .solveit-tree-upload-pop { position: fixed; z-index: 1100; width: 230px; margin: 0; padding: 8px; border-radius: 6px; font-size: 12px; }
 .solveit-tree-upload-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.solveit-tree-upload-dest { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px monospace; color: #cfc9c2cc; }
-.solveit-tree-upload-x { flex: 0 0 auto; border: 0; background: transparent; color: #cfc9c299; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; }
-.solveit-tree-upload-x:hover { color: var(--craft-fg); }
-.solveit-tree-upload-drop { padding: 12px 8px; margin-bottom: 8px; border: 1px dashed #ffffff2e; border-radius: 4px; background: var(--craft-recessed); color: #cfc9c288; text-align: center; font-size: 11.5px; }
-.solveit-tree-upload-drop.dragover { border-color: var(--craft-accent); background: #7aa2f71c; color: var(--craft-fg); }
+.solveit-tree-upload-dest { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px monospace; color: var(--craft-fg); }
+.solveit-tree-upload-x { flex: 0 0 auto; border: 0; background: transparent; color: var(--craft-muted); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.solveit-tree-upload-x:hover { color: var(--craft-fg-strong); }
+.solveit-tree-upload-drop { padding: 12px 8px; margin-bottom: 8px; border: 1px dashed var(--craft-border); border-radius: 4px; background: var(--craft-recessed); color: var(--craft-muted); text-align: center; font-size: 11.5px; }
+.solveit-tree-upload-drop.dragover { border-color: var(--craft-accent); background: var(--craft-accent-soft); color: var(--craft-fg); }
 .solveit-tree-upload-actions { display: flex; gap: 6px; }
 .solveit-tree-upload-actions button { flex: 1 1 0%; height: auto; padding: 5px 8px; font-size: 12px; }
 #solveit-file-tree { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 40px; }
-#solveit-file-tree .solveit-tree-row.solveit-tree-current { background: #7aa2f71c; box-shadow: inset 2px 0 0 var(--craft-accent); }
+#solveit-file-tree .solveit-tree-row.solveit-tree-current { background: var(--craft-accent-soft); box-shadow: inset 2px 0 0 var(--craft-accent); }
 #solveit-file-tree li.solveit-tree-dragging { opacity: .4; }
-#solveit-file-tree-panel .solveit-tree-drop-target { background: #7aa2f728 !important; box-shadow: inset 0 0 0 1.5px var(--craft-accent) !important; color: var(--craft-fg) !important; }
+#solveit-file-tree-panel .solveit-tree-drop-target { background: var(--craft-accent-bg) !important; box-shadow: inset 0 0 0 1.5px var(--craft-accent) !important; color: var(--craft-fg-strong) !important; }
 #solveit-file-tree .solveit-tree-create { margin: 3px 4px 5px; }
 #solveit-file-tree details.solveit-tree-folder > .solveit-tree-create { margin-left: 14px; }
 #solveit-file-tree .solveit-tree-create input { height: auto; padding: 4px 6px; border-color: var(--craft-accent); background: var(--craft-recessed); font: inherit; }
@@ -983,17 +976,17 @@ html.craft-mobile #solveit-file-tree .solveit-tree-row {
   -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 html.craft-mobile #solveit-file-tree .solveit-tree-row:hover { background: transparent; }
-html.craft-mobile #solveit-file-tree .solveit-tree-row:active { background: #222434; }
+html.craft-mobile #solveit-file-tree .solveit-tree-row:active { background: var(--craft-hover); }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-icon { width: 20px; height: 20px; max-width: 20px; max-height: 20px; flex-basis: 20px; margin-right: 10px; }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-upload { width: 36px; height: 36px; opacity: 1; pointer-events: auto; }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-more {
   display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
   width: 40px; height: 36px; margin-left: 2px; padding: 0; border: 0; border-radius: 6px;
-  background: transparent; color: #cfc9c2aa; font-size: 20px; line-height: 1; cursor: pointer;
+  background: transparent; color: var(--craft-muted); font-size: 20px; line-height: 1; cursor: pointer;
 }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-rootbar .solveit-tree-row-upload { margin-left: auto; }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-more:active,
-html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-upload:active { background: #30364d; color: var(--craft-accent); }
+html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-upload:active { background: var(--craft-hover); color: var(--craft-accent); }
 html.craft-mobile #solveit-file-tree { padding-bottom: 24px; }
 html.craft-mobile #solveit-file-tree .solveit-tree-create input { font-size: 16px; padding: 8px 10px; }
 html.craft-mobile #solveit-tree-create-error:not(:empty) { font-size: 13px; }
@@ -1009,45 +1002,31 @@ html.craft-mobile #solveit-temp-editor .solveit-temp-editor-bar button { min-wid
 
 /* %% ship/craft/07_cell_presentation.ipynb #86a51619 */
 /* ── Cell chains on Svelteit article.message ─────────────────────────── */
-main.notebook article.message.craft-chain-next {
-  margin-bottom: 0 !important; padding-bottom: 0 !important;
-  border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important;
-}
-main.notebook article.message.craft-chain-prev {
-  margin-top: 0 !important; padding-top: 0 !important;
-  border-top-left-radius: 0 !important; border-top-right-radius: 0 !important;
-}
+main.notebook article.message.craft-chain-next { margin-bottom: 0 !important; padding-bottom: 0 !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+main.notebook article.message.craft-chain-prev { margin-top: 0 !important; padding-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
 main.notebook article.message:not(.craft-chain-next) { margin-bottom: 18px !important; }
 main.notebook article.message[data-type="code"].craft-chain-next { margin-bottom: 8px !important; }
-main.notebook article.message.craft-chain-prev .pane.input {
-  border-top-left-radius: 0 !important; border-top-right-radius: 0 !important;
-}
-main.notebook article.message.craft-chain-next .pane:last-of-type {
-  border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important;
-}
+main.notebook article.message.craft-chain-prev .pane.input { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+main.notebook article.message.craft-chain-next .pane:last-of-type { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 
 /* Dot-prompt with a reply hides its input; a bare `.` stays visible and selectable. */
 main.notebook article.message.dot-prompt-response .pane.input { display: none; }
 
 /* Action menu popover & single anchored trigger on Svelteit */
 .craft-action-menu { width: 260px; max-width: calc(100vw - 16px); max-height: min(70vh, 540px); overflow: auto; }
-section.messages > article.message[aria-current="true"] { anchor-name: --craft-action-cell; }
+section.messages:not(:has(> article.message[data-action-host])) > article.message[aria-current="true"],
+section.messages > article.message[data-action-host] { anchor-name: --craft-action-cell; }
 section.messages { anchor-name: --craft-messages; }
 body > .craft-action-trigger.craft-stuck { top: anchor(--craft-messages top); }
 body > .craft-action-trigger {
-  position: fixed; position-anchor: --craft-action-cell; top: anchor(top); right: anchor(right);
-  position-visibility: anchors-visible; z-index: 5; width: 28px; height: 28px; padding: 0;
-  background: transparent; border: 0; color: var(--craft-muted); font-size: 20px; line-height: 20px; cursor: pointer;
+  position: fixed; position-anchor: --craft-action-cell; top: calc(anchor(top) + 2px); right: calc(anchor(right) + 2px);
+  position-visibility: anchors-visible; z-index: 5; width: 26px; height: 26px; padding: 0;
+  background: transparent; border: 0; color: var(--craft-muted); font-size: 18px; line-height: 18px; cursor: pointer;
+  opacity: 0.65; transition: opacity .12s ease, color .12s ease;
 }
-.craft-action-trigger:focus-visible {
-  opacity: 1 !important; pointer-events: auto !important;
-  outline: 2px solid var(--craft-accent) !important; outline-offset: 1px !important;
-}
-.craft-action-hdr {
-  padding: 4px 10px 2px; font-size: 10px; font-weight: 600;
-  letter-spacing: .04em; text-transform: uppercase;
-  color: var(--craft-meta-fg, var(--craft-muted)); pointer-events: none;
-}
+body > .craft-action-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) { opacity: 1; color: var(--craft-fg-strong); }
+.craft-action-trigger:focus-visible { opacity: 1 !important; pointer-events: auto !important; outline: 2px solid var(--craft-accent) !important; outline-offset: 1px !important; }
+.craft-action-hdr { padding: 4px 10px 2px; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--craft-meta-fg, var(--craft-muted)); pointer-events: none; }
 
 /* Compact Tokyo Night copy icon across code, raw, outputs, and fenced blocks */
 .copy-wrap { min-height: 24px; }
@@ -1084,204 +1063,156 @@ body > .craft-action-trigger {
 
 /* Whole-cell omit & three-state part minimize */
 main.notebook article.message.craft-omitted { display: none !important; }
-.craft-omit-marker { display: block; flex: none; width: fit-content; margin: 2px 0; padding: 1px 6px; border: 0; border-radius: 3px; background: transparent; color: #9a9eb5; font: inherit; font-size: 11px; line-height: 18px; cursor: pointer; }
-.craft-omit-marker:hover { color: var(--craft-fg); }
+.craft-omit-marker { display: block; flex: none; width: fit-content; margin: 2px 0; padding: 1px 6px; border: 0; border-radius: 3px; background: transparent; color: var(--craft-muted); font: inherit; font-size: 11px; line-height: 18px; cursor: pointer; }
+.craft-omit-marker:hover { color: var(--craft-fg-strong); background: var(--craft-hover); }
 .craft-omit-marker:focus-visible { outline: 1px solid var(--craft-accent); outline-offset: 1px; }
 
 main.notebook article.message .pane.craft-part-hidden { display: none !important; }
 main.notebook article.message .pane.craft-part-collapsed {
-  max-height: 2.8em !important; overflow: hidden !important; opacity: 0.72;
+  max-height: 2.8em !important; overflow: hidden !important; opacity: 0.78;
   mask-image: linear-gradient(#000 55%, transparent);
   -webkit-mask-image: linear-gradient(#000 55%, transparent);
 }
-.craft-part-restore { justify-self: start; margin: 0; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: #9a9eb5; font: inherit; line-height: 18px; cursor: pointer; }
-.craft-part-restore:hover { color: var(--craft-fg); }
+.craft-part-restore { justify-self: start; margin: 0; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: var(--craft-muted); font: inherit; line-height: 18px; cursor: pointer; }
+.craft-part-restore:hover { color: var(--craft-fg-strong); background: var(--craft-hover); }
 .craft-part-restore:focus-visible { outline: 1px solid var(--craft-accent); }
 
+/* ── Cell state indicators (Pinned, Exported, Hidden) & inset:0 focus/edit rings ── */
+main.notebook article.message:has(.flags .lucide-pin) .pane.input { box-shadow: inset 3px 0 0 var(--craft-amber); }
+main.notebook article.message:has(.flags :is(.exported, .lucide-bookmark-check, .lucide-bookmark, .lucide-file-output)) .pane.input { box-shadow: inset 3px 0 0 var(--craft-cyan); }
+main.notebook article.message:has(.flags .lucide-pin):has(.flags :is(.exported, .lucide-bookmark-check, .lucide-bookmark, .lucide-file-output)) .pane.input { box-shadow: inset 3px 0 0 var(--craft-amber), inset 6px 0 0 var(--craft-cyan); }
+main.notebook article.message:has(.flags .lucide-pin) > .message-id::before { content: "pinned · "; color: var(--craft-amber); font-weight: 600; }
+main.notebook article.message:has(.flags :is(.exported, .lucide-bookmark-check)) > .message-id::after { content: " · export"; color: var(--craft-cyan); font-weight: 600; }
+main.notebook article.message.skipped { opacity: 0.76; transition: opacity 0.15s ease; }
+main.notebook article.message.skipped:is(:hover, :focus-within, .selected, [aria-current="true"]) { opacity: 0.94; }
+main.notebook article.message.skipped .pane.input { border-left: 2px dashed var(--craft-muted-soft); }
+
+html:not(.craft-mobile) section.messages > article.message { position: relative; border-radius: 6px; transition: box-shadow .12s ease, background-color .12s ease; }
+@media (hover: hover) {
+  html:not(.craft-mobile) section.messages > article.message:not(.selected, [aria-current="true"], [data-c2-editing="true"], [data-md-editing="true"], .edited):hover { box-shadow: inset 0 0 0 1px var(--craft-hover-ring); }
+  html:not(.craft-mobile) section.messages > article.message:is(.selected, [aria-current="true"]) + article.message:not(.selected, [aria-current="true"]):hover,
+  html:not(.craft-mobile) section.messages > article.message:not(.selected, [aria-current="true"]):hover:has(+ article.message:is(.selected, [aria-current="true"])) { box-shadow: none; background-color: var(--craft-row-hover); }
+}
+html:not(.craft-mobile) section.messages > article.message:is(.selected, [aria-current="true"])::after {
+  content: ""; position: absolute; inset: 0; border: 1.5px solid var(--craft-sel-ring); border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--craft-sel-glow); pointer-events: none; z-index: 4;
+}
+html:not(.craft-mobile) section.messages > article.message:is([data-c2-editing="true"], [data-md-editing="true"], .edited) { z-index: 3; }
+html:not(.craft-mobile) section.messages > article.message:is([data-c2-editing="true"], [data-md-editing="true"], .edited)::after {
+  content: ""; position: absolute; inset: 0; border: 1.5px solid var(--craft-edit-ring); border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--craft-edit-glow); pointer-events: none; z-index: 6;
+}
 /* Mobile touch targets */
 html.craft-mobile .craft-action-menu::backdrop { background: #0009; }
 html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { padding: 6px 10px; font-size: 13px; }
 
 /* %% ship/craft/08_tables.ipynb #e0f93c6f */
 /* ── 16. Tables (typrose prose layer + answerstyle code-output layer) ── */
-/* Prose & markdown tables (notes, prompts, prompt replies) — typrose / answerstyle [prose] */
-main.notebook article.message:not([data-type="code"]) [prose] table {
-  display: block; width: fit-content; max-width: 100%; overflow-x: auto;
-  -webkit-overflow-scrolling: touch; border-collapse: collapse;
-  margin: 0.75em 0; background: transparent; border: 0;
-  font-size: 1em; line-height: 1.5;
-  font-stretch: normal !important;
+/* Prose & markdown tables (notes, prompts, prompt replies, reference clones) */
+:is(main.notebook article.message:not([data-type="code"]) [prose] table, #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose] table) {
+  display: block; width: fit-content; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border-collapse: collapse; margin: 0.75em 0; background: transparent; border: 0;
+  font-size: 1em; line-height: 1.5; font-stretch: normal !important;
   font-feature-settings: "tnum" 1, "lnum" 1, "onum" 0 !important;
-  font-variant-numeric: tabular-nums lining-nums !important;
-  color: var(--craft-fg);
+  font-variant-numeric: tabular-nums lining-nums !important; color: var(--craft-fg);
 }
-main.notebook article.message:not([data-type="code"]) [prose] table caption {
-  width: max-content; max-width: 100%; padding: 0 0.5em 0.375em;
-  color: var(--craft-muted); text-align: start;
-}
-main.notebook article.message:not([data-type="code"]) [prose] table :is(th, td) {
-  overflow-wrap: break-word; border: 0;
-}
-main.notebook article.message:not([data-type="code"]) [prose] table :is(th, td):not([align]) { text-align: start; }
-main.notebook article.message:not([data-type="code"]) [prose] table thead {
-  border-bottom: 1px solid var(--craft-border);
-}
-main.notebook article.message:not([data-type="code"]) [prose] table thead th {
-  color: var(--craft-fg-strong); font-weight: 600; vertical-align: bottom;
-  padding: 0 0.5em 0.375em; background: transparent;
-}
-main.notebook article.message:not([data-type="code"]) [prose] table thead th :is(strong, code) { color: inherit; }
-main.notebook article.message:not([data-type="code"]) [prose] table tbody tr {
-  border-bottom: 1px solid var(--craft-border-soft);
-}
-main.notebook article.message:not([data-type="code"]) [prose] table tbody tr:last-child { border-bottom: 0; }
-main.notebook article.message:not([data-type="code"]) [prose] table tbody td {
-  vertical-align: baseline; padding: 0.375em 0.5em;
-}
-main.notebook article.message:not([data-type="code"]) [prose] table tfoot {
-  border-top: 1px solid var(--craft-border);
-}
-main.notebook article.message:not([data-type="code"]) [prose] table tfoot td {
-  vertical-align: top; padding: 0.375em 0.5em;
-}
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table caption { width: max-content; max-width: 100%; padding: 0 0.5em 0.375em; color: var(--craft-muted); text-align: start; }
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table :is(th, td) { overflow-wrap: break-word; border: 0; }
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table :is(th, td):not([align]) { text-align: start; }
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table thead { border-bottom: 1px solid var(--craft-border); }
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table thead th { color: var(--craft-fg-strong); font-weight: 600; vertical-align: bottom; padding: 0 0.5em 0.375em; background: transparent; }
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table thead th :is(strong, code) { color: inherit; }
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table tbody tr { border-bottom: 1px solid var(--craft-border-soft); }
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table tbody tr:last-child { border-bottom: 0; }
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table tbody td { vertical-align: baseline; padding: 0.375em 0.5em; }
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table tfoot { border-top: 1px solid var(--craft-border); }
+:is(main.notebook article.message:not([data-type="code"]) [prose], #craft-ref-pane :is(.craft-ref-card, .craft-ref-item):not([data-mtype="code"]):not(:has(pre[data-role="message-source"].code)) [prose]) table tfoot td { vertical-align: top; padding: 0.375em 0.5em; }
 
-/* Code-cell tabular outputs — answerstyle [table-frame] + table[table] */
-main.notebook article.message[data-type="code"] .pane.output table {
-  display: block; width: fit-content; max-width: 100%; max-height: 480px;
-  overflow: auto; -webkit-overflow-scrolling: touch;
-  border-collapse: separate; border-spacing: 0;
-  margin: 0.4em 0; background: var(--craft-surface);
+/* Code-cell tabular outputs (dialog + reference pane) — answerstyle [table-frame] + table[table] */
+:is(main.notebook article.message[data-type="code"] .pane.output table, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code)) table) {
+  display: block; width: fit-content; max-width: 100%; max-height: 480px; overflow: auto; -webkit-overflow-scrolling: touch;
+  border-collapse: separate; border-spacing: 0; margin: 0.4em 0; background: var(--craft-surface);
   border: 1px solid var(--craft-border); border-radius: 5px;
   font-family: var(--craft-prose-family); font-size: max(1em, var(--craft-prose)); line-height: 1.45;
   font-stretch: normal; font-feature-settings: "tnum" 1, "lnum" 1, "onum" 0;
   font-variant-numeric: tabular-nums lining-nums; color: var(--craft-fg);
 }
-main.notebook article.message[data-type="code"] .pane.output table :is(th, td) {
-  padding: 0.35em 0.75em; white-space: nowrap; border: 0;
-}
-main.notebook article.message[data-type="code"] .pane.output table :is(th, td):not([align]) { text-align: start; }
-main.notebook article.message[data-type="code"] .pane.output table :is(th, td)[num] {
-  text-align: end; font-variant-numeric: tabular-nums;
-}
-main.notebook article.message[data-type="code"] .pane.output table thead { position: sticky; top: 0; z-index: 2; }
-main.notebook article.message[data-type="code"] .pane.output table thead th {
-  background: var(--craft-recessed); color: var(--craft-fg-strong);
-  font-weight: 600; vertical-align: bottom;
-  border-bottom: 1px solid var(--craft-border);
-}
-main.notebook article.message[data-type="code"] .pane.output table :is(tbody tr + tr > *, tfoot tr > *) {
-  border-top: 1px solid var(--craft-border-soft);
-}
-main.notebook article.message[data-type="code"] .pane.output table:has(> thead) > tbody th {
-  background: var(--craft-surface-alt); color: var(--craft-fg);
-  font-weight: 500; border-right: 1px solid var(--craft-border);
-}
-main.notebook article.message[data-type="code"] .pane.output table tfoot th { font-weight: 600; }
-main.notebook article.message[data-type="code"] .pane.output table caption {
-  caption-side: bottom; padding: 0.35em 0.75em;
-  color: var(--craft-muted); font-size: 0.875em; text-align: start;
-}
-
-/* Mobile height cap for code-output tables */
-html.craft-mobile main.notebook article.message[data-type="code"] .pane.output table { max-height: 60dvh; }
+:is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table :is(th, td) { padding: 0.35em 0.75em; white-space: nowrap; border: 0; }
+:is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table :is(th, td):not([align]) { text-align: start !important; }
+:is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table tbody th { color: var(--craft-muted); font-weight: 500; }
+:is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table :is(th, td)[num] { text-align: end; font-variant-numeric: tabular-nums; }
+:is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table thead { position: sticky; top: 0; z-index: 2; }
+:is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table thead th { background: var(--craft-recessed); color: var(--craft-fg-strong); font-weight: 600; vertical-align: bottom; border-bottom: 1px solid var(--craft-border); }
+:is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table :is(tbody tr + tr > *, tfoot tr > *) { border-top: 1px solid var(--craft-border-soft); }
+:is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table:has(> thead) > tbody th { background: var(--craft-surface-alt); color: var(--craft-fg); font-weight: 500; border-right: 1px solid var(--craft-border); }
+:is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table tfoot th { font-weight: 600; }
+:is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table caption { caption-side: bottom; padding: 0.35em 0.75em; color: var(--craft-muted); font-size: 0.875em; text-align: start; }
+html.craft-mobile :is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane :is([data-mtype="code"], .craft-ref-item:has(pre[data-role="message-source"].code))) table { max-height: 60dvh; }
 
 /* %% ship/craft/09_cell_insertion.ipynb #fc377b4a */
 .craft-desk-edge { display: none; }
+html.craft-desk-grabbing, html.craft-desk-grabbing * { cursor: grabbing !important; }
 html:not(.craft-mobile) .craft-desk-edge {
-  display: flex; align-items: center; justify-content: center;
-  position: absolute; left: 50%; z-index: 110;
-  width: 160px; height: 18px; padding: 0;
-  border: 0 !important; background: transparent !important;
-  outline: none !important; box-shadow: none !important;
-  appearance: none; -webkit-appearance: none;
-  transform: translateX(-50%);
-  pointer-events: auto;
-  user-select: none; cursor: grab;
+  display: flex; align-items: center; justify-content: center; position: fixed; left: 50%; z-index: 110;
+  width: 96px; height: 20px; padding: 0; border: 0 !important; background: transparent !important;
+  outline: none !important; box-shadow: none !important; appearance: none; -webkit-appearance: none;
+  transform: translate(-50%, -50%); pointer-events: auto; user-select: none; cursor: grab;
 }
-html:not(.craft-mobile) .craft-desk-edge:is(:hover, :focus, :focus-visible, :active, [data-active="true"]) {
-  border: 0 !important; background: transparent !important;
-  outline: none !important; box-shadow: none !important;
-}
+html:not(.craft-mobile) .craft-desk-edge:is(:hover, :focus, :focus-visible, :active, [data-active="true"]) { border: 0 !important; background: transparent !important; outline: none !important; box-shadow: none !important; }
 html:not(.craft-mobile) .craft-desk-edge::-moz-focus-inner { border: 0; padding: 0; }
-html:not(.craft-mobile) .craft-desk-edge[data-edge="below"] { bottom: -9px; }
 html:not(.craft-mobile) .craft-desk-edge-pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  height: 20px; padding: 0 9px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 9px; border-radius: 999px;
   background: var(--craft-surface); border: 1px solid var(--craft-accent-border); color: var(--craft-accent);
-  box-shadow: 0 2px 8px #0008;
-  opacity: 0;
+  box-shadow: 0 2px 8px #0008; opacity: 0;
   transition: opacity .12s ease, transform .1s ease, background .1s ease, border-color .1s ease, color .1s ease;
 }
-html:not(.craft-mobile) .craft-desk-edge:is(:hover, :focus-visible, [data-active="true"]) .craft-desk-edge-pill { opacity: 1; }
-html:not(.craft-mobile) .craft-desk-edge-kind { display: inline-flex; align-items: center; opacity: .75; }
-html:not(.craft-mobile) .craft-desk-edge:hover .craft-desk-edge-pill,
-html:not(.craft-mobile) .craft-desk-edge[data-active="true"] .craft-desk-edge-pill {
-  background: var(--craft-border-soft); border-color: var(--craft-accent); color: var(--craft-fg-strong); transform: scale(1.06);
+html:not(.craft-mobile) .craft-desk-edge[data-host-hover="true"] .craft-desk-edge-pill { opacity: .52; }
+html:not(.craft-mobile) .craft-desk-edge:is(:hover, :focus-visible, [data-active="true"]) .craft-desk-edge-pill {
+  opacity: 1; background: var(--craft-border-soft); border-color: var(--craft-accent); color: var(--craft-fg-strong); transform: scale(1.06);
 }
-html:not(.craft-mobile) .craft-desk-edge.craft-desk-edge-float { position: fixed; bottom: auto; }
-html:not(.craft-mobile) .craft-desk-edge.craft-desk-edge-float[hidden] { display: none !important; }
-
-/* Shared desktop (#craft-desk-picker) & mobile (#craft-edge-picker) type-picker shell */
-.craft-type-picker {
-  position: fixed; inset: auto; z-index: 1250; margin: 0;
-  padding: 6px 8px 8px; min-width: 0;
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  user-select: none; -webkit-user-select: none;
+html:not(.craft-mobile) .craft-desk-edge-kind { display: inline-flex; align-items: center; opacity: .85; }
+html:not(.craft-mobile) .craft-desk-edge.craft-desk-edge-float[hidden], html:not(.craft-mobile) .craft-desk-seam[hidden] { display: none !important; }
+html:not(.craft-mobile) .craft-desk-seam {
+  position: fixed; height: 2px; border-radius: 2px; z-index: 1240; pointer-events: none;
+  background: var(--craft-accent); box-shadow: 0 0 8px var(--craft-accent); transition: opacity .1s ease, background .1s ease;
 }
+html:not(.craft-mobile) .craft-desk-seam[data-cancel="true"] { background: var(--craft-border); box-shadow: none; opacity: .55; }
+.craft-type-picker { position: fixed; inset: auto; z-index: 1250; margin: 0; padding: 6px 8px 8px; min-width: 0; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); user-select: none; -webkit-user-select: none; }
 .craft-type-picker:popover-open { display: block; }
-.craft-type-picker-head {
-  font: 500 10px/1 var(--craft-prose-family); color: var(--craft-muted);
-  text-align: center; margin-bottom: 6px; letter-spacing: .03em; text-transform: uppercase;
-}
-.craft-type-picker-opts { display: flex; }
+.craft-type-picker-head { font: 600 10.5px/1.2 var(--craft-prose-family); color: var(--craft-fg); text-align: center; margin-bottom: 6px; letter-spacing: .03em; text-transform: uppercase; }
+.craft-type-picker-opts { display: flex; gap: 4px; }
+.craft-type-picker:is([data-dragging], [data-has-hot]) button[aria-pressed="true"]:not([data-hot]) { background: transparent !important; color: var(--craft-muted) !important; border-color: transparent !important; }
 .craft-type-picker button {
-  gap: 5px; height: auto; padding: 6px 9px;
-  font: 500 11.5px/1 var(--craft-prose-family); -webkit-tap-highlight-color: transparent;
-  transition: transform .08s ease, background .08s ease, border-color .08s ease, color .08s ease;
+  gap: 5px; height: auto; padding: 7px 11px; border: 1.5px solid transparent !important; border-radius: 7px;
+  font: 500 12px/1 var(--craft-prose-family); -webkit-tap-highlight-color: transparent;
+  transition: transform .08s ease, background .08s ease, border-color .08s ease, color .08s ease, box-shadow .08s ease;
 }
 .craft-type-picker button svg { color: var(--craft-accent); }
-#craft-desk-picker button kbd {
-  font: 600 9.5px/1 var(--craft-code-family); color: var(--craft-muted); opacity: .75;
-  padding: 1px 4px; border-radius: 3px; background: var(--craft-recessed);
-}
+#craft-desk-picker button kbd { font: 600 9.5px/1 var(--craft-code-family); color: var(--craft-muted); padding: 1px 4px; border-radius: 3px; background: var(--craft-recessed); }
 .craft-type-picker button:is(:hover, [data-hot], :active) {
-  border-color: var(--craft-accent); color: var(--craft-fg-strong); transform: translateY(-1px);
+  background: var(--craft-accent) !important; border-color: var(--craft-accent) !important; color: var(--craft-recessed, #16161e) !important;
+  font-weight: 650; transform: translateY(-1.5px) scale(1.04); box-shadow: 0 4px 12px #0006;
 }
-
+.craft-type-picker button:is(:hover, [data-hot], :active) svg { color: currentColor !important; }
+#craft-desk-picker button:is(:hover, [data-hot], :active) kbd { background: #0000002e; color: currentColor; }
 #craft-insert-preview { left: auto; right: 10px; top: 36px; }
 #craft-insert-preview[hidden] { display: none; }
-/* Svelteit: the trigger takes the slot of Svelteit's code/prompt toggle, which only sets the hidden composer's default. Narrow layouts hide that toggle, so the trigger hides with it. */
 html.craft-cm6-svelteit header.notebook-header [aria-label^="Default new messages"] { anchor-name: --craft-default-type; visibility: hidden; }
 html.craft-cm6-svelteit #craft-insert-preview { position-anchor: --craft-default-type; top: anchor(top); left: anchor(left); right: auto; width: anchor-size(width); height: anchor-size(height); position-visibility: anchors-visible; opacity: 1; color: var(--craft-fg); }
 html:has(main.notebook):not(.craft-cm6-svelteit) #craft-insert-preview { display: none; }
-
-/* Hide Svelteit's dead empty prompt once inline CM6 hides section.composer */
 html.craft-cm6-svelteit section.messages > p.empty { display: none !important; }
-
-/* Empty-dialog starter card (Classic hides once cells exist; Svelteit collapses into a quiet bottom Toolbar) */
-section.messages:has(> article.message) #craft-empty-add { display: none; }
-#craft-empty-add {
-  align-items: center; gap: 10px;
-  margin: 48px auto; padding: 18px 20px; max-width: 420px;
-  border-style: dashed;
-}
+#craft-empty-add { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 48px auto; padding: 18px 20px; max-width: 420px; border-style: dashed; }
 #craft-empty-add .craft-empty-add-label { font-size: 12.5px; color: var(--craft-muted); text-align: center; }
 #craft-empty-add .craft-empty-add-btns { justify-content: center; flex-wrap: wrap; }
 #craft-empty-add button { gap: 5px; height: auto; padding: 7px 12px; font-size: 13px; }
 #craft-empty-add button svg { color: var(--craft-accent); }
-section.messages:has(> article.message:not([hidden])) #craft-empty-add {
-  margin: 16px auto 28px; padding: 4px 6px; max-width: fit-content;
-  background: transparent; border-color: transparent; box-shadow: none;
-  opacity: .68; transition: opacity .15s ease;
-}
-section.messages:has(> article.message:not([hidden])) #craft-empty-add:is(:hover, :focus-within) { opacity: 1; }
-section.messages:has(> article.message:not([hidden])) #craft-empty-add .craft-empty-add-label { display: none; }
-section.messages:has(> article.message:not([hidden])) #craft-empty-add button { padding: 5px 10px; font-size: 12px; }
+section.messages:has(> article.message:not([hidden]):not(.craft-omitted)) #craft-empty-add { flex-direction: row; margin: 16px auto 72px; padding: 4px 6px; max-width: fit-content; background: transparent; border-color: transparent; box-shadow: none; opacity: .72; transition: opacity .15s ease; }
+section.messages:has(> article.message:not([hidden]):not(.craft-omitted)) #craft-empty-add:is(:hover, :focus-within) { opacity: 1; }
+section.messages:has(> article.message:not([hidden]):not(.craft-omitted)) #craft-empty-add .craft-empty-add-label { display: none; }
+section.messages:has(> article.message:not([hidden]):not(.craft-omitted)) #craft-empty-add button { padding: 5px 10px; font-size: 12px; }
 html.craft-mobile #craft-empty-add { margin: 32px auto; padding: 14px; max-width: 340px; }
-
-#craft-insert-preview-menu { left: auto; right: 10px; top: 66px; margin: 0; }
-#craft-insert-preview-menu small { display: block; padding: 4px 10px; color: #9b9cab; }
-
+#craft-insert-preview-menu { position: fixed; inset: auto; right: 10px; top: 44px; margin: 0; }
+#craft-insert-preview-menu small { display: block; padding: 4px 10px; color: var(--craft-muted); }
 /* Insert picker on the right edge: replaced by cell-edge bulges, so give the width back. */
 html.craft-mobile #craft-insert-preview { display: none; }
 /* Mobile geometry overrides for shared #craft-edge-picker */
@@ -1338,7 +1269,7 @@ main.notebook article.message .craft-c2-host .cm-content { padding-right: 0 !imp
 :is(.craft-c2-host, .craft-c2-tooltips) .cm-completionIcon { font-size: 85% !important; width: 1.1em !important; padding-right: 0.3em !important; opacity: .75; }
 :is(.craft-c2-host, .craft-c2-tooltips) .cm-completionDetail { color: var(--craft-muted); margin-left: auto; font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
 :is(.craft-c2-host, .craft-c2-tooltips) .cm-completionMatchedText { color: var(--craft-accent); text-decoration: none; font-weight: 600; }
-.craft-c2-ghost { color: #787c99; opacity: .7; white-space: pre; pointer-events: none; }
+.craft-c2-ghost { color: var(--craft-muted); white-space: pre; pointer-events: none; }
 .craft-c2-sighelp { max-width: min(560px, 90vw); padding: 6px 8px; }
 .craft-c2-sig-head { display: flex; align-items: baseline; gap: 8px; font-weight: 500; }
 .craft-c2-sig-label { overflow-wrap: anywhere; }
@@ -1352,7 +1283,7 @@ main.notebook article.message .craft-c2-host .cm-content { padding-right: 0 !imp
 .craft-c2-ai-input { height: auto; padding: 3px 6px; font-family: var(--craft-code-family); font-size: 11px; }
 .craft-c2-spinner { position: absolute; top: 3px; left: 3px; z-index: 20; pointer-events: none; }
 
-.craft-action-sep { margin: 4px 0; border: 0; border-top: 1px solid #ffffff1a; }
+.craft-action-sep { margin: 4px 0; border: 0; border-top: 1px solid var(--craft-border); }
 .craft-c2-host .cm-gutters { display: none !important; }
 .craft-c2-host .cm-foldPlaceholder { display: inline-block; padding: 0 4px; margin: 0 2px; border: 1px solid var(--craft-accent-border) !important; border-radius: 3px; background: var(--craft-kbd-bg) !important; color: var(--craft-accent) !important; font-size: 9px; line-height: 1; cursor: pointer; }
 .craft-c2-host .cm-foldPlaceholder:hover { background: var(--craft-hover) !important; border-color: var(--craft-accent) !important; }
@@ -1409,7 +1340,7 @@ article.message.dot-prompt-response[data-md-editing="true"] .pane.input { displa
   font-variant-numeric: lining-nums;
   font-feature-settings: "lnum" 1, "onum" 0;
 }
-.craft-md-host.craft-md-prompt .cm-editor { color: #e0dcd5; }
+.craft-md-host.craft-md-prompt .cm-editor { color: var(--craft-fg); }
 .craft-md-host.craft-md-output .cm-editor { color: var(--craft-fg); }
 .craft-md-host.craft-md-prose .cm-content { padding: 0 !important; caret-color: var(--craft-fg); tab-size: 2; min-height: 18px; }
 .craft-md-host.craft-md-prose .cm-line { padding: 0 !important; }
@@ -1439,7 +1370,7 @@ main.notebook .craft-md-host.craft-md-prose .craft-md-inline-code { font-weight:
 /* The quote bar is a background, so a gap above the line (`--craft-gap`) stays outside it, as the view's margin does. */
 main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-quote-line { border-left: 0 !important; padding-left: calc(.25rem + 1em) !important; background: linear-gradient(var(--color-border), var(--color-border)) 0 100% / .25rem calc(100% - var(--craft-gap, 0px)) no-repeat; font-style: italic; font-weight: 500; color: inherit; }
 /* Vertical layout: the gap the view puts above each block, and no height for the blank source lines it drops. */
-main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-gap { padding-top: var(--craft-gap) !important; }
+main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-gap { padding-top: var(--craft-gap, 0px) !important; }
 main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-blank { height: 0; overflow: hidden; }
 /* List markers hang in the indent, as the view's markers sit outside the item text. */
 main.notebook .craft-md-host.craft-md-prose :is(.craft-md-bullet, .craft-md-list-hang) { display: inline-block; box-sizing: border-box; width: 2.075em; margin-left: -2.075em; padding-right: .375em; text-align: right; }
@@ -1651,66 +1582,32 @@ html.craft-mobile #craft-scroll-bottom:active { background: var(--craft-hover); 
 /* %% ship/craft/13_context_control.ipynb #bdde4402 */
 /* ── Context Control, All-But, Budget Meter & Preview (13_context_control) ── */
 html.craft-ab-staging section.messages > article.message:not([data-craft-ab]) {
-  opacity: 0.28 !important;
-  filter: grayscale(0.45);
-  transition: opacity .15s ease;
-  cursor: pointer;
+  opacity: 0.28 !important; filter: grayscale(0.45); transition: opacity .15s ease; cursor: pointer;
 }
 html.craft-ab-staging section.messages > article.message[data-craft-ab] {
-  box-shadow: inset 3px 0 0 var(--craft-accent) !important;
-  cursor: pointer;
+  box-shadow: inset 3px 0 0 var(--craft-accent) !important; cursor: pointer;
 }
 #craft-ab-bar, #craft-ab-recover {
-  position: fixed;
-  left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 1220;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  max-width: min(94vw, 820px);
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: var(--craft-recessed);
-  border: 1px solid var(--craft-accent-border);
-  box-shadow: 0 12px 32px rgba(0,0,0,.55);
-  color: var(--craft-fg);
-  font-size: 11.5px;
+  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); z-index: 1220;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  max-width: min(94vw, 820px); padding: 7px 12px; border-radius: 999px;
+  background: var(--craft-recessed); border: 1px solid var(--craft-accent-border);
+  box-shadow: 0 12px 32px rgba(0,0,0,.55); color: var(--craft-fg); font-size: 11.5px;
 }
 #craft-ab-bar[hidden], #craft-ab-recover[hidden] { display: none; }
-html.craft-mobile #craft-ab-bar, html.craft-mobile #craft-ab-recover {
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-  border-radius: 12px;
-}
+html.craft-mobile #craft-ab-bar, html.craft-mobile #craft-ab-recover { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); border-radius: 12px; }
 #craft-ab-recover { border-color: var(--craft-amber); }
 .craft-ab-summary { font-weight: 500; color: var(--craft-fg-strong); }
 .craft-ab-preset { width: auto !important; height: 24px !important; padding: 0 22px 0 8px !important; font-size: 11px !important; }
 
 /* Context Budget Meter */
 .craft-ctx-meter {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  gap: 4px;
-  width: auto !important;
-  min-width: max-content;
-  height: 22px !important;
-  line-height: 1 !important;
-  padding: 0 9px !important;
-  margin: 0 4px 0 0 !important;
-  box-sizing: border-box;
-  white-space: nowrap !important;
-  border-radius: 999px;
-  border: 1px solid var(--craft-border);
-  background: var(--craft-surface-alt);
-  color: var(--craft-muted);
-  font-family: var(--craft-code-family);
-  font-size: 11px !important;
-  cursor: pointer;
-  transition: border-color .12s ease, color .12s ease;
+  display: inline-flex !important; align-items: center; justify-content: center; flex: 0 0 auto; gap: 4px;
+  width: auto !important; min-width: max-content; height: 22px !important; line-height: 1 !important;
+  padding: 0 9px !important; margin: 0 4px 0 0 !important; box-sizing: border-box; white-space: nowrap !important;
+  border-radius: 999px; border: 1px solid var(--craft-border); background: var(--craft-surface-alt); color: var(--craft-muted);
+  font-family: var(--craft-code-family); font-size: 11px !important; cursor: pointer; transition: border-color .12s ease, color .12s ease;
 }
 .craft-ctx-meter-val { white-space: nowrap !important; line-height: 1 !important; }
 .craft-ctx-meter:hover { border-color: var(--craft-accent); color: var(--craft-fg-strong); }
@@ -1723,52 +1620,14 @@ html.craft-ctx-heat-on section.messages > article.message.craft-ctx-heat-cell > 
 }
 
 /* "What the AI Sees" Preview Modal */
-.craft-ctx-prev-card {
-  width: min(720px, 92vw);
-  max-height: 76vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.craft-modal-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--craft-border);
-  font-size: 13px;
-}
-.craft-modal-x {
-  margin-left: auto;
-  border: 0;
-  background: transparent;
-  color: var(--craft-muted);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-.craft-modal-x:hover { color: var(--craft-fg-strong); background: var(--craft-hover); }
+.craft-ctx-prev-card { width: min(720px, 92vw); max-height: 76vh; display: flex; flex-direction: column; overflow: hidden; }
+.craft-modal-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--craft-border); font-size: 13px; }
+.craft-modal-x { margin-left: auto; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--craft-muted) !important; font-size: 18px !important; line-height: 1 !important; min-height: 0 !important; width: auto !important; cursor: pointer; padding: 2px 6px !important; border-radius: 4px !important; }
+.craft-modal-x:hover { color: var(--craft-fg-strong) !important; background: var(--craft-hover) !important; }
 .craft-ctx-prev-total { font-family: var(--craft-code-family); font-size: 11px; color: var(--craft-accent); }
-.craft-ctx-prev-note {
-  padding: 8px 16px;
-  font-size: 11px;
-  color: var(--craft-meta-fg, var(--craft-muted));
-  background: var(--craft-recessed);
-  border-bottom: 1px solid var(--craft-border-soft);
-}
+.craft-ctx-prev-note { padding: 8px 16px; font-size: 11px; color: var(--craft-meta-fg, var(--craft-muted)); background: var(--craft-recessed); border-bottom: 1px solid var(--craft-border-soft); }
 .craft-ctx-prev-list { overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
-.craft-ctx-prev-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  border-radius: 5px;
-  background: var(--craft-bg);
-  border: 1px solid var(--craft-border-soft);
-  font-size: 11.5px;
-}
+.craft-ctx-prev-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 5px; background: var(--craft-bg); border: 1px solid var(--craft-border-soft); font-size: 11.5px; }
 .craft-ctx-prev-row.is-hidden { opacity: 0.45; }
 .craft-ctx-prev-idx { font-family: var(--craft-code-family); font-size: 10px; color: var(--craft-muted); width: 26px; flex: none; }
 .craft-ctx-prev-type {
@@ -1789,17 +1648,25 @@ html.craft-ctx-heat-on section.messages > article.message.craft-ctx-heat-cell > 
 .craft-tb-fix-btn {
   display: inline-flex;
   align-items: center;
+  width: fit-content !important;
+  justify-self: start;
+  align-self: flex-start;
   gap: 4px;
   margin: 4px 0 2px 14px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 4px;
   border: 1px solid var(--craft-red);
   background: color-mix(in srgb, var(--craft-red) 14%, var(--craft-recessed));
   color: var(--craft-fg-strong);
-  font-size: 10.5px;
+  font-size: 11px;
   cursor: pointer;
 }
 .craft-tb-fix-btn:hover { background: color-mix(in srgb, var(--craft-red) 28%, var(--craft-recessed)); }
+.craft-ctx-prompt-card { width: min(400px, 92vw); display: flex; flex-direction: column; overflow: hidden; }
+.craft-ctx-prompt-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.craft-ctx-prompt-body .craft-ab-preset { width: 100% !important; height: 30px !important; }
+html:is(.craft-batch-open, .craft-ab-staging, .craft-ab-recover-open) section.messages { padding-bottom: 76px !important; }
+html.craft-batch-open #craft-ab-recover { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
 
 /* %% ship/craft/14_font_settings.ipynb #e80018f9 */
 /* ── Font Settings Modal (14_font_settings) ────────────────────────── */
@@ -1830,34 +1697,28 @@ html.craft-ctx-heat-on section.messages > article.message.craft-ctx-heat-cell > 
 /* %% ship/craft/15_structural_ops.ipynb #60d73213 */
 /* ── Structural Ops: Batch Bar, Partition, Send, Reorder (15_structural_ops) ── */
 #craft-batch-bar {
-  position: fixed;
-  left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 1210;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  max-width: min(95vw, 760px);
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--craft-recessed);
-  border: 1px solid var(--craft-accent-border);
-  box-shadow: 0 12px 32px rgba(0,0,0,.55);
-  font-size: 11px;
+  position: fixed; left: calc((100vw - var(--craft-right-rail-w, 0px)) / 2); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); z-index: 1210;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  max-width: min(96vw, 960px); padding: 5px 10px; border-radius: 999px;
+  background: var(--craft-recessed); border: 1px solid var(--craft-accent-border);
+  box-shadow: 0 12px 32px rgba(0,0,0,.55); font-size: 11px;
 }
 #craft-batch-bar[hidden] { display: none; }
-html.craft-mobile #craft-batch-bar {
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-  border-radius: 12px;
-}
-.craft-batch-count { font-weight: 600; color: var(--craft-accent); padding: 0 4px; }
+#craft-batch-bar[data-busy] { opacity: 0.65; pointer-events: none; }
+html.craft-mobile #craft-batch-bar { left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); border-radius: 12px; }
+html:has(#craft-batch-bar:not([hidden])) section.messages { padding-bottom: 84px !important; }
+html:has(#craft-batch-bar:not([hidden])) #craft-empty-add, section.messages:has(~ #craft-batch-bar:not([hidden])) #craft-empty-add { visibility: hidden; pointer-events: none; }
+.craft-batch-count { font-weight: 600; color: var(--craft-accent); padding: 0 4px; white-space: nowrap; }
+.craft-batch-type { width: 68px !important; min-width: 0 !important; height: 22px !important; padding: 0 18px 0 6px !important; font-size: 11px !important; }
+.craft-batch-x { margin-left: 2px; font-size: 15px !important; padding: 1px 5px !important; }
+.craft-toast-link { margin-left: 8px; color: var(--craft-accent); text-decoration: underline; font-weight: 600; }
 
 .craft-part-card { width: min(520px, 92vw); display: flex; flex-direction: column; overflow: hidden; }
 .craft-part-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
 .craft-part-modes, .craft-part-extra { display: flex; flex-direction: column; gap: 6px; }
-#craft-partition-modal:not(:has(input[value="extract"]:checked)) .craft-part-extra { display: none; }
+#craft-partition-modal:not(:has(input[value="extract"]:checked)) .craft-part-move-opt,
+#craft-partition-modal:has(input[value="fork"]:checked) .craft-part-link-opt { display: none; }
 .craft-part-opt { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .craft-part-field { display: flex; flex-direction: column; gap: 4px; }
 .craft-part-lbl { font-size: 11px; color: var(--craft-muted); }
@@ -1871,7 +1732,7 @@ html.craft-mobile #craft-batch-bar {
 .craft-send-row:hover { border-color: var(--craft-accent); background: var(--craft-hover); }
 .craft-send-path { font-family: var(--craft-code-family); font-size: 10px; color: var(--craft-muted); }
 
-.editable.craft-dragging { opacity: 0.45 !important; }
+article.message.craft-dragging, .editable.craft-dragging { opacity: 0.45 !important; }
 .craft-drop-line {
   position: fixed; height: 2px; z-index: 1300; pointer-events: none;
   background: var(--craft-accent); box-shadow: 0 0 8px var(--craft-accent);
@@ -1881,7 +1742,7 @@ html.craft-mobile #craft-batch-bar {
 /* ── Minimap, Sticky Reference Pane, Stale & Scratch Badges (16_navigation_reference) ── */
 #craft-minimap, #craft-ref-pane {
   position: fixed;
-  top: 40px;
+  top: 52px;
   right: 0;
   bottom: 0;
   z-index: 1080;
@@ -1892,8 +1753,12 @@ html.craft-mobile #craft-batch-bar {
   box-shadow: -8px 0 24px rgba(0,0,0,.35);
 }
 #craft-minimap { width: 220px; }
+html:not(.craft-mobile).craft-ref-open #craft-minimap { right: var(--craft-ref-w, 360px); }
+html:not(.craft-mobile):is(.craft-minimap-open, .craft-ref-open) main.notebook { padding-right: var(--craft-right-rail-w, 0px); box-sizing: border-box; }
+html:not(.craft-mobile):is(.craft-minimap-open, .craft-ref-open) header.notebook-header { margin-right: calc(-1 * var(--craft-right-rail-w, 0px)); }
+html.craft-autohide-header:is(#craft-minimap, #craft-ref-pane), html.craft-autohide-header :is(#craft-minimap, #craft-ref-pane) { top: 0; }
 #craft-minimap.open, #craft-ref-pane.open { display: flex; }
-html.craft-mobile #craft-minimap { width: min(82vw, 280px); z-index: 1240; }
+html.craft-mobile #craft-minimap { width: min(82vw, 280px); right: 0; z-index: 1240; }
 html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index: 1240; }
 
 .craft-rail-head {
@@ -1902,11 +1767,11 @@ html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index:
 }
 .craft-rail-list { overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
 .craft-map-item {
-  display: flex; align-items: center; gap: 6px; width: 100%;
-  padding: 4px 6px; border: 0; border-radius: 4px; background: transparent;
-  color: var(--craft-fg); font-size: 11px; text-align: left; cursor: pointer;
+  display: flex !important; align-items: center; justify-content: flex-start !important; gap: 6px; width: 100% !important; min-height: 0 !important;
+  padding: 4px 6px !important; border: 0 !important; border-radius: 4px !important; background: transparent !important; box-shadow: none !important;
+  color: var(--craft-fg) !important; font-size: 11px !important; font-weight: 400; text-align: left; cursor: pointer;
 }
-.craft-map-item:hover, .craft-map-item.is-sel { background: var(--craft-hover); }
+.craft-map-item:hover, .craft-map-item.is-sel { background: var(--craft-hover) !important; }
 .craft-map-item.is-hid, .craft-map-item.is-omit { opacity: 0.45; }
 .craft-map-item.is-h { font-weight: 600; color: var(--craft-fg-strong); }
 .craft-map-item.is-h2 { padding-left: 12px; }
@@ -1920,7 +1785,7 @@ html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index:
 .craft-map-err { color: var(--craft-red); font-weight: 700; flex: none; }
 
 /* Sticky Reference Pane */
-#craft-ref-pane { width: 360px; }
+#craft-ref-pane { width: var(--craft-ref-w, 360px); }
 .craft-ref-resizer {
   position: absolute; top: 0; left: -3px; bottom: 0; width: 6px; cursor: col-resize;
 }
@@ -2027,6 +1892,9 @@ main.notebook article.message.craft-tts-active {
   font-size: 11.5px;
 }
 #craft-tts-bar[hidden] { display: none; }
+html:is(.craft-batch-open, .craft-ab-staging, .craft-ab-recover-open) #craft-tts-bar {
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
 html.craft-mobile #craft-tts-bar {
   left: 50%; right: auto; transform: translateX(-50%);
   bottom: calc(64px + env(safe-area-inset-bottom, 0px));

@@ -7,7 +7,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"tts_bar": "<div id=
 window.craftTTS?.disable?.();
 const CORE = window.__craftCMCore;
 if (!CORE || !CORE.qs(CORE.SOLVEIT.sel.dialog) || !CORE.features.isEnabled('tts-reader')) return;
-const {SOLVEIT, qs, qsa, on, store, mountBar, notifyErr, cellId, getCellEl, allCells, primaryCell, cellMtype, getCellInputText} = CORE;
+const {SOLVEIT, qs, qsa, on, store, mountBar, notifyErr, cellId, getCellEl, allCells, primaryCell, cellMtype, getCellInputText, kernelLang} = CORE;
 const ac = new AbortController(), sig = {signal: ac.signal};
 const RATE_KEY = 'craft-tts-rate';
 
@@ -18,7 +18,8 @@ function extractSpeakableText(cell, preferOutput = false) {
   if (mtype === 'code' && !preferOutput) {
     const code = getCellInputText?.(cell) || cell.querySelector(`${SOLVEIT.sel.cardIn} :is(${SOLVEIT.sel.msgContent} pre, pre.code)`)?.textContent || '';
     const lines = code.trim() ? code.trim().split('\n').length : 0;
-    return lines ? `Python code block, ${lines} ${lines === 1 ? 'line' : 'lines'}.` : '';
+    const kl = (kernelLang?.() || 'Code').replace(/^./, c => c.toUpperCase());
+    return lines ? `${kl} code block, ${lines} ${lines === 1 ? 'line' : 'lines'}.` : '';
   }
   const paneContent = p => p && (p.querySelector(`${SOLVEIT.sel.msgContent}, [prose]`) || p.querySelector(SOLVEIT.sel.msgBody) || p);
   const outPane = cell.querySelector(SOLVEIT.sel.cardOut), inPane = cell.querySelector(SOLVEIT.sel.cardIn);
@@ -41,7 +42,7 @@ function extractSpeakableText(cell, preferOutput = false) {
   text = text
     .replace(/https?:\/\/\S+/g, 'link')
     .replace(/\b0x[0-9a-f]{6,}\b/gi, '')
-    .replace(/(?:\/[\w.-]+){3,}/g, 'file path')
+    .replace(/(?:^|\s)(?:~\/|\.\.?\/|\/(?:Users|home|var|tmp|etc|opt|app|usr)\/)[\w./-]+/g, ' file path')
     .replace(/[#*_`~>\[\]]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -116,6 +117,7 @@ function clearHighlight() {
 }
 
 function syncBar() {
+  document.documentElement.classList.toggle('craft-tts-open', playing || paused);
   if (!playing && !paused) { bar.hide(); clearHighlight(); return; }
   const b = bar.show();
   if (!barWired) {
@@ -241,7 +243,7 @@ window.craftTTS = {
   readCell, readFromHere, togglePause, stop, extractSpeakableText, chunkSentences,
   disable() {
     stop();
-    ac.abort(); offMenu?.();
+    ac.abort(); offMenu?.(); document.documentElement.classList.remove('craft-tts-open');
     bar.destroy();
     delete window.craftTTS;
   },

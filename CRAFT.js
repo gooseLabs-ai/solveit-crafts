@@ -1,4 +1,4 @@
-window.__craftBuild = '467f141a8587';
+window.__craftBuild = 'd65556dd62d5';
 /* %% ship/craft/03_hotkey_manager.ipynb #378fda2c */
 /* ── Hotkey manager bootstrap ──────────────────────────────────────
    The shared shortcut registry lives in hotkey_manager.js (served from
@@ -106,7 +106,7 @@ window.__craftCMCore?.disable?.();
   const defineGhStyle = (cm, p, codeOnly = false) => {
     const t = cm.hl.tags;
     const rules = [
-      {tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: '#6a737d'},
+      {tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: p.cmt || '#6a737d'},
       {tag: [t.keyword, t.controlKeyword, t.operatorKeyword, t.definitionKeyword, t.moduleKeyword, t.operator, t.compareOperator, t.logicOperator, t.arithmeticOperator, t.bitwiseOperator, t.updateOperator], color: p.kw},
       {tag: [t.string, t.special(t.string), t.docString], color: p.str},
       {tag: [t.regexp], color: p.re},
@@ -126,8 +126,8 @@ window.__craftCMCore?.disable?.();
     return cm.lang.HighlightStyle.define(rules);
   };
 
-  const DARK_PAL = window.__craftCfg?.cm_dark_pal || {kw: '#f97583', str: '#9ecbff', re: '#dbedff', num: '#79b8ff', fn: '#b392f0', tag: '#85e89d', fg: '#e1e4e8', inv: '#fdaeb7'};
-  const LIGHT_PAL = window.__craftCfg?.cm_light_pal || {kw: '#d73a49', str: '#032f62', re: '#032f62', num: '#005cc5', fn: '#6f42c1', tag: '#22863a', fg: '#24292e', inv: '#cb2431'};
+  const DARK_PAL = window.__craftCfg?.cm_dark_pal || {cmt: '#9aa5ce', kw: '#f97583', str: '#9ecbff', re: '#dbedff', num: '#79b8ff', fn: '#b392f0', tag: '#85e89d', fg: '#e1e4e8', inv: '#fdaeb7'};
+  const LIGHT_PAL = window.__craftCfg?.cm_light_pal || {cmt: '#57606a', kw: '#d73a49', str: '#032f62', re: '#032f62', num: '#005cc5', fn: '#6f42c1', tag: '#22863a', fg: '#24292e', inv: '#cb2431'};
 
   const buildStyles = cm => {
     if (cm.ghDarkStyle && cm.ghLightStyle && cm.mdCodeDarkStyle && cm.mdCodeLightStyle) return cm;
@@ -140,6 +140,16 @@ window.__craftCMCore?.disable?.();
     cm.theme = cm.darkTheme;
     return cm;
   };
+
+  const CODE_SURROUND = {'(': ')', '[': ']', '{': '}', '"': '"', "'": "'"};
+  const autoSurroundExt = (cm, pairs = CODE_SURROUND) => cm.view.EditorView.inputHandler.of((v, _from, _to, text) => {
+    if (v.state.readOnly || text.length !== 1 || !pairs[text] || !v.state.selection.ranges.some(r => !r.empty)) return false;
+    const close = pairs[text];
+    v.dispatch(v.state.changeByRange(r => r.empty
+      ? {changes: {from: r.from, to: r.to, insert: text}, range: cm.state.EditorSelection.cursor(r.from + 1)}
+      : {changes: {from: r.from, to: r.to, insert: text + v.state.doc.sliceString(r.from, r.to) + close}, range: cm.state.EditorSelection.range(r.from + 1, r.to + 1)}));
+    return true;
+  });
 
   const loadCoreCM = () => window.__craftCM6Promise ??= Promise.all(Object.entries(CM_URLS).map(async ([k, u]) => [k, await import(u)]))
     .then(entries => buildStyles({...Object.fromEntries(entries), _source: 'cdn'}))
@@ -359,6 +369,21 @@ const langCache = window.__craftCM6Langs ??= new Map();
     setJson: (k, v, s = localStorage) => { try { s.setItem(k, JSON.stringify(v)); } catch {} },
   };
 
+  const _assetPromises = new Map();
+  const loadAsset = (file, globalKey = null) => {
+    if (globalKey && window[globalKey]?.__loaded) return Promise.resolve(window[globalKey]);
+    if (_assetPromises.has(file)) return _assetPromises.get(file);
+    const p = new Promise((resolve, reject) => {
+      document.querySelector(`script[data-craft-asset="${file}"]`)?.remove();
+      const s = el('script', {src: `/static/.craft-assets/${file}?v=${window.__craftBuild || ''}`, dataset: {craftAsset: file}});
+      s.onload = () => { _assetPromises.delete(file); resolve(globalKey ? window[globalKey] : true); };
+      s.onerror = err => { _assetPromises.delete(file); reject(err); };
+      document.head.append(s);
+    });
+    _assetPromises.set(file, p);
+    return p;
+  };
+
   const mountTpl = (name, {htmx = false, refs = false} = {}) => {
     const html = window.__craftTpl?.[name];
     if (!html) return null;
@@ -388,9 +413,66 @@ const langCache = window.__craftCM6Langs ??= new Map();
 
 /* #06a65527 */
 const _composerUsers = new Set();
+  let _composerAc = null, _clearingSvelteitEdit = false;
+  const focusMessages = () => {
+    const list = document.querySelector('section.messages');
+    if (list && typeof list.focus === 'function') {
+      try { list.focus({preventScroll: true}); } catch { list.focus(); }
+    }
+  };
+  const clearSvelteitEdit = () => {
+    if (_clearingSvelteitEdit || !document.querySelector('article.message.edited')) return;
+    const cancelBtn = document.querySelector('section.composer button[aria-label*="Cancel" i], section.composer button[title*="Cancel" i]');
+    if (cancelBtn) { cancelBtn.click(); return; }
+    if (document.querySelector(MODAL_OPEN_SEL)) return;
+    const ae = document.activeElement;
+    if (ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) ae.blur?.();
+    _clearingSvelteitEdit = true;
+    try { window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true, cancelable: true})); }
+    finally { _clearingSvelteitEdit = false; }
+  };
   const setComposerHidden = (tag, on) => {
     if (on) _composerUsers.add(tag); else _composerUsers.delete(tag);
-    document.documentElement.classList.toggle('craft-cm6-svelteit', _composerUsers.size > 0);
+    const active = _composerUsers.size > 0;
+    document.documentElement.classList.toggle('craft-cm6-svelteit', active);
+    if (active && !_composerAc) {
+      _composerAc = new AbortController();
+      const cap = {capture: true, signal: _composerAc.signal};
+      const isInteractive = e => e.target.closest?.('input, textarea, select, button, a, summary, .cm-editor, .craft-cm-host');
+      document.addEventListener('dblclick', e => { if (e.target.closest?.('article.message') && !isInteractive(e)) { e.preventDefault(); e.stopPropagation(); } }, cap);
+      document.addEventListener('mousedown', e => {
+        if (e.button !== 0 || !(e.shiftKey || e.metaKey || e.ctrlKey) || !e.target.closest?.(SOLVEIT.sel.cellWithId) || isInteractive(e)) return;
+        if (e.shiftKey) e.preventDefault();
+        closeOtherEditors(null);
+      }, cap);
+      document.addEventListener('click', e => {
+        if (_selectingCell || e.button !== 0 || isInteractive(e)) return;
+        const hitCell = e.target.closest?.(SOLVEIT.sel.cellWithId);
+        if (!hitCell) return;
+        if (!e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) { _rangeAnchorId = cellId(hitCell); if (e.target === hitCell) selectCell(hitCell, {scroll: false}); return; }
+        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.target === hitCell) {
+          e.preventDefault(); e.stopPropagation();
+          if (!hitCell.classList.toggle('selected')) hitCell.removeAttribute('aria-current');
+          else { qsa('[aria-current="true"]').forEach(c => c.removeAttribute('aria-current')); hitCell.setAttribute('aria-current', 'true'); _rangeAnchorId = cellId(hitCell); }
+          return;
+        }
+        if (e.shiftKey && _rangeAnchorId) {
+          const cells = allCells({visible: true}), i0 = cells.indexOf(getCellEl(_rangeAnchorId)), i1 = cells.indexOf(hitCell);
+          if (i0 >= 0 && i1 >= 0) {
+            e.preventDefault(); e.stopPropagation(); window.getSelection()?.removeAllRanges(); clearSelection();
+            for (let i = Math.min(i0, i1); i <= Math.max(i0, i1); i++) cells[i].classList.add('selected');
+            hitCell.setAttribute('aria-current', 'true');
+          }
+        }
+      }, cap);
+      window.addEventListener('keydown', e => {
+        if (_clearingSvelteitEdit || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+        const isDel = (e.shiftKey && (e.key === 'D' || e.key === 'X')) || (!e.shiftKey && e.key === 'Delete');
+        if (isDel && !typingBlocked('.cm-editor')) clearSvelteitEdit();
+      }, cap);
+    } else if (!active && _composerAc) {
+      _composerAc.abort(); _composerAc = null;
+    }
   };
   const sv = (() => {
     const sources = new Map(), pending = new Map();
@@ -548,6 +630,7 @@ const _composerUsers = new Set();
         try { _ws?.close(); } catch {}
         _ws = null; _wsP = null;
         _composerUsers.clear();
+        _composerAc?.abort(); _composerAc = null;
         document.documentElement.classList.remove('craft-cm6-svelteit', 'dark');
       },
     };
@@ -562,8 +645,18 @@ const _composerUsers = new Set();
     const i = cells.indexOf(el);
     return i >= 0 ? (cells[i + (up ? -1 : 1)] || null) : null;
   };
+  let _selectingCell = false, _rangeAnchorId = '';
+  const clearSelection = () => { for (const c of selectedCells({includeOmitted: true})) { c.classList.remove('selected'); c.removeAttribute('aria-current'); } };
   const selectCell = (el, opts = {}) => {
-    if (!el) return;
+    if (!el?.isConnected) return;
+    _rangeAnchorId = cellId(el);
+    if (!el.matches(SOLVEIT.sel.primaryCell) || selectedCells().length !== 1) {
+      _selectingCell = true;
+      try { (el.querySelector('.pane') || el).dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window})); }
+      finally { _selectingCell = false; }
+      if (!el.matches(SOLVEIT.sel.primaryCell) || selectedCells().length !== 1) { clearSelection(); el.classList.add('selected'); el.setAttribute('aria-current', 'true'); }
+    }
+    if (opts.focus) focusMessages();
     if (opts.scroll !== false) el.scrollIntoView({block: 'nearest'});
   };
   const addCell = async ({msgid = '', position = 'after', content = '', msgType = 'code'} = {}) =>
@@ -630,7 +723,16 @@ const _composerUsers = new Set();
   async function runCellCmd({id, cmd, tag = 'craft', failMsg = ''}) {
     try {
       await sv.wsReq('execute_request', {cell_id: normId(id), silent: false, store_history: true, allow_stdin: true, stop_on_error: true, user_expressions: {}});
-      if (cmd === 'alt-run') await addCell({msgid: normId(id), position: 'after', content: '', msgType: cellMtype(getCellEl(id))});
+      if (cmd === 'alt-run') {
+        const mtype = cellMtype(getCellEl(id)), before = new Set(allCells().map(cellId));
+        await addCell({msgid: normId(id), position: 'after', content: '', msgType: mtype});
+        const added = await waitForNewCell(before, 3000);
+        if (added) {
+          const nid = cellId(added);
+          if (mtype === 'code') window.craftC2?.edit?.(nid, {anchor: 0, head: 0});
+          else window.craftMd?.edit?.(nid, {toEnd: true});
+        }
+      }
       return true;
     } catch (err) {
       console.error(`${tag}: run failed`, err);
@@ -852,17 +954,13 @@ const _composerUsers = new Set();
 
   function getCellInputText(cell, {rawOnly = false} = {}) {
     if (!cell) return rawOnly ? null : '';
-    const ta = cell.querySelector('textarea[name="content"], input[name="content"], textarea[data-content], textarea[name="msg"], textarea');
-    if (ta && typeof ta.value === 'string') return ta.value;
     const mtype = cellMtype(cell);
     if (mtype === 'code' || mtype === 'raw') {
       const pre = cell.querySelector('[data-role="message-source"] pre, pre.code');
       if (pre) return pre.textContent || '';
     }
     if (rawOnly) return null;
-    const cm = cell.querySelector('.cm-content');
-    if (cm) return cm.textContent || '';
-    return cell.querySelector(`${SOLVEIT.sel.cardIn} ${SOLVEIT.sel.msgContent}`)?.textContent?.trim() || '';
+    return cell.querySelector('.cm-content')?.textContent || cell.querySelector(`${SOLVEIT.sel.cardIn} ${SOLVEIT.sel.msgContent}`)?.textContent?.trim() || '';
   }
 
   function headingLevel(cell) {
@@ -938,7 +1036,11 @@ const _composerUsers = new Set();
         if (e.key === 'Escape' && isOpen()) { e.preventDefault(); e.stopPropagation(); close(); }
       }, {capture: true, signal: localAc.signal});
     }
-    if (closeOnBackdrop) on(root, 'click', e => { if (e.target === root) close(); }, sig);
+    if (closeOnBackdrop) {
+      let backdropDown = false;
+      on(root, 'pointerdown', e => { backdropDown = e.target === root; }, sig);
+      on(root, 'click', e => { if (backdropDown && e.target === root) close(); backdropDown = false; }, sig);
+    }
     const closeBtn = mounted.close instanceof Element ? mounted.close : null;
     if (closeBtn) on(closeBtn, 'click', close, sig);
     return {...(typeof mounted === 'object' ? mounted : {}), root, closeBtn, open, close, isOpen, destroy};
@@ -949,36 +1051,22 @@ const _composerUsers = new Set();
     const root = mounted.root || mounted;
     if (!root.hasAttribute('popover')) root.setAttribute('popover', 'auto');
     if (!root.isConnected && document.body) document.body.append(root);
-    const localAc = new AbortController();
-    const onExtAbort = () => destroy();
-    if (signal) {
-      if (signal.aborted) localAc.abort();
-      else signal.addEventListener('abort', onExtAbort, {once: true});
-    }
-    const sig = {signal: localAc.signal};
+    const localAc = new AbortController(), onExtAbort = () => destroy(), sig = {signal: localAc.signal};
+    if (signal) { if (signal.aborted) localAc.abort(); else signal.addEventListener('abort', onExtAbort, {once: true}); }
     const isOpen = () => root.matches(':popover-open');
     const items = () => qsa('button:not(:disabled), [role="menuitem"]:not([aria-disabled="true"])', root);
     const openAt = (x, y) => {
       if (!root.isConnected && document.body) document.body.append(root);
       if (!isOpen()) root.showPopover();
       if (x != null && y != null) {
-        const r = root.getBoundingClientRect();
-        const pad = 8;
+        const r = root.getBoundingClientRect(), pad = 8;
         root.style.left = Math.max(pad, Math.min(x, window.innerWidth - r.width - pad)) + 'px';
         root.style.top = Math.max(pad, Math.min(y, window.innerHeight - r.height - pad)) + 'px';
       }
     };
     const close = () => { if (isOpen()) root.hidePopover(); };
-    const destroy = () => {
-      if (signal) signal.removeEventListener('abort', onExtAbort);
-      localAc.abort();
-      close();
-      root.remove();
-    };
-    on(root, 'toggle', e => {
-      if (e.newState === 'open') onOpen?.();
-      else onClose?.();
-    }, sig);
+    const destroy = () => { if (signal) signal.removeEventListener('abort', onExtAbort); localAc.abort(); close(); root.remove(); };
+    on(root, 'toggle', e => (e.newState === 'open' ? onOpen?.() : onClose?.()), sig);
     on(root, 'keydown', e => {
       const list = items();
       if (!list.length) return;
@@ -990,6 +1078,45 @@ const _composerUsers = new Set();
       else if (e.key === 'Escape') { e.stopPropagation(); close(); }
     }, sig);
     return {...(typeof mounted === 'object' ? mounted : {}), root, openAt, close, isOpen, items, destroy};
+  }
+
+  function createFanPicker(picker, {headSel = '.craft-type-picker-head', gap = 8, margin = 8, formatHead = null} = {}) {
+    let anchorRect = null, edge = 'below', hotType = null, dragging = false;
+    const headEl = () => qs(headSel, picker), buttons = () => qsa('button[data-type]', picker);
+    const syncHead = (override = null) => {
+      const h = headEl();
+      if (h) h.textContent = override ?? (formatHead ? formatHead({edge, hotType, dragging}) : (dragging ? (hotType ? `Release to insert ${hotType} ${edge}` : 'Release outside to cancel') : `Insert ${edge}`));
+    };
+    const setHot = type => {
+      hotType = type || null; picker.toggleAttribute('data-has-hot', Boolean(hotType));
+      for (const b of buttons()) b.toggleAttribute('data-hot', b.dataset.type === hotType);
+      if (dragging) syncHead();
+      return hotType;
+    };
+    const open = (rect, nextEdge, {defType = null, head = null, isDrag = false} = {}) => {
+      anchorRect = rect; edge = nextEdge; dragging = Boolean(isDrag);
+      picker.dataset.edge = edge; picker.toggleAttribute('data-dragging', dragging);
+      if (defType != null) for (const b of buttons()) b.setAttribute('aria-pressed', String(b.dataset.type === defType));
+      syncHead(head);
+      if (!picker.matches(':popover-open')) picker.showPopover();
+      const pw = picker.offsetWidth || 270, ph = picker.offsetHeight || 68, cx = rect.left + rect.width / 2;
+      const aboveTop = rect.top - ph - gap, belowTop = rect.bottom + gap;
+      picker.style.left = Math.round(Math.max(margin, Math.min(cx - pw / 2, innerWidth - pw - margin))) + 'px';
+      picker.style.top = Math.round(edge === 'above' ? (aboveTop >= margin ? aboveTop : Math.min(belowTop, innerHeight - ph - margin)) : (belowTop + ph <= innerHeight - margin ? belowTop : Math.max(margin, aboveTop))) + 'px';
+    };
+    const setDragging = on => { dragging = Boolean(on); picker.toggleAttribute('data-dragging', dragging); syncHead(); };
+    const hit = (x, y) => {
+      const bs = buttons();
+      if (!bs.length || !picker.matches(':popover-open')) return null;
+      const pr = picker.getBoundingClientRect(), pad = 14;
+      const minY = Math.min(pr.top - pad, anchorRect ? anchorRect.top - 6 : pr.top - pad), maxY = Math.max(pr.bottom + pad, anchorRect ? anchorRect.bottom + 6 : pr.bottom + pad);
+      if (x < pr.left - pad || x > pr.right + pad || y < minY || y > maxY) return null;
+      let best = null, bestDx = Infinity;
+      for (const b of bs) { const r = b.getBoundingClientRect(), dx = x < r.left ? r.left - x : (x > r.right ? x - r.right : 0); if (dx < bestDx) { bestDx = dx; best = b.dataset.type; } }
+      return best;
+    };
+    const close = () => { if (picker.matches(':popover-open')) picker.hidePopover(); dragging = false; anchorRect = null; picker.removeAttribute('data-dragging'); setHot(null); };
+    return {picker, open, close, hit, setHot, setDragging, syncHead, get hotType() { return hotType; }, get isOpen() { return picker.matches(':popover-open'); }};
   }
 
   function mountBar(tplOrEl, {refs = true, htmx = false, parent = null} = {}) {
@@ -1087,6 +1214,15 @@ const _optMap = new Map();
   }
 
 
+  const _inlineEditors = new Set();
+  function closeOtherEditors(keepEd, keepKey = null) {
+    for (const other of _inlineEditors) {
+      for (const k of [...other.views.keys()]) {
+        if (other === keepEd && k === keepKey) continue;
+        if (other.activeKey === k || other.views.get(k)?.view?.hasFocus) other.exitCell(k, {keepFocus: true});
+      }
+    }
+  }
 function createInlineEditor(cfg) {
     const tag = cfg.tag || 'craft';
     const keyToId = cfg.keyToId || (k => k);
@@ -1099,6 +1235,7 @@ function createInlineEditor(cfg) {
     const dirtyIds = new Set(), failedSaves = new Set(), saveWaiters = new Map();
     const requests = new WeakMap();
     let activeKey = null, destroyed = false;
+    const blurringKeys = new Set();
 
     const syncSaveState = key => {
       const st = failedSaves.has(key) ? 'error' : (pendingSaves.has(key) ? 'saving' : (dirtyIds.has(key) ? 'dirty' : ''));
@@ -1140,7 +1277,7 @@ function createInlineEditor(cfg) {
         if (ok) {
           failedSaves.delete(curKey);
           const curEl = getCellEl(id);
-          const inp = cfg.getInput(curEl, curKey);
+          const inp = cfg.getInput?.(curEl, curKey);
           if (inp && normValue(inp.value) === prev) inp.value = content;
           const curView = views.get(curKey)?.view;
           if (!curView || curView.state.doc.toString() === content) dirtyIds.delete(curKey);
@@ -1171,33 +1308,48 @@ function createInlineEditor(cfg) {
     }
 
     async function onCellBlur(key) {
+      if (blurringKeys.has(key)) return;
       const rec = views.get(key);
       cfg.beforeBlur?.(key, rec);
       if (!rec) return;
-      const ref = rec.ref;
-      const el = getCellEl(keyToId(ref.key)), card = cfg.getCard(el, ref.key);
-      cfg.setEditing(ref.key, false, el, card);
-      if (activeKey === ref.key) activeKey = null;
-      const content = rec.view.state.doc.toString();
-      saveState(states, ref.key, rec);
-      const saved = await saveCell(ref.key, content);
-      const curKey = ref.key, cur = views.get(curKey);
-      if (!cur || cur.view.hasFocus || activeKey === curKey) return;
-      if (!saved || dirtyIds.has(curKey) || cfg.keepMounted?.(curKey, cur)) return;
-      unmountCell(curKey);
+      blurringKeys.add(key);
+      try {
+        const ref = rec.ref;
+        const el = getCellEl(keyToId(ref.key)), card = cfg.getCard(el, ref.key);
+        cfg.setEditing(ref.key, false, el, card);
+        if (activeKey === ref.key) activeKey = null;
+        const content = rec.view.state.doc.toString();
+        saveState(states, ref.key, rec);
+        const saved = await saveCell(ref.key, content);
+        const curKey = ref.key, cur = views.get(curKey);
+        if (!cur || cur.view.hasFocus || activeKey === curKey) return;
+        if (!saved || dirtyIds.has(curKey) || cfg.keepMounted?.(curKey, cur)) return;
+        unmountCell(curKey);
+      } finally { blurringKeys.delete(key); }
     }
 
-    async function exitCell(key) {
+    async function exitCell(key, {keepFocus = false} = {}) {
       if (!key) return;
       const rec = views.get(key);
       cfg.beforeExit?.(key, rec);
-      const el = getCellEl(keyToId(key));
+      const el = getCellEl(keyToId(key)), card = cfg.getCard(el, key);
+      if (activeKey === key) activeKey = null;
+      cfg.setEditing(key, false, el, card);
       if (rec) {
-        rec.view.contentDOM.blur();
-        if (el) selectCell(el, {scroll: false});
-        await onCellBlur(key);
+        rec._exiting = true;
+        try {
+          rec.view.contentDOM.blur();
+          if (!keepFocus) {
+            if (el) selectCell(el, {scroll: false, focus: true});
+            else focusMessages();
+          }
+          await onCellBlur(key);
+        } finally { rec._exiting = false; }
+      } else if (!keepFocus) {
+        if (el) selectCell(el, {scroll: false, focus: true});
+        else focusMessages();
       }
-      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      if (!keepFocus) clearSvelteitEdit();
     }
 
     async function saveAndRun(key, cmd) {
@@ -1285,6 +1437,8 @@ function createInlineEditor(cfg) {
     function openView(key, {el, card, text, cm, selSpec = null, resolveHint = null, canReuseRec, prepareState, hostClass, extraRec, themeExts, onExisting, onMounted}) {
       const body = card?.querySelector(SOLVEIT.sel.msgBody), contentEl = body?.querySelector(SOLVEIT.sel.msgContent);
       if (!body || !contentEl) return false;
+      closeOtherEditors(api, key);
+      clearSvelteitEdit();
       selectCell(el, {scroll: false});
       let rec = views.get(key);
       if (rec && (!canReuseRec || canReuseRec(rec))) {
@@ -1338,14 +1492,14 @@ function createInlineEditor(cfg) {
       });
       host.addEventListener('focusout', () => {
         const check = () => {
-          if (destroyed || rec._reparenting) return;
+          if (destroyed || rec._reparenting || rec._exiting) return;
           if (!host.isConnected) { sync(); return; }
           const ae = document.activeElement;
           if (host.contains(ae) || ae?.closest?.('.cm-tooltip')) return;
           onCellBlur(rec.ref.key);
         };
         queueMicrotask(() => {
-          if (destroyed || rec._reparenting) return;
+          if (destroyed || rec._reparenting || rec._exiting) return;
           if (!host.isConnected) { sync(); return; }
           requestAnimationFrame(check);
         });
@@ -1415,8 +1569,14 @@ function createInlineEditor(cfg) {
 
 
     const onKeyDown = e => {
+      if (_clearingSvelteitEdit || e.isComposing) return;
+      if (e.key === 'Escape' && activeKey && !document.querySelector(MODAL_OPEN_SEL) && !views.get(activeKey)?.host?.contains(document.activeElement)) {
+        e.preventDefault(); e.stopPropagation();
+        exitCell(activeKey);
+        return;
+      }
       if (!cfg.openPrimaryOnEnter) return;
-      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
       if (typingBlocked(cfg.typingBlockedExtra || '')) return;
       const el = document.querySelector(SOLVEIT.sel.primaryCell);
       if (!el || !cfg.openPrimaryOnEnter(el, false)) return;
@@ -1427,6 +1587,7 @@ function createInlineEditor(cfg) {
     };
 
     const onClick = e => {
+      if (_selectingCell) return;
       if (cfg.onEditClick) {
         const edit = e.target.closest?.(cfg.editClickSel || SOLVEIT.sel.editBtn);
         if (edit) {
@@ -1448,9 +1609,13 @@ function createInlineEditor(cfg) {
     let pendingPointer = null;
     const onPointerDown = cfg.pointerEdit ? e => {
       const pe = cfg.pointerEdit;
-      if (e.button !== 0) return;
-      if (pe.ignoreMods && (e.metaKey || e.ctrlKey || e.altKey)) return;
+      if (e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target.closest?.(pe.ignoreSel || DEFAULT_POINTER_IGNORE)) return;
+      const cellEl = e.target.closest?.(SOLVEIT.sel.cellWithId);
+      if (!document.documentElement.classList.contains('craft-mobile') && cellEl && e.clientX - cellEl.getBoundingClientRect().left < 20) {
+        closeOtherEditors(null);
+        return;
+      }
       const hit = pe.resolveTarget(e);
       if (!hit) return;
       /* Mobile Svelteit: a tap on an unselected cell goes through to Svelteit, which selects it; the next tap edits. */
@@ -1493,7 +1658,7 @@ function createInlineEditor(cfg) {
     on(document, {click: onClick, keydown: onKeyDown}, cap);
     if (onPointerDown && onPointerUp) on(document, {mousedown: onPointerDown, mouseup: onPointerUp}, sig);
 
-    return {
+    const api = {
       states, views, pendingSaves, dirtyIds, failedSaves, saveWaiters,
       get activeKey() { return activeKey; },
       set activeKey(v) { activeKey = v; },
@@ -1502,6 +1667,7 @@ function createInlineEditor(cfg) {
       switchCellType, stepBoundary, openView, attachHost, rekey, sync, schedule,
       disable() {
         destroyed = true;
+        _inlineEditors.delete(api);
         unsubDom();
         schedule.cancel();
         removeDirtyGuards();
@@ -1511,6 +1677,8 @@ function createInlineEditor(cfg) {
         views.clear(); states.clear(); pendingSaves.clear(); dirtyIds.clear(); failedSaves.clear(); saveWaiters.clear();
       },
     };
+    _inlineEditors.add(api);
+    return api;
   }
 
 /* #4cbe7dfe */
@@ -1607,6 +1775,11 @@ function createInlineEditor(cfg) {
    * @property {(url: string, opts?: Record<string, any>) => Promise<any>} fetchJson
    * @property {(path?: string) => string} rustyCellsUrl
    * @property {(opts?: {path?: string, method?: string, body?: any, signal?: AbortSignal|null, timeoutMs?: number}) => Promise<any>} rustyCells
+   * @property {(file: string, globalKey?: string|null) => Promise<any>} loadAsset
+   * @property {(cm: any, pairs?: Record<string, string>) => any} autoSurroundExt
+   * @property {() => void} clearSelection
+   * @property {(picker: HTMLElement, opts?: Record<string, any>) => any} createFanPicker
+   * @property {(picker: HTMLElement, opts?: Record<string, any>) => any} fanPicker
    * @property {() => void} disable
    */
   /** @type {CraftCMCore} */
@@ -1614,13 +1787,13 @@ function createInlineEditor(cfg) {
     CM_DEPS, CM_URLS, LANG_SPECS, LANG_ALIASES, langCache,
     SOLVEIT, features,
     isMac, isDark, normId, cellId, codeCardOf, getCellEl, normalizeText, notifyErr, svelteitUrl: window.__craftSvelteitUrl,
-    buildStyles, loadCoreCM, loadLang, codeLanguages, syncFindBoxToView, applySelection,
+    buildStyles, autoSurroundExt, loadCoreCM, loadLang, loadAsset, codeLanguages, syncFindBoxToView, applySelection,
     installDirtyGuards, jumpToLastCell,
-    MODAL_OPEN_SEL, kid, kernelLang, getSource, adjacentCell, selectCell, setComposerHidden,
+    MODAL_OPEN_SEL, kid, kernelLang, getSource, adjacentCell, clearSelection, selectCell, setComposerHidden,
     sv, addCell, completeCode, inspectCode, requestFim, uploadAttachment,
     typingBlocked, patch, el, qs, qsa, on, rafOnce, store, mountTpl, offsetIn,
     saveInputContents, splitCellAt, switchCellMtype, runCellCmd, isAtVerticalEdge,
-    onDomChange, onCells, createInlineEditor, optimistic, allCells, selectedCells, primaryCell, cellMtype, dlgKey, sleep, notify, deleteCellEl, mountModal, mountMenu, mountBar, waitForHtmxSettle, waitForNewCell, getCellInputText, headingLevel, fetchJson, rustyCellsUrl, rustyCells,
+    onDomChange, onCells, createInlineEditor, optimistic, allCells, selectedCells, primaryCell, cellMtype, dlgKey, sleep, notify, deleteCellEl, mountModal, mountMenu, createFanPicker, fanPicker: createFanPicker, mountBar, waitForHtmxSettle, waitForNewCell, getCellInputText, headingLevel, fetchJson, rustyCellsUrl, rustyCells,
     disable() { sv.disable(); _teardownDomObs(); _dirtyGuards.clear(); _teardownFollowRename(); },
   };
 })();
@@ -1671,7 +1844,9 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn":
   };
 
   const mountToggleBtn = () => {
-    if (!toggleBtn.isConnected && document.body) document.body.append(toggleBtn);
+    const isMob = root.classList.contains('craft-mobile');
+    const host = (!isMob && qs('header.notebook-header .global-actions')) || document.body;
+    if (host && toggleBtn.parentElement !== host) host.append(toggleBtn);
     syncToggleBtn();
   };
 
@@ -1681,7 +1856,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn":
       root.classList.toggle('craft-mobile', on);
       listeners.forEach(fn => { try { fn(on); } catch (err) { console.error('craftMobile listener', err); } });
     }
-    syncToggleBtn();
+    mountToggleBtn();
   };
 
   const setMode = m => {
@@ -1723,9 +1898,31 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn":
 })();
 
 /* %% ship/craft/05_dialog_chrome.ipynb #816121ae */
-/* Auto-hiding top nav is now pure CSS in Dialog Chrome CSS below; clean up any hot-reloaded listener from older builds. */
-window.craftAutoNav?.disable?.();
-delete window.craftAutoNav;
+/* Desktop layout preferences: slim visible header & centered measure by default, instant live toggles in Launcher. */
+(() => {
+  window.craftAutoNav?.disable?.();
+  const {store, notify} = window.__craftCMCore;
+  const root = document.documentElement;
+  const bindPref = (id, key, cls, label) => {
+    const sync = on => root.classList.toggle(cls, on);
+    sync(store.get(key) === '1');
+    window.__hotkeyRegister?.({
+      id, label, group: 'CRAFT · Layout', combo: '',
+      handler: () => {
+        const next = !root.classList.contains(cls);
+        store.set(key, next ? '1' : null);
+        sync(next);
+        notify(`${label}: ${next ? 'on' : 'off'}`);
+        return true;
+      },
+    });
+  };
+  bindPref('craft-toggle-autohide-header', 'craft-autohide-header', 'craft-autohide-header', 'Auto-hide top header');
+  bindPref('craft-toggle-wide-layout', 'craft-wide-layout', 'craft-wide-layout', 'Full-width desktop layout');
+  window.craftAutoNav = {
+    disable() { root.classList.remove('craft-autohide-header', 'craft-wide-layout'); delete window.craftAutoNav; },
+  };
+})();
 
 /* %% ship/craft/05_dialog_chrome.ipynb #3cd92916 */
 /* ── Launcher (⌘⇧P) ──────────────────────────────────────────────────
@@ -1812,7 +2009,7 @@ delete window.craftAutoNav;
 })();
 
 /* %% ship/craft/06_file_tree.ipynb #654a40d5 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"ft_upload_icon": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg>", "ft_collapse_icon": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"7 20 12 15 17 20\"></polyline><polyline points=\"7 4 12 9 17 4\"></polyline><line x1=\"4\" y1=\"12\" x2=\"20\" y2=\"12\"></line></svg>", "ft_temp_editor": "<dialog id=\"solveit-temp-editor\" class=\"craft-ui craft-overlay\"><div class=\"solveit-temp-editor-bar\"><strong></strong><button type=\"button\" aria-label=\"Close editor\">×</button></div><iframe title=\"Temporary file editor\"></iframe></dialog>", "ft_create_form": "<form class=\"solveit-tree-create\"><input autocomplete=\"off\" spellcheck=\"false\" enterkeyhint=\"done\" aria-describedby=\"solveit-tree-create-error\" type=\"text\"><div id=\"solveit-tree-create-error\" role=\"alert\"></div></form>", "ft_upload_pop": "<div stack card role=\"dialog\" popover=\"auto\" class=\"craft-card solveit-tree-upload-pop\"><div class=\"solveit-tree-upload-head\"><span class=\"solveit-tree-upload-dest\"></span><button type=\"button\" class=\"solveit-tree-upload-x\" aria-label=\"Close\">×</button></div><div class=\"solveit-tree-upload-drop\">Drop files or folders here</div><div class=\"solveit-tree-upload-actions\"><button type=\"button\" secondary data-size=\"sm\" class=\"solveit-tree-upload-pick-files\">Files…</button><button type=\"button\" secondary data-size=\"sm\" class=\"solveit-tree-upload-pick-dir\">Folder…</button></div><input type=\"file\" class=\"solveit-tree-upload-input-files\" multiple hidden><input type=\"file\" class=\"solveit-tree-upload-input-dir\" webkitdirectory multiple hidden></div>", "ft_panel": "<aside id=\"solveit-file-tree-panel\" role=\"complementary\" aria-label=\"Files\"><div class=\"solveit-tree-brand\"><span class=\"solveit-tree-appname\">solveit</span></div><header><strong>Files</strong><kbd class=\"solveit-tree-shortcut\" data-hotkey=\"file-tree-toggle\">⌘B</kbd><button class=\"solveit-tree-new\" type=\"button\" aria-label=\"New dialog, file, or folder\" title=\"New dialog, file, or folder (name/ for folder)\">+</button><button class=\"solveit-tree-upload\" type=\"button\" aria-label=\"Upload files or folders\" title=\"Upload files or folders\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg></button><button class=\"solveit-tree-collapse\" type=\"button\" aria-label=\"Collapse all folders\" title=\"Collapse all folders\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"7 20 12 15 17 20\"></polyline><polyline points=\"7 4 12 9 17 4\"></polyline><line x1=\"4\" y1=\"12\" x2=\"20\" y2=\"12\"></line></svg></button><button class=\"solveit-tree-dots\" type=\"button\" aria-pressed=\"true\">.*</button><button class=\"solveit-tree-refresh\" type=\"button\" aria-label=\"Refresh files\" title=\"Refresh files\">↻</button><a href=\"/svelteit/\" class=\"solveit-tree-home\" aria-label=\"Dialogs home\" title=\"Dialogs home\">⌂</a></header><input type=\"search\" placeholder=\"Filter loaded files…\" autocomplete=\"off\" class=\"solveit-tree-filter\"><div class=\"solveit-tree-status\" role=\"status\"></div><div class=\"solveit-tree-rootbar\" title=\"Right-click to create/paste/upload in root; drop here to move or upload to root\"><span class=\"solveit-tree-rootbar-path\">~/</span><span class=\"solveit-tree-rootbar-hint\">root · drop / right-click</span><button class=\"solveit-tree-row-upload\" type=\"button\" aria-label=\"Upload into root\" title=\"Upload into root\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg></button><button class=\"solveit-tree-row-more\" type=\"button\" aria-label=\"Actions for root\" title=\"New dialog, file, folder…\">⋯</button></div><div id=\"solveit-file-tree\" role=\"tree\"></div><div class=\"solveit-tree-resizer\" aria-hidden=\"true\" title=\"Drag to resize · Double-click to reset\"></div></aside>", "ft_menu": "<div popover=\"auto\" anchored role=\"menu\" class=\"craft-ui craft-menu solveit-tree-menu\"></div>", "ft_workspace": "<div class=\"solveit-tree-workspace\"></div>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"ft_upload_icon": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg>", "ft_collapse_icon": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"7 20 12 15 17 20\"></polyline><polyline points=\"7 4 12 9 17 4\"></polyline><line x1=\"4\" y1=\"12\" x2=\"20\" y2=\"12\"></line></svg>", "ft_temp_editor": "<dialog id=\"solveit-temp-editor\" class=\"craft-ui craft-overlay\"><div class=\"solveit-temp-editor-bar\"><strong></strong><button type=\"button\" aria-label=\"Close editor\">×</button></div><iframe title=\"Temporary file editor\"></iframe></dialog>", "ft_create_form": "<form class=\"solveit-tree-create\"><input autocomplete=\"off\" spellcheck=\"false\" enterkeyhint=\"done\" aria-describedby=\"solveit-tree-create-error\" type=\"text\"><div id=\"solveit-tree-create-error\" role=\"alert\"></div></form>", "ft_upload_pop": "<div stack card role=\"dialog\" popover=\"auto\" class=\"craft-card solveit-tree-upload-pop\"><div class=\"solveit-tree-upload-head\"><span class=\"solveit-tree-upload-dest\"></span><button type=\"button\" class=\"solveit-tree-upload-x\" aria-label=\"Close\">×</button></div><div class=\"solveit-tree-upload-drop\">Drop files or folders here</div><div class=\"solveit-tree-upload-actions\"><button type=\"button\" secondary data-size=\"sm\" class=\"solveit-tree-upload-pick-files\">Files…</button><button type=\"button\" secondary data-size=\"sm\" class=\"solveit-tree-upload-pick-dir\">Folder…</button></div><input type=\"file\" class=\"solveit-tree-upload-input-files\" multiple hidden><input type=\"file\" class=\"solveit-tree-upload-input-dir\" webkitdirectory multiple hidden></div>", "ft_panel": "<aside id=\"solveit-file-tree-panel\" role=\"complementary\" aria-label=\"Files\"><div class=\"solveit-tree-brand\"><span class=\"solveit-tree-appname\">solveit</span></div><header><strong>Files</strong><kbd class=\"solveit-tree-shortcut\" data-hotkey=\"file-tree-toggle\">⌘B</kbd><button class=\"solveit-tree-new\" type=\"button\" aria-label=\"New dialog, file, or folder\" title=\"New dialog, file, or folder (name/ for folder)\">+</button><button class=\"solveit-tree-upload\" type=\"button\" aria-label=\"Upload files or folders\" title=\"Upload files or folders\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg></button><button class=\"solveit-tree-collapse\" type=\"button\" aria-label=\"Collapse all folders\" title=\"Collapse all folders\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"7 20 12 15 17 20\"></polyline><polyline points=\"7 4 12 9 17 4\"></polyline><line x1=\"4\" y1=\"12\" x2=\"20\" y2=\"12\"></line></svg></button><button class=\"solveit-tree-dots\" type=\"button\" aria-pressed=\"true\">.*</button><button class=\"solveit-tree-refresh\" type=\"button\" aria-label=\"Refresh files\" title=\"Refresh files\">↻</button><a href=\"/svelteit/\" class=\"solveit-tree-home\" aria-label=\"Dialogs home\" title=\"Dialogs home\">⌂</a></header><input type=\"search\" placeholder=\"Filter loaded files…\" autocomplete=\"off\" class=\"solveit-tree-filter\"><div class=\"solveit-tree-status\" role=\"status\"></div><div class=\"solveit-tree-rootbar\" title=\"Right-click to create/paste/upload in root; drop here to move or upload to root\"><span class=\"solveit-tree-rootbar-path\">~/</span><span class=\"solveit-tree-rootbar-hint\">root · drop / right-click</span><button class=\"solveit-tree-row-upload\" type=\"button\" aria-label=\"Upload into root\" title=\"Upload into root\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg></button><button class=\"solveit-tree-row-more\" type=\"button\" aria-label=\"Actions for root\" title=\"New dialog, file, folder…\">⋯</button></div><div id=\"solveit-file-tree\" role=\"tree\"></div><div class=\"solveit-tree-resizer\" aria-hidden=\"true\" title=\"Drag to resize · Double-click to reset\"></div></aside>", "ft_menu": "<div popover=\"auto\" anchored role=\"menu\" class=\"craft-ui craft-menu solveit-tree-menu\"></div>"});
 
 /* %% ship/craft/06_file_tree.ipynb #bdd93cf1 */
 (() => { /* iife:fileTree */
@@ -1825,7 +2022,6 @@ window.solveitFileTree?.disable?.();
   let panel, rendered = false, filterText = '', previousFocus;
   let refreshTimer, busy = false, menu = null, uploadPop = null, tempEditor = null, lastTreeDir = null;
   const UPLOAD_SVG = window.__craftTpl?.ft_upload_icon || '', COLLAPSE_SVG = window.__craftTpl?.ft_collapse_icon || '';
-  let workspaceRow = null;
   let draggedNode = null, dropHighlightEl = null, hoverExpandTimer = null, hoverExpandPath = null;
 
   let hideDots = store.get(DOTS_KEY, '1') === '1';
@@ -2339,65 +2535,53 @@ window.solveitFileTree?.disable?.();
   let createDraft;
   function dismissCreate(restoreFocus = false) {
     if (!createDraft) return;
-    const {form, dir} = createDraft;
+    const {form, dir, targetPath} = createDraft;
     createDraft = null;
     form.remove();
-    if (restoreFocus && !focusPath(dir)) panel?.querySelector('.solveit-tree-filter')?.focus();
+    if (restoreFocus && !focusPath(targetPath || dir)) panel?.querySelector('.solveit-tree-filter')?.focus();
   }
 
   function mountCreate() {
     if (!createDraft) return;
-    const {dir, form} = createDraft;
-    if (dir === '.') panel.querySelector('#solveit-file-tree').prepend(form);
+    const {dir, targetPath, form} = createDraft;
+    if (targetPath) rowOf(findNode(targetPath))?.after(form);
+    else if (dir === '.') panel.querySelector('#solveit-file-tree').prepend(form);
     else findNode(dir)?.querySelector(':scope > details > summary')?.after(form);
   }
 
-  function beginCreate(dir, kind) {
-    if (busy) { setStatus('Wait for the current file action to finish…'); return; }
+  function openInlineForm({dir, targetPath = null, label, value = '', selEnd = null}, onSubmit) {
+    if (busy) { setStatus('Wait for the current file action to finish…'); return null; }
     dismissCreate();
-    const label = {dialog: 'New dialog name', file: 'New file name', directory: 'New folder name', auto: 'New name (.ipynb by default)'}[kind];
     const {root: form, input, error} = mountTpl('ft_create_form', {refs: {input: 'input', error: '[role="alert"]'}});
-    input.placeholder = label;
+    if (value) input.value = value; else input.placeholder = label;
     input.setAttribute('aria-label', label);
     const setError = msg => { error.textContent = msg; input.setAttribute('aria-invalid', String(!!msg)); };
-    const draft = createDraft = {dir, form, input};
-    on(form, 'keydown', e => {
-      e.stopPropagation();
-      if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); if (!input.readOnly) dismissCreate(true); }
-    });
+    const draft = createDraft = {dir, targetPath, form, input};
+    on(form, 'keydown', e => { e.stopPropagation(); if (e.key === 'Escape' && !e.isComposing && !input.readOnly) { e.preventDefault(); dismissCreate(true); } });
     on(input, 'input', () => setError(''));
-    on(form, 'submit', async e => {
-      e.preventDefault();
-      if (input.readOnly) return;
-      if (busy) { setError('Wait for the current file action to finish.'); return; }
-      const raw = input.value.trim();
-      const resolvedKind = kind === 'auto' ? (/^.+\.[^.]+$/.test(raw) && !raw.endsWith('.ipynb') ? 'file' : 'dialog') : kind;
+    on(form, 'submit', async e => { e.preventDefault(); if (!input.readOnly && !busy) { setError(''); await onSubmit({input, setError, draft}); } });
+    if (!targetPath && dir !== '.') { const d = folderDetailsOf(findNode(dir)); if (d && !d.open) d.open = true; }
+    mountCreate(); input.focus();
+    if (selEnd != null) input.setSelectionRange(0, selEnd);
+    return draft;
+  }
+
+  function beginCreate(dir, kind) {
+    const label = {dialog: 'New dialog name', file: 'New file name', directory: 'New folder name', auto: 'New name (.ipynb by default)'}[kind];
+    openInlineForm({dir, label}, async ({input, setError, draft}) => {
+      const raw = input.value.trim(), resolvedKind = kind === 'auto' ? (/^.+\.[^.]+$/.test(raw) && !raw.endsWith('.ipynb') ? 'file' : 'dialog') : kind;
       let filename;
-      try { filename = validateName(raw, resolvedKind); }
-      catch (err) { setError(err.message); return; }
-      setError('');
-      input.readOnly = busy = true;
-      setStatus(`Creating '${filename}'…`);
-      try {
-        await createItem(dir, resolvedKind, filename);
-      } catch (err) {
-        setStatus('');
-        setError(err.message || String(err));
-        if (createDraft === draft) input.focus();
-        return;
-      } finally { input.readOnly = false; busy = false; }
+      try { filename = validateName(raw, resolvedKind); } catch (err) { setError(err.message); return; }
+      input.readOnly = busy = true; setStatus(`Creating '${filename}'…`);
+      try { await createItem(dir, resolvedKind, filename); }
+      catch (err) { setStatus(''); setError(err.message || String(err)); if (createDraft === draft) input.focus(); return; }
+      finally { input.readOnly = busy = false; }
       if (createDraft === draft) dismissCreate();
       if (dir !== '.') expandedPaths.add(dir);
-      try { await refreshDirs(dir); }
-      catch (err) { setStatus(`Created '${filename}', but could not refresh: ${err.message || err}`); return; }
+      try { await refreshDirs(dir); } catch (err) { setStatus(`Created '${filename}', but could not refresh: ${err.message || err}`); return; }
       if (!createDraft && panel?.classList.contains('open')) focusPath(joinPath(dir, filename));
       setStatus(hideDots && filename.startsWith('.') ? `Created '${filename}' (hidden by .* filter)` : `Created '${filename}'`);
     });
-    const folder = dir === '.' ? null : findNode(dir);
-    const details = folderDetailsOf(folder);
-    if (details && !details.open) details.open = true;
-    mountCreate();
-    input.focus();
   }
 
   async function deleteNode(node) {
@@ -2530,23 +2714,22 @@ window.solveitFileTree?.disable?.();
     });
   }
 
-  async function renameNode(node) {
+  function renameNode(node) {
     if (!node || node.kind === 'loading') return;
-    const oldName = node.filename || baseOf(node.path);
-    const dir = node.parentPath || parentOf(node.path);
-    const raw = prompt(`Rename '${oldName}' to:`, oldName);
-    if (raw === null) return;
-    let newName;
-    try { newName = validateName(raw, 'file'); }
-    catch (err) { setStatus(err.message || 'Invalid name.'); return; }
-    if (newName === oldName) return;
-    await relocateNode(node, dir, newName, {
-      confirmVerb: 'Renaming',
-      busyLabel: `Renaming '${oldName}' to '${newName}'…`,
-      abortVerb: 'Rename',
-      doneLabel: `Renamed '${oldName}' to '${newName}'`,
-      existsMsg: `'${newName}' already exists in ${dir === '.' ? '~/' : dir}`,
-      transformDirBytes: bytes => renameZipTopDir(bytes, oldName, newName),
+    const oldName = node.filename || baseOf(node.path), dir = node.parentPath || parentOf(node.path);
+    const dot = node.kind !== 'directory' ? oldName.lastIndexOf('.') : -1;
+    openInlineForm({dir, targetPath: node.path, label: `Rename ${oldName}`, value: oldName, selEnd: dot > 0 ? dot : oldName.length}, async ({input, setError, draft}) => {
+      let newName;
+      try { newName = validateName(input.value, 'file'); } catch (err) { setError(err.message || 'Invalid name.'); return; }
+      if (newName === oldName) { dismissCreate(true); return; }
+      input.readOnly = true;
+      try {
+        await relocateNode(node, dir, newName, {
+          confirmVerb: 'Renaming', busyLabel: `Renaming '${oldName}' to '${newName}'…`, abortVerb: 'Rename',
+          doneLabel: `Renamed '${oldName}' to '${newName}'`, existsMsg: `'${newName}' already exists in ${dir === '.' ? '~/' : dir}`,
+          transformDirBytes: bytes => renameZipTopDir(bytes, oldName, newName),
+        });
+      } finally { input.readOnly = false; if (createDraft === draft) dismissCreate(); }
     });
   }
 
@@ -2975,9 +3158,10 @@ window.solveitFileTree?.disable?.();
   function wirePanelResizer(panel, resizer) {
     const WIDTH_KEY = 'solveit-file-tree:width';
     const applyWidth = px => {
-      if (!px) { panel.style.removeProperty('--solveit-tree-w'); return; }
+      if (!px) { panel.style.removeProperty('--solveit-tree-w'); document.documentElement.style.removeProperty('--solveit-tree-w'); return; }
       const clamped = Math.max(200, Math.min(Math.round(px), Math.round(innerWidth * 0.6)));
       panel.style.setProperty('--solveit-tree-w', clamped + 'px');
+      document.documentElement.style.setProperty('--solveit-tree-w', clamped + 'px');
     };
     const savedW = Number(store.get(WIDTH_KEY)); if (savedW >= 200) applyWidth(savedW);
     on(resizer, {
@@ -3069,12 +3253,7 @@ window.solveitFileTree?.disable?.();
     wirePanelResizer(panel, resizer);
 
     panel.inert = true;
-    const scroller = qs('.uk-container > .overflow-y-auto');
-    if (scroller) {
-      workspaceRow = mountTpl('ft_workspace');
-      scroller.before(workspaceRow);
-      workspaceRow.append(panel, scroller);
-    } else document.body.append(panel);
+    document.body.append(panel);
     return panel;
   }
 
@@ -3173,19 +3352,14 @@ async function toggle(focus = true) {
     clearInterval(refreshTimer); refreshTimer = null;
     menu?.destroy(); menu = null; closeUploadPop(); tempEditor?.destroy(); tempEditor = null; dismissCreate(); clearDropState();
     ac.abort();
-    if (workspaceRow) {
-      const scroller = workspaceRow.querySelector(':scope > .overflow-y-auto');
-      if (scroller) workspaceRow.before(scroller);
-      workspaceRow.remove();
-      workspaceRow = null;
-    }
+    document.documentElement.style.removeProperty('--solveit-tree-w');
     panel?.remove();
     panel = null; rendered = false; nodeByPath.clear(); liByPath.clear();
   }
 
   const offMobile = window.craftMobile?.onChange(() => { if (rendered) renderTree(); });
   window.solveitFileTree = {
-    refresh: () => refreshCurrent(),
+    refresh: () => refreshTree(),
     getCurrentContext,
     toggle, open: openNode, close: closePanel,
     isOpen: () => !!panel?.classList.contains('open'),
@@ -3270,38 +3444,54 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
 (() => {
   window.craftActionMenus?.disable();
   if (window.CRAFT_ACTION_MENUS === false || !window.__craftCMCore.features.init('action-menus', 'Compact action menus', 'Cell actions popover menu')) return;
-  let current = null;
+  let current = null, hoverCell = null, menuCell = null;
   const providers = window.__craftActionMenuProviders || new Set();
   window.__craftActionMenuProviders = providers;
-  const {mountTpl, mountMenu, primaryCell, cellId, qsa, on, el: mkEl} = window.__craftCMCore;
+  const CORE = window.__craftCMCore;
+  const {mountTpl, mountMenu, primaryCell, cellId, cellMtype, getSource, addCell, deleteCellEl, runCellCmd, switchCellMtype, selectCell, sv, SOLVEIT, qsa, on, el: mkEl} = CORE;
   const ac = new AbortController(), cap = {capture: true, signal: ac.signal};
-  const menuCtl = mountMenu('action_menu', {
-    signal: ac.signal,
-    onClose() {
-      const trigger = current;
-      current = null;
-      trigger?.setAttribute('aria-expanded', 'false');
-    },
-  });
+  const syncAnchor = next => {
+    if (current || hoverCell === next) return;
+    hoverCell?.removeAttribute('data-action-host');
+    hoverCell = next?.isConnected ? next : null;
+    if (hoverCell) hoverCell.setAttribute('data-action-host', '');
+  };
+  const toggleFlag = async (cell, cid, key, hkId) => {
+    try { await sv.messages({op: 'toggle', ids: [cid], key}); }
+    catch { selectCell(cell, {focus: true, scroll: false}); window.solveitHotkeys?.run?.(hkId); }
+  };
+  const coreActions = ({cell, id: cid}) => {
+    if (!cell || !cid) return [];
+    const mt = cellMtype(cell), hasOut = !!cell.querySelector('.pane.output');
+    const pinned = !!cell.querySelector('.flags .lucide-pin'), exported = !!cell.querySelector('.flags .exported, .flags .lucide-bookmark-check'), skipped = cell.classList.contains('skipped');
+    return [
+      {header: `${mt.toUpperCase()} CELL`},
+      ...(mt === 'code' || mt === 'prompt' ? [{label: mt === 'prompt' ? 'Send prompt (Mod+Enter)' : 'Run cell (Mod+Enter)', onClick: () => runCellCmd({id: cid, cmd: 'run', tag: 'actionMenu', failMsg: 'Run failed.'})}] : []),
+      {label: 'Edit input (Enter)', onClick: () => (mt === 'code' ? window.craftC2 : window.craftMd)?.edit?.(cid)},
+      ...(mt === 'prompt' && hasOut ? [{label: 'Edit AI reply (N)', onClick: () => window.craftMd?.editOutput?.(cid)}] : []),
+      {sep: true},
+      {label: `${pinned ? 'Unpin' : 'Pin'} cell (P)`, onClick: () => toggleFlag(cell, cid, 'pinned', 'si-p')},
+      ...(mt === 'code' || mt === 'note' ? [{label: `${exported ? 'Unmark' : 'Mark'} export (E)`, onClick: () => toggleFlag(cell, cid, 'exported', 'si-e')}] : []),
+      {label: `${skipped ? 'Include in' : 'Hide from'} AI context (H)`, onClick: () => toggleFlag(cell, cid, 'skipped', 'si-h')},
+      {sep: true},
+      ...['code', 'note', 'prompt', 'raw'].filter(k => k !== mt).map(k => ({label: `Convert to ${k[0].toUpperCase() + k.slice(1)}`, onClick: () => switchCellMtype({id: cid, mtyp: k, tag: 'actionMenu'})})),
+      {sep: true},
+      {label: 'Duplicate cell below (Q)', onClick: () => addCell({msgid: cid, position: 'after', content: getSource(cid, 'in') || '', msgType: mt})},
+      {label: 'Delete cell', danger: true, onClick: () => deleteCellEl(cell)},
+    ];
+  };
+  const menuCtl = mountMenu('action_menu', {signal: ac.signal, onClose() { const trigger = current; current = menuCell = null; trigger?.setAttribute('aria-expanded', 'false'); }});
   const menu = menuCtl.root;
-  const close = (restore = false) => {
-    const trigger = current;
-    menuCtl.close();
-    if (restore && trigger?.isConnected) trigger.focus({preventScroll: true});
-  };
-  const position = trigger => {
-    const r = trigger.getBoundingClientRect();
-    menuCtl.openAt(r.right - menu.offsetWidth, r.bottom + 4);
-  };
+  const close = (restore = false) => { const trigger = current; menuCtl.close(); if (restore && trigger?.isConnected) trigger.focus({preventScroll: true}); };
+  const position = trigger => { const r = trigger.getBoundingClientRect(); menuCtl.openAt(r.right - menu.offsetWidth, r.bottom + 4); };
   const open = trigger => {
     if (current === trigger) return close(true);
     close();
-    const cellEl = primaryCell();
+    const cellEl = (hoverCell?.isConnected ? hoverCell : null) || primaryCell();
     if (!cellEl) return;
-    menu.replaceChildren();
-    const cid = cellId(cellEl);
-    const ctx = {cell: cellEl, card: null, id: cid, isOutput: false, close};
-    for (const fn of providers) {
+    menuCell = cellEl; selectCell(cellEl, {scroll: false}); menu.replaceChildren();
+    const cid = cellId(cellEl), ctx = {cell: cellEl, card: null, id: cid, isOutput: false, close};
+    for (const fn of [coreActions, ...providers]) {
       let items = null;
       try { items = fn(ctx); } catch (err) { console.error('craftActionMenus provider', err); }
       if (!Array.isArray(items) || !items.length) continue;
@@ -3311,13 +3501,8 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
         if (it.sep) { menu.append(mkEl('hr', {cls: 'craft-action-sep'})); continue; }
         if (it.header) { menu.append(mkEl('div', {cls: 'craft-action-hdr'}, it.header)); continue; }
         menu.append(mkEl('button', {
-          type: 'button', role: 'menuitem', disabled: !!it.disabled,
-          dataset: it.danger ? {danger: ''} : {},
-          onClick: e => {
-            e.stopPropagation();
-            close();
-            try { it.onClick?.(ctx, e); } catch (err) { console.error('craftActionMenus item', err); }
-          },
+          type: 'button', role: 'menuitem', disabled: !!it.disabled, dataset: it.danger ? {danger: ''} : {},
+          onClick: e => { e.stopPropagation(); close(); try { it.onClick?.(ctx, e); } catch (err) { console.error('craftActionMenus item', err); } },
         }, it.label));
       }
     }
@@ -3338,13 +3523,20 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
   let raf = 0;
   const pin = () => {
     raf = 0;
-    const cell = primaryCell(), list = cell?.parentElement;
+    const cell = (menuCell?.isConnected ? menuCell : null) || (hoverCell?.isConnected ? hoverCell : null) || primaryCell(), list = cell?.parentElement;
     if (!list) return t.classList.remove('craft-stuck');
     const r = cell.getBoundingClientRect(), top = list.getBoundingClientRect().top;
     t.classList.toggle('craft-stuck', r.top < top && r.bottom > top + t.offsetHeight);
   };
   const schedule = () => { raf ||= requestAnimationFrame(pin); };
-  on(document, {scroll: schedule, click: schedule, keyup: schedule}, {capture: true, passive: true, signal: ac.signal});
+  on(document, {
+    scroll: schedule, click: schedule, keyup: schedule,
+    pointermove: e => {
+      if (e.target?.closest?.('.craft-action-trigger, .craft-action-menu')) return;
+      syncAnchor(e.target?.closest?.(SOLVEIT.sel.cell) || null);
+      schedule();
+    },
+  }, {capture: true, passive: true, signal: ac.signal});
   on(document, 'keydown', e => {
     if (e.key === 'Escape' && current) { e.preventDefault(); e.stopImmediatePropagation(); close(true); }
   }, cap);
@@ -3354,6 +3546,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
     registerProvider(fn) { providers.add(fn); return () => providers.delete(fn); },
     disable() {
       close();
+      hoverCell?.removeAttribute('data-action-host');
       ac.abort();
       qsa('.craft-action-trigger').forEach(e => e.remove());
       menuCtl.destroy();
@@ -3363,7 +3556,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
 
 /* %% ship/craft/07_cell_presentation.ipynb #b89894f9 */
 (() => {
-  const {mountTpl, qs, qsa, on, onCells, notify, SOLVEIT, features, cellId, getCellEl} = window.__craftCMCore;
+  const {mountTpl, qs, qsa, on, onCells, notify, SOLVEIT, features, cellId, getCellEl, clearSelection} = window.__craftCMCore;
   const preserved = qsa(`${SOLVEIT.sel.cell}.craft-omitted`).map(cellId);
   window.craftOmit?.disable();
   if (!features.init('cell-omit', 'Whole-cell omit', 'Hide selected cells locally with U')) return;
@@ -3693,7 +3886,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
 })();
 
 /* %% ship/craft/09_cell_insertion.ipynb #99c8fe76 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"insert_trigger": "<button class=\"craft-nav-icon-btn\" type=\"button\" hidden popovertarget=\"craft-insert-preview-menu\" id=\"craft-insert-preview\" name=\"craft-insert-preview\"></button>", "insert_menu": "<div popover=\"auto\" anchored id=\"craft-insert-preview-menu\" class=\"craft-ui craft-menu\"><small>New cell type</small><button type=\"button\" data-kind=\"Code\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>Code</button><button type=\"button\" data-kind=\"Note\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>Note</button><button type=\"button\" data-kind=\"Raw\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>Raw</button><button type=\"button\" data-kind=\"Prompt\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>Prompt</button></div>", "desk_edge_below": "<button type=\"button\" class=\"craft-ui craft-desk-edge\" data-edge=\"below\" aria-label=\"Insert cell below (drag to pick type)\"><span class=\"craft-desk-edge-pill\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6v12M6 12h12\"></path></svg><span class=\"craft-desk-edge-kind\"></span></span></button>", "desk_picker": "<div popover=\"auto\" anchored role=\"menu\" id=\"craft-desk-picker\" class=\"craft-ui craft-menu craft-type-picker\"><div class=\"craft-type-picker-head craft-desk-picker-head\"></div><menu group class=\"craft-type-picker-opts craft-desk-picker-opts\"><li><button role=\"menuitem\" data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span><kbd>C</kbd></button></li><li><button role=\"menuitem\" data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span><kbd>N</kbd></button></li><li><button role=\"menuitem\" data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span><kbd>P</kbd></button></li><li><button role=\"menuitem\" data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span><kbd>R</kbd></button></li></menu></div>", "empty_add": "<div stack card id=\"craft-empty-add\" class=\"craft-card craft-ui\"><span class=\"craft-empty-add-label\">Empty dialog — press a/b or add your first cell</span><menu group class=\"craft-empty-add-btns\"><li><button data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span></button></li><li><button data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span></button></li><li><button data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span></button></li><li><button data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span></button></li></menu></div>", "cell_icon_Code": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>", "cell_icon_Note": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>", "cell_icon_Raw": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>", "cell_icon_Prompt": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>", "desk_icon_Code": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>", "desk_icon_Note": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>", "desk_icon_Raw": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>", "desk_icon_Prompt": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"insert_trigger": "<button class=\"craft-nav-icon-btn\" type=\"button\" hidden popovertarget=\"craft-insert-preview-menu\" id=\"craft-insert-preview\" name=\"craft-insert-preview\"></button>", "insert_menu": "<div popover=\"auto\" anchored id=\"craft-insert-preview-menu\" class=\"craft-ui craft-menu\"><small>New cell type</small><button type=\"button\" data-kind=\"Code\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>Code</button><button type=\"button\" data-kind=\"Note\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>Note</button><button type=\"button\" data-kind=\"Raw\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>Raw</button><button type=\"button\" data-kind=\"Prompt\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>Prompt</button></div>", "desk_edge_above": "<button type=\"button\" class=\"craft-ui craft-desk-edge\" data-edge=\"above\" aria-label=\"Insert cell above (drag or hold to pick type)\"><span class=\"craft-desk-edge-pill\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6v12M6 12h12\"></path></svg><span class=\"craft-desk-edge-kind\"></span></span></button>", "desk_edge_below": "<button type=\"button\" class=\"craft-ui craft-desk-edge\" data-edge=\"below\" aria-label=\"Insert cell below (drag or hold to pick type)\"><span class=\"craft-desk-edge-pill\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6v12M6 12h12\"></path></svg><span class=\"craft-desk-edge-kind\"></span></span></button>", "desk_seam": "<div class=\"craft-ui craft-desk-seam\" hidden></div>", "desk_picker": "<div popover=\"auto\" anchored role=\"menu\" id=\"craft-desk-picker\" class=\"craft-ui craft-menu craft-type-picker\"><div class=\"craft-type-picker-head craft-desk-picker-head\"></div><menu group class=\"craft-type-picker-opts craft-desk-picker-opts\"><li><button role=\"menuitem\" data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span><kbd>C</kbd></button></li><li><button role=\"menuitem\" data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span><kbd>N</kbd></button></li><li><button role=\"menuitem\" data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span><kbd>P</kbd></button></li><li><button role=\"menuitem\" data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span><kbd>R</kbd></button></li></menu></div>", "empty_add": "<div stack card id=\"craft-empty-add\" class=\"craft-card craft-ui\"><span class=\"craft-empty-add-label\">Empty dialog — press a/b or add your first cell</span><menu group class=\"craft-empty-add-btns\"><li><button data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span></button></li><li><button data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span></button></li><li><button data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span></button></li><li><button data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span></button></li></menu></div>", "cell_icon_Code": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>", "cell_icon_Note": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>", "cell_icon_Raw": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>", "cell_icon_Prompt": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>", "desk_icon_Code": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg>", "desk_icon_Note": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg>", "desk_icon_Raw": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg>", "desk_icon_Prompt": "<svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg>"});
 window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code", "Note", "Prompt", "Raw"], "key_to_type": {"c": "Code", "n": "Note", "p": "Prompt", "r": "Raw"}, "slash_map": {"c": "Code", "code": "Code", "n": "Note", "note": "Note", "p": "Prompt", "prompt": "Prompt", "r": "Raw", "raw": "Raw"}});
 
 /* %% ship/craft/09_cell_insertion.ipynb #6d845b7d */
@@ -3824,6 +4017,13 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   const builtins = qs('script[data-solveit-hotkeys="builtins"]');
   on(builtins, 'load', registerBindings, {once: true, signal: ac.signal});
   registerBindings();
+  on(menu, 'toggle', e => {
+    if (e.newState !== 'open') return;
+    const r = trigger.getBoundingClientRect(), mw = menu.offsetWidth || 160, mh = menu.offsetHeight || 160;
+    menu.style.left = Math.round(Math.max(8, Math.min(r.right - mw, innerWidth - mw - 8))) + 'px';
+    menu.style.top = Math.round(Math.max(8, Math.min(r.bottom + 6, innerHeight - mh - 8))) + 'px';
+    menu.style.right = 'auto';
+  }, sig);
   on(menu, 'click', e => {
     const option = e.target.closest('button[data-kind]');
     if (!option) return;
@@ -3855,210 +4055,148 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
 })();
 
 /* %% ship/craft/09_cell_insertion.ipynb #55053b2e */
-/* ── Desktop UX: hover-edge drag-to-insert, click-margin escape, Shift+A/B seam picker & slash-morph ── */
+/* ── Desktop UX: hover-edge drag/hold-to-insert, click-margin escape, Alt+Shift+A/B seam picker & slash-morph ── */
 (() => {
   window.craftDesktopUX?.disable?.();
   const CORE = window.__craftCMCore;
-  if (!CORE?.features?.init?.('desktop-ux', 'Desktop insertion UX', 'Hover-edge drag handle, Shift+A/B seam picker, slash-morph')) return;
-  const {mountTpl, qs, on, SOLVEIT, allCells, cellMtype, getCellEl, primaryCell, normId} = CORE;
+  if (!CORE?.features?.init?.('desktop-ux', 'Desktop insertion UX', 'Hover-edge drag/hold handle, Alt+Shift+A/B seam picker, slash-morph')) return;
+  const {mountTpl, qs, on, SOLVEIT, allCells, cellMtype, getCellEl, primaryCell, normId, createFanPicker} = CORE;
   const ac = new AbortController(), sig = {signal: ac.signal}, cap = {capture: true, signal: ac.signal};
   const isMobile = () => !!window.craftMobile?.active?.();
   const dialog = () => qs(SOLVEIT.sel.dialog);
-  const CELL_TYPES = window.__craftCfg?.cell_types || ['Code', 'Note', 'Prompt', 'Raw'];
   const KEY_TO_TYPE = window.__craftCfg?.key_to_type || {c: 'Code', n: 'Note', p: 'Prompt', r: 'Raw'};
   const SLASH_RE = /^\/(c|code|n|note|p|prompt|r|raw)[ \t\n]$/i;
   const SLASH_MAP = window.__craftCfg?.slash_map || {c: 'Code', code: 'Code', n: 'Note', note: 'Note', p: 'Prompt', prompt: 'Prompt', r: 'Raw', raw: 'Raw'};
-  /* Bottom hover-edge + handle on desktop (shown when hovering near bottom-center) */
-  const hBelow = mountTpl('desk_edge_below');
+
+  const hAbove = mountTpl('desk_edge_above'), hBelow = mountTpl('desk_edge_below'), seam = mountTpl('desk_seam');
+  const picker = mountTpl('desk_picker');
+  const fan = createFanPicker(picker, {headSel: '.craft-desk-picker-head', gap: 6, margin: 8});
+  for (const h of [hAbove, hBelow]) { h.classList.add('craft-desk-edge-float'); h.hidden = true; }
+  document.body.append(picker, seam, hAbove, hBelow);
+
   const syncHandleKinds = () => {
     const t = window.craftInsertPreview?.type?.() || 'Code';
-    const k = hBelow.querySelector('.craft-desk-edge-kind');
-    if (k) k.innerHTML = window.__craftTpl?.[`desk_icon_${t}`] || window.__craftTpl?.desk_icon_Code || '';
-    hBelow.title = `Click to insert ${t} below · Drag to choose type`;
+    const ico = window.__craftTpl?.[`desk_icon_${t}`] || window.__craftTpl?.desk_icon_Code || '';
+    for (const h of [hAbove, hBelow]) {
+      const k = h.querySelector('.craft-desk-edge-kind');
+      if (k) k.innerHTML = ico;
+      h.title = `Click to insert ${t} ${h.dataset.edge} · Hold or drag to choose type · Alt+drop sets default`;
+    }
   };
-
-  /* Shared 4-option fan picker for both drag-to-insert and Shift+A/B */
-  const picker = mountTpl('desk_picker');
-  document.body.append(picker);
-
-  hBelow.classList.add('craft-desk-edge-float'); hBelow.hidden = true; document.body.append(hBelow);
-  let hostCell = null, pState = null; // {edge, cell, pointerId, startX, startY, dragged, hotType, keyMode}
+  let hostCell = null, pState = null;
+  const positionSeam = (cell, edge, cancel = false) => {
+    if (!cell?.isConnected) { seam.hidden = true; return; }
+    const r = cell.getBoundingClientRect(), y = edge === 'above' ? r.top : r.bottom;
+    Object.assign(seam.style, {left: Math.round(r.left) + 'px', width: Math.round(r.width) + 'px', top: Math.round(y - 1) + 'px'});
+    seam.toggleAttribute('data-cancel', Boolean(cancel)); seam.hidden = false;
+  };
   const positionFloatHandle = () => {
-    if (!hostCell?.isConnected) { hBelow.hidden = true; return; }
+    if (!hostCell?.isConnected || hostCell.matches('[data-c2-editing="true"], [data-md-editing="true"]')) { hAbove.hidden = hBelow.hidden = true; return; }
     const r = hostCell.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) { hBelow.hidden = true; return; }
-    hBelow.style.left = Math.round(r.left + r.width / 2) + 'px';
-    hBelow.style.top = Math.round(r.bottom - 9) + 'px';
-    hBelow.hidden = false;
+    if (r.bottom < 0 || r.top > innerHeight) { hAbove.hidden = hBelow.hidden = true; return; }
+    const cx = Math.round(r.left + r.width / 2) + 'px';
+    hBelow.style.left = cx; hBelow.style.top = Math.round(r.bottom) + 'px'; hBelow.dataset.hostHover = 'true'; hBelow.hidden = false;
+    if (allCells({visible: true})[0] === hostCell) {
+      hAbove.style.left = cx; hAbove.style.top = Math.round(r.top) + 'px'; hAbove.dataset.hostHover = 'true'; hAbove.hidden = false;
+    } else { hAbove.hidden = true; hAbove.removeAttribute('data-host-hover'); }
   };
-  const detachHandles = () => {
-    hostCell?.classList.remove('craft-desk-host');
-    hBelow.hidden = true;
-    hostCell = null;
-  };
-  const attachHandles = cell => {
-    if (isMobile() || !cell?.isConnected) { detachHandles(); return; }
-    if (cell === hostCell) { syncHandleKinds(); positionFloatHandle(); return; }
-    detachHandles();
-    hostCell = cell;
-    syncHandleKinds();
-    positionFloatHandle();
-  };
-  const setHot = type => {
-    if (pState) pState.hotType = type;
-    for (const b of picker.querySelectorAll('button[data-type]')) {
-      b.toggleAttribute('data-hot', b.dataset.type === type);
-    }
-  };
+  const detachHandles = () => { for (const h of [hAbove, hBelow]) { h.hidden = true; h.removeAttribute('data-host-hover'); } hostCell = null; };
+  const attachHandles = cell => { if (isMobile() || !cell?.isConnected) return detachHandles(); hostCell = cell; syncHandleKinds(); positionFloatHandle(); };
   const closePicker = () => {
-    hBelow.removeAttribute('data-active');
-    if (picker.matches(':popover-open')) picker.hidePopover();
-    setHot(null);
-    pState = null;
-  };
-  const positionPicker = (anchorRect, edge, hint) => {
-    picker.querySelector('.craft-desk-picker-head').textContent = hint || (edge === 'above' ? 'Insert above' : 'Insert below');
-    const defType = window.craftInsertPreview?.type?.() || 'Code';
-    for (const b of picker.querySelectorAll('button[data-type]')) b.setAttribute('aria-pressed', String(b.dataset.type === defType));
-    if (!picker.matches(':popover-open')) picker.showPopover();
-    const pw = picker.offsetWidth || 270, ph = picker.offsetHeight || 68;
-    const cx = anchorRect.left + anchorRect.width / 2;
-    const left = Math.max(8, Math.min(cx - pw / 2, innerWidth - pw - 8));
-    let top;
-    if (edge === 'above') {
-      const aboveTop = anchorRect.top - ph - 10;
-      top = aboveTop >= 8 ? aboveTop : Math.min(anchorRect.bottom + 10, innerHeight - ph - 8);
-    } else {
-      const belowTop = anchorRect.bottom + 10;
-      top = (belowTop + ph <= innerHeight - 8) ? belowTop : Math.max(8, anchorRect.top - ph - 10);
-    }
-    picker.style.left = Math.round(left) + 'px';
-    picker.style.top = Math.round(top) + 'px';
-  };
-  const hitOpt = (x, y) => {
-    const PAD = 8;
-    for (const b of picker.querySelectorAll('button[data-type]')) {
-      const r = b.getBoundingClientRect();
-      if (x >= r.left - PAD && x <= r.right + PAD && y >= r.top - PAD && y <= r.bottom + PAD) return b.dataset.type;
-    }
-    return null;
+    if (pState?.holdTimer) clearTimeout(pState.holdTimer);
+    hAbove.removeAttribute('data-active'); hBelow.removeAttribute('data-active');
+    document.documentElement.classList.remove('craft-desk-grabbing');
+    seam.hidden = true; seam.removeAttribute('data-cancel'); fan.close(); pState = null;
   };
   async function commitEditors() {
     if (window.craftC2?.active?.()) await window.craftC2.exit();
     if (window.craftMd?.active?.()) await window.craftMd.exit();
   }
-  async function doInsert(edge, cell, type) {
-    if (type) window.craftInsertPreview?.choose?.(type);
-    syncHandleKinds();
-    await commitEditors();
+  async function doInsert(edge, cell, type, persistDefault = false) {
+    if (type && persistDefault) window.craftInsertPreview?.choose?.(type);
+    syncHandleKinds(); await commitEditors();
     window.craftInsertPreview?.insert?.(edge, {type: type || window.craftInsertPreview?.type?.(), cell, force: true});
   }
-
+  const openDragFan = handle => {
+    if (!pState || pState.dragged || pState.keyMode) return;
+    pState.dragged = true;
+    fan.open(handle.getBoundingClientRect(), pState.edge, {defType: window.craftInsertPreview?.type?.() || 'Code', isDrag: true});
+    positionSeam(pState.cell, pState.edge, !fan.setHot(fan.hit(pState.lastX, pState.lastY)));
+  };
   const onHandleDown = e => {
-    if (isMobile() || e.button !== 0) return;
-    const handle = e.currentTarget;
-    const cell = hostCell;
-    if (!cell) return;
-    e.preventDefault(); e.stopPropagation();
-    closePicker();
-    const edge = handle.dataset.edge;
-    handle.dataset.active = 'true';
-    handle.setPointerCapture?.(e.pointerId);
-    pState = {edge, cell, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, dragged: false, hotType: null, keyMode: false};
+    if (isMobile() || e.button !== 0 || !hostCell) return;
+    e.preventDefault(); e.stopPropagation(); closePicker();
+    const handle = e.currentTarget, edge = handle.dataset.edge, cell = hostCell;
+    handle.dataset.active = 'true'; document.documentElement.classList.add('craft-desk-grabbing');
+    handle.setPointerCapture?.(e.pointerId); positionSeam(cell, edge, false);
+    pState = {edge, cell, handle, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, dragged: false, keyMode: false, holdTimer: setTimeout(() => openDragFan(handle), 180)};
   };
   const onHandleMove = e => {
     if (!pState || e.pointerId !== pState.pointerId || pState.keyMode) return;
-    const dist = Math.hypot(e.clientX - pState.startX, e.clientY - pState.startY);
-    if (!pState.dragged && dist > 6) {
-      pState.dragged = true;
-      positionPicker(e.currentTarget.getBoundingClientRect(), pState.edge, `Drop to insert ${pState.edge} & set default`);
-    }
-    if (pState.dragged) setHot(hitOpt(e.clientX, e.clientY));
+    pState.lastX = e.clientX; pState.lastY = e.clientY;
+    if (!pState.dragged && Math.hypot(e.clientX - pState.startX, e.clientY - pState.startY) > 5) { clearTimeout(pState.holdTimer); openDragFan(pState.handle); }
+    if (pState.dragged) positionSeam(pState.cell, pState.edge, !fan.setHot(fan.hit(e.clientX, e.clientY)));
   };
   const onHandleUp = e => {
     if (!pState || e.pointerId !== pState.pointerId || pState.keyMode) return;
-    const {edge, cell, dragged, hotType} = pState;
+    clearTimeout(pState.holdTimer);
+    const {edge, cell, dragged} = pState, hotType = fan.hotType;
     closePicker();
-    if (!dragged) doInsert(edge, cell, null);
-    else if (hotType) doInsert(edge, cell, hotType);
+    if (!dragged) doInsert(edge, cell, null, false);
+    else if (hotType) doInsert(edge, cell, hotType, e.altKey);
   };
   const onHandleCancel = e => { if (pState && e.pointerId === pState.pointerId) closePicker(); };
   const onHandleClick = e => { e.preventDefault(); e.stopPropagation(); };
-  on(hBelow, {pointerdown: onHandleDown, pointermove: onHandleMove, pointerup: onHandleUp, pointercancel: onHandleCancel, click: onHandleClick}, sig);
-  const onPickerClick = e => {
+  for (const h of [hAbove, hBelow]) on(h, {pointerdown: onHandleDown, pointermove: onHandleMove, pointerup: onHandleUp, pointercancel: onHandleCancel, click: onHandleClick}, sig);
+  on(picker, 'click', e => {
     const b = e.target.closest('button[data-type]');
     if (!b || !pState) return;
     e.preventDefault(); e.stopPropagation();
-    const {edge, cell} = pState;
-    closePicker();
-    doInsert(edge, cell, b.dataset.type);
-  };
-  on(picker, 'click', onPickerClick, sig);
+    const {edge, cell} = pState; closePicker(); doInsert(edge, cell, b.dataset.type, e.altKey);
+  }, sig);
   on(picker, 'toggle', e => { if (e.newState === 'closed' && pState) closePicker(); }, sig);
-
-  /* Attach bottom hover-edge handle to the hovered cell on desktop (CSS :hover reveals the pill) */
   const onDialogOver = e => {
-    if (isMobile() || pState) return;
-    if (!(e.target instanceof Element)) return;
-    if (e.target.closest('.craft-desk-edge')) return;
+    if (isMobile() || pState || !(e.target instanceof Element) || e.target.closest('.craft-desk-edge')) return;
     const cell = e.target.closest(SOLVEIT.sel.cellWithId);
-    if (cell && cell !== hostCell) attachHandles(cell);
-    else if (!cell && !e.target.closest(SOLVEIT.sel.dialog)) detachHandles();
+    if (cell) attachHandles(cell); else if (!e.target.closest(SOLVEIT.sel.dialog)) detachHandles();
   };
   on(document, 'mouseover', onDialogOver, sig);
   on(document, 'scroll', positionFloatHandle, {capture: true, passive: true, signal: ac.signal});
   on(window, 'resize', positionFloatHandle, {passive: true, signal: ac.signal});
-
-  /* Click-margin / click-header to escape active inline editors on desktop */
   const onDocMouseDown = e => {
-    if (isMobile()) return;
-    if (e.button !== 0) return;
-    const hasEd = !!(window.craftC2?.active?.() || window.craftMd?.active?.());
-    if (!hasEd) return;
+    if (isMobile() || e.button !== 0 || !(window.craftC2?.active?.() || window.craftMd?.active?.())) return;
     const t = e.target;
-    if (!(t instanceof Element)) return;
+    if (!(t instanceof Element) || !t.closest(SOLVEIT.sel.dialog)) return;
     if (t.closest('#solveit-file-tree-panel, #solveit-temp-editor, #solveit-launcher, .craft-action-menu, #craft-desk-picker, #craft-empty-add, .craft-desk-edge, .cm-editor, .cm-tooltip, header.notebook-header')) return;
-    const inDialog = t.closest(SOLVEIT.sel.dialog);
-    if (!inDialog) return;
     const inCell = t.closest(SOLVEIT.sel.cellWithId);
-    const onHeaderBlank = inCell && t.closest(SOLVEIT.sel.cardHeader) && !t.closest('button, a, input, select');
-    if (!inCell || onHeaderBlank) {
-      commitEditors();
-    }
+    if (!inCell || (t.closest('.message-id') && !t.closest('button, a, input, select'))) commitEditors();
   };
   on(document, 'mousedown', onDocMouseDown, cap);
-
-  /* Shift+A / Shift+B inline seam quick-picker in selection mode */
   const blocked = () => window.__craftCMCore.typingBlocked('.cm-editor');
+  const openSeamPicker = edge => {
+    if (isMobile() || blocked()) return false;
+    const cell = primaryCell() || allCells().slice(-1)[0] || null;
+    const dlgRect = !cell ? dialog()?.getBoundingClientRect() : null;
+    if (!cell && !dlgRect) return false;
+    const r = cell ? cell.getBoundingClientRect() : dlgRect;
+    const y = !cell ? r.top + Math.min(120, r.height / 2) : (edge === 'above' ? r.top : r.bottom);
+    pState = {edge, cell, handle: null, pointerId: null, startX: 0, startY: 0, lastX: 0, lastY: 0, dragged: false, keyMode: true, holdTimer: 0};
+    if (cell) positionSeam(cell, edge, false);
+    fan.open({left: r.left, width: r.width, top: y, bottom: y}, edge, {defType: window.craftInsertPreview?.type?.() || 'Code', head: `Insert ${edge} · press C / N / P / R`, isDrag: false});
+    return true;
+  };
+  for (const [id, combo, edge] of [['craft-seam-above', 'Alt+Shift+A', 'above'], ['craft-seam-below', 'Alt+Shift+B', 'below']])
+    window.__hotkeyRegister?.({id, combo, label: `Insert cell ${edge} (choose type)`, group: 'CRAFT · Cells', handler: () => openSeamPicker(edge)});
   const onKeyDown = e => {
-    if (isMobile() || e.isComposing) return;
-    if (pState?.keyMode) {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closePicker(); return; }
-      const t = KEY_TO_TYPE[e.key.toLowerCase()];
-      if (t && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault(); e.stopImmediatePropagation();
-        const {edge, cell} = pState;
-        closePicker();
-        doInsert(edge, cell, t);
-        return;
-      }
-      return;
-    }
-    if (e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'A' || e.key === 'B')) {
-      if (blocked()) return;
-      const cell = primaryCell() || allCells().slice(-1)[0] || null;
-      const dlgRect = !cell ? dialog()?.getBoundingClientRect() : null;
-      if (!cell && !dlgRect) return;
+    if (isMobile() || e.isComposing || !pState) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closePicker(); return; }
+    if (!pState.keyMode) return;
+    const t = KEY_TO_TYPE[e.key.toLowerCase()];
+    if (t && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault(); e.stopImmediatePropagation();
-      const edge = e.key === 'A' ? 'above' : 'below';
-      const r = cell ? cell.getBoundingClientRect() : dlgRect;
-      const seamRect = !cell
-        ? {left: r.left, width: r.width, top: r.top + Math.min(120, r.height / 2), bottom: r.top + Math.min(120, r.height / 2)}
-        : (edge === 'above'
-          ? {left: r.left, width: r.width, top: r.top, bottom: r.top}
-          : {left: r.left, width: r.width, top: r.bottom, bottom: r.bottom});
-      pState = {edge, cell, pointerId: null, startX: 0, startY: 0, dragged: false, hotType: null, keyMode: true};
-      positionPicker(seamRect, edge, `Insert ${edge} · press C / N / P / R`);
+      const {edge, cell} = pState;
+      closePicker();
+      doInsert(edge, cell, t, false);
     }
   };
   on(document, 'keydown', onKeyDown, cap);
@@ -4118,7 +4256,7 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
   const offMobile = window.craftMobile?.onChange?.(active => { if (active) { closePicker(); detachHandles(); } });
   window.craftDesktopUX = {
     disable() {
-      offMobile?.(); closePicker(); detachHandles(); hBelow.remove(); picker.remove();
+      offMobile?.(); closePicker(); detachHandles(); hAbove.remove(); hBelow.remove(); seam.remove(); picker.remove();
       ac.abort();
       delete window.craftDesktopUX;
     },
@@ -4209,16 +4347,21 @@ window.craftC2?.disable();
     return p;
   };
 
-  const getServerPrefs = () => ({enterComp: false, autoClose: false});
-
   let cmCache = null;
 
   const kernelLang = () => CORE.kernelLang();
   const fimEnabled = () => kernelLang() === 'python';
   const dialogMode = () => document.querySelector('[name=mode]')?.value || '';
   const notifyErr = msg => CORE.notifyErr(msg, 'craftC2');
-  const loadCM = CORE.loadCoreCM;
-  loadCM().then(cm => { cmCache = cm; reconcileCells(CORE.allCells()); schedule(); }).catch(() => {});
+  const loadCM = () => CORE.loadCoreCM().then(cm => {
+    const first = !cmCache;
+    cmCache = cm;
+    if (first) { reconcileCells(CORE.allCells()); schedule(); }
+    return cm;
+  });
+  const warmCM = () => setTimeout(() => { if (!ed.destroyed) loadCM().catch(() => {}); }, 1200);
+  if (document.readyState === 'complete') warmCM();
+  else window.addEventListener('load', warmCM, {once: true});
 
   let cmExtras = null;
   const ensureCMExtras = cm => {
@@ -4360,7 +4503,7 @@ window.craftC2?.disable();
 
     const t = cm.hl.tags;
     const staticHighlighter = cm.hl.tagHighlighter([
-      {tag: [t.comment, t.lineComment, t.blockComment, t.docComment], class: 'color:light-dark(#6a737d,#6a737d)'},
+      {tag: [t.comment, t.lineComment, t.blockComment, t.docComment], class: 'color:light-dark(#57606a,#9aa5ce)'},
       {tag: [t.keyword, t.controlKeyword, t.operatorKeyword, t.definitionKeyword, t.moduleKeyword, t.operator, t.compareOperator, t.logicOperator, t.arithmeticOperator, t.bitwiseOperator, t.updateOperator], class: 'color:light-dark(#d73a49,#f97583)'},
       {tag: [t.string, t.special(t.string), t.docString], class: 'color:light-dark(#032f62,#9ecbff)'},
       {tag: [t.regexp], class: 'color:light-dark(#032f62,#dbedff)'},
@@ -4610,7 +4753,6 @@ const jumpToLastCell = id => CORE.jumpToLastCell(() => exitCell(id));
     mountedCls: 'craft-c2-mounted',
     getCard: el => getCardIn(el),
     getText: el => getCellText(el),
-    getInput: el => el?.querySelector('form [name="content"]'),
     applySaveState: (id, st) => {
       const el = getCellEl(id);
       if (!el) return;
@@ -5089,22 +5231,7 @@ function buildExtensions(cm, idOrRef, comps) {
     const {ghostField, sigHelpField, setSigHelp, aiEditField, indentGuidesExt, rainbowBracketsExt} = ensureCMExtras(cm);
     const {langComp, themeComp, readOnlyComp} = comps;
 
-    const autoSurroundExt = view.EditorView.inputHandler.of((v, _from, _to, text) => {
-      if (v.state.readOnly || text.length !== 1 || !SURROUND_PAIRS[text]) return false;
-      const sel = v.state.selection;
-      if (!sel.ranges.some(r => !r.empty)) return false;
-      const close = SURROUND_PAIRS[text];
-      const tr = v.state.changeByRange(r => {
-        if (r.empty) return {changes: {from: r.from, to: r.to, insert: text}, range: state.EditorSelection.cursor(r.from + 1)};
-        const inner = v.state.doc.sliceString(r.from, r.to);
-        return {
-          changes: {from: r.from, to: r.to, insert: text + inner + close},
-          range: state.EditorSelection.range(r.from + 1, r.to + 1),
-        };
-      });
-      v.dispatch(tr);
-      return true;
-    });
+    const autoSurroundExt = CORE.autoSurroundExt(cm, SURROUND_PAIRS);
 
     const sigKeyHandler = view.EditorView.domEventHandlers({
       keydown(e, v) {
@@ -5123,7 +5250,6 @@ function buildExtensions(cm, idOrRef, comps) {
       },
     });
 
-    const prefs = getServerPrefs();
     const smartExpandKey = isMac ? 'Ctrl-Shift-ArrowRight' : 'Alt-Shift-ArrowRight';
     const smartShrinkKey = isMac ? 'Ctrl-Shift-ArrowLeft' : 'Alt-Shift-ArrowLeft';
     const jumpLastKey = isMac ? 'Ctrl-Shift-ArrowUp' : 'Mod-Shift-ArrowUp';
@@ -5142,7 +5268,7 @@ function buildExtensions(cm, idOrRef, comps) {
       {key: 'Alt-Enter', run: () => { saveAndRun(ref.id, 'alt-run'); return true; }},
       {key: 'Mod-Shift-Enter', run: () => { saveAndRun(ref.id, 'continue'); return true; }},
       {key: 'Alt-.', run: v => { requestGhost(ref.id, v, true); return true; }},
-      {key: 'ArrowRight', run: v => !getServerPrefs().enterComp && acceptGhost(ref.id, v)},
+      {key: 'ArrowRight', run: v => acceptGhost(ref.id, v)},
       {key: 'ArrowUp', run: v => stepBoundary(ref.id, v, true)},
       {key: 'ArrowDown', run: v => stepBoundary(ref.id, v, false)},
       {key: 'Mod-Shift-.', run: v => triggerSuperComplete(ref.id, v)},
@@ -5162,7 +5288,7 @@ function buildExtensions(cm, idOrRef, comps) {
       {key: 'Enter', run: v => {
         if (ac.completionStatus(v.state) !== 'active') return false;
         if (ac.selectedCompletionIndex(v.state) != null) return ac.acceptCompletion(v);
-        return getServerPrefs().enterComp ? acceptOrPickFirst(v) : false;
+        return false;
       }},
       {key: 'Escape', run: v => {
         if (v.state.field(sigHelpField, false)) { v.dispatch({effects: setSigHelp.of(null)}); return true; }
@@ -5174,10 +5300,6 @@ function buildExtensions(cm, idOrRef, comps) {
         return true;
       }},
       {key: 'Tab', run: v => {
-        if (getServerPrefs().enterComp) {
-          if (acceptGhost(ref.id, v)) return true;
-          return cmds.indentWithTab.run(v);
-        }
         if (acceptOrPickFirst(v)) return true;
         return cmds.indentWithTab.run(v);
       }, shift: v => {
@@ -5211,7 +5333,6 @@ function buildExtensions(cm, idOrRef, comps) {
       {key: 'Shift-F3', run: search.findPrevious},
       {key: 'Mod-Space', run: ac.startCompletion},
       {key: 'Mod-i', run: ac.startCompletion},
-      ...(prefs.autoClose ? ac.closeBracketsKeymap : []),
       ...ac.completionKeymap.filter(k => k.key !== 'Enter'),
       ...search.searchKeymap,
       ...cmds.historyKeymap,
@@ -5228,7 +5349,7 @@ function buildExtensions(cm, idOrRef, comps) {
       ghostField,
       sigHelpField,
       aiEditField,
-      prefs.autoClose ? ac.closeBrackets() : autoSurroundExt,
+      autoSurroundExt,
       sigKeyHandler,
       cmds.history(),
       state.EditorState.allowMultipleSelections.of(true),
@@ -5373,12 +5494,7 @@ async function openCell(id, selSpec = null) {
   window.craftInlineText?.disable?.();
   const CORE = window.__craftCMCore;
   if (!CORE?.features?.init?.('markdown-editor', 'Inline Markdown & Raw Editor', 'Obsidian-style Live Preview CM6 editor for note, prompt, and raw cells')) return;
-  if (!document.querySelector('script[data-craft-md="1"]')) {
-    const s = document.createElement('script');
-    s.src = `/static/.craft-assets/craft_md.js?v=${window.__craftBuild || ''}`;
-    s.dataset.craftMd = '1';
-    document.head.append(s);
-  }
+  CORE.loadAsset('craft_md.js', 'craftMd');
 })();
 
 /* %% ship/craft/12_mobile.ipynb #83f4bb08 */
@@ -5498,49 +5614,13 @@ window.craftMobileBar?.disable();
   const scheduleBulges = rafOnce(syncBulges);
 
   /* ── Bulge drag-to-insert + tap-to-pick interaction ── */
-  let pickerState = null; // {edge, cell, pointerId, startX, startY, dragged, hotType, tapOpen}
-  const setHot = type => {
-    if (pickerState) pickerState.hotType = type;
-    for (const b of qsa('button[data-type]', picker)) {
-      b.toggleAttribute('data-hot', b.dataset.type === type);
-    }
-  };
+  let pickerState = null; // {edge, cell, pointerId, startX, startY, dragged, tapOpen}
+  const fan = CORE.createFanPicker(picker, {headSel: '.craft-edge-picker-head', gap: 14, margin: 12});
   const closePicker = () => {
     bulgeAbove.removeAttribute('data-active');
     bulgeBelow.removeAttribute('data-active');
-    if (picker.matches(':popover-open')) picker.hidePopover();
-    setHot(null);
+    fan.close();
     pickerState = null;
-  };
-  const positionPicker = (handle, edge) => {
-    picker.dataset.edge = edge;
-    if (!picker.matches(':popover-open')) picker.showPopover();
-    const anchorRect = handle.getBoundingClientRect();
-    qs('.craft-edge-picker-head', picker).textContent = edge === 'above' ? 'Insert above' : 'Insert below';
-    const pw = picker.offsetWidth || 280;
-    const ph = picker.offsetHeight || 76;
-    const cx = anchorRect.left + anchorRect.width / 2;
-    const left = Math.max(8, Math.min(cx - pw / 2, innerWidth - pw - 8));
-    let top;
-    if (edge === 'above') {
-      const aboveTop = anchorRect.top - ph - 14;
-      top = aboveTop >= 12 ? aboveTop : Math.min(anchorRect.bottom + 14, innerHeight - ph - 12);
-    } else {
-      const belowTop = anchorRect.bottom + 14;
-      top = (belowTop + ph <= innerHeight - 12) ? belowTop : Math.max(12, anchorRect.top - ph - 14);
-    }
-    picker.style.left = Math.round(left) + 'px';
-    picker.style.top = Math.round(top) + 'px';
-  };
-  const hitOption = (x, y) => {
-    const PAD = 10;
-    for (const b of qsa('button[data-type]', picker)) {
-      const r = b.getBoundingClientRect();
-      if (x >= r.left - PAD && x <= r.right + PAD && y >= r.top - PAD && y <= r.bottom + PAD) {
-        return b.dataset.type;
-      }
-    }
-    return null;
   };
   const selectCell = cell => { if (cell?.isConnected) coreSelectCell(cell, {scroll: false}); };
   const onBulgePointerDown = e => {
@@ -5556,8 +5636,8 @@ window.craftMobileBar?.disable();
     closePicker();
     handle.dataset.active = 'true';
     handle.setPointerCapture?.(e.pointerId);
-    pickerState = {edge, cell, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, dragged: false, hotType: null, tapOpen: false};
-    positionPicker(handle, edge);
+    pickerState = {edge, cell, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, dragged: false, tapOpen: false};
+    fan.open(handle.getBoundingClientRect(), edge);
     if (window.craftC2?.active?.() || window.craftMd?.active?.()) {
       selectCell(cell);
       closeEditors().then(() => {
@@ -5569,12 +5649,12 @@ window.craftMobileBar?.disable();
   const onBulgePointerMove = e => {
     if (!pickerState || e.pointerId !== pickerState.pointerId || pickerState.tapOpen) return;
     const dist = Math.hypot(e.clientX - pickerState.startX, e.clientY - pickerState.startY);
-    if (dist > 8) pickerState.dragged = true;
-    if (pickerState.dragged) setHot(hitOption(e.clientX, e.clientY));
+    if (!pickerState.dragged && dist > 8) { pickerState.dragged = true; fan.setDragging(true); }
+    if (pickerState.dragged) fan.setHot(fan.hit(e.clientX, e.clientY));
   };
   const onBulgePointerUp = e => {
     if (!pickerState || e.pointerId !== pickerState.pointerId || pickerState.tapOpen) return;
-    const {edge, cell, dragged, hotType} = pickerState;
+    const {edge, cell, dragged} = pickerState, hotType = fan.hotType;
     if (dragged) {
       closePicker();
       if (hotType) addCell(hotType, edge, cell);
@@ -5835,7 +5915,7 @@ window.craftMobileBar?.disable();
 })();
 
 /* %% ship/craft/13_context_control.ipynb #1dc6810b */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"ctx_staging_bar": "<div id=\"craft-ab-bar\" class=\"craft-ui\" role=\"region\" aria-label=\"All-But context staging\"><span class=\"craft-ab-summary\" data-ref=\"summary\"></span><select aria-label=\"Context presets\" data-ref=\"preset\" class=\"craft-ab-preset\"><option value=\"\">Presets…</option></select><button data-ref=\"save\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-save\">Save preset</button><button data-ref=\"perm\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-perm\">Apply perm</button><button data-ref=\"run\" type=\"button\" data-size=\"xs\" class=\"craft-ab-run\">Run prompt</button><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-cancel\">Cancel</button></div>", "ctx_recover_bar": "<div id=\"craft-ab-recover\" class=\"craft-ui\" role=\"alert\"><span class=\"craft-ab-rec-msg\" data-ref=\"msg\">Pre-All-But cell visibility snapshot detected.</span><button data-ref=\"restore\" type=\"button\" data-size=\"xs\">Restore pre-All-But visibility</button><button data-ref=\"dismiss\" type=\"button\" secondary data-size=\"xs\">Dismiss</button></div>", "ctx_meter": "<button type=\"button\" aria-label=\"Active AI context budget\" id=\"craft-ctx-meter\" class=\"craft-ctx-meter\" title=\"Active AI context budget (click to preview what the AI sees)\" name=\"craft-ctx-meter\"><span class=\"craft-ctx-meter-val\" data-ref=\"val\">0 tok</span></button>", "ctx_preview_modal": "<dialog aria-label=\"What the AI Sees preview\" id=\"craft-ai-preview\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-ctx-prev-card\"><div class=\"craft-modal-head\"><strong>What the AI Sees</strong><span class=\"craft-ctx-prev-total\" data-ref=\"total\"></span><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-ctx-prev-note\">Approximation of dialog cells sent to the AI. Server-side system prompts, tool schemas, and CRAFT.ipynb injections are not inspectable from the client.</div><div class=\"craft-ctx-prev-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"heat\" type=\"button\" secondary data-size=\"xs\">Toggle heat strip</button><button data-ref=\"savePreset\" type=\"button\" secondary data-size=\"xs\">Save as preset</button><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "ctx_tb_fix_btn": "<button type=\"button\" class=\"craft-tb-fix-btn\" title=\"Insert a prompt below and run All-But scoped to this failing cell and traceback\">Ask AI about this error</button>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"ctx_staging_bar": "<div id=\"craft-ab-bar\" class=\"craft-ui\" role=\"region\" aria-label=\"All-But context staging\"><span class=\"craft-ab-summary\" data-ref=\"summary\"></span><select aria-label=\"Context presets\" data-ref=\"preset\" class=\"craft-ab-preset\"><option value=\"\">Presets…</option></select><button data-ref=\"save\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-save\">Save preset</button><button data-ref=\"perm\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-perm\">Apply perm</button><button data-ref=\"run\" type=\"button\" data-size=\"xs\" class=\"craft-ab-run\">Run prompt</button><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-cancel\">Cancel</button></div>", "ctx_recover_bar": "<div id=\"craft-ab-recover\" class=\"craft-ui\" role=\"alert\"><span class=\"craft-ab-rec-msg\" data-ref=\"msg\">Pre-All-But cell visibility snapshot detected.</span><button data-ref=\"restore\" type=\"button\" data-size=\"xs\">Restore pre-All-But visibility</button><button data-ref=\"dismiss\" type=\"button\" secondary data-size=\"xs\">Dismiss</button></div>", "ctx_meter": "<button type=\"button\" aria-label=\"Active AI context budget\" id=\"craft-ctx-meter\" class=\"craft-ctx-meter\" title=\"Active AI context budget (click to preview what the AI sees)\" name=\"craft-ctx-meter\"><span class=\"craft-ctx-meter-val\" data-ref=\"val\">0 tok</span></button>", "ctx_preview_modal": "<dialog aria-label=\"What the AI Sees preview\" id=\"craft-ai-preview\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-ctx-prev-card\"><div class=\"craft-modal-head\"><strong>What the AI Sees</strong><span class=\"craft-ctx-prev-total\" data-ref=\"total\"></span><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-ctx-prev-note\">Approximation of dialog cells sent to the AI. Server-side system prompts, tool schemas, and CRAFT.ipynb injections are not inspectable from the client.</div><div class=\"craft-ctx-prev-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"heat\" type=\"button\" secondary data-size=\"xs\">Toggle heat strip</button><button data-ref=\"savePreset\" type=\"button\" secondary data-size=\"xs\">Save as preset</button><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "ctx_tb_fix_btn": "<button type=\"button\" class=\"craft-tb-fix-btn\" title=\"Insert a prompt below and run All-But scoped to this failing cell and traceback\">Ask AI about this error</button>", "ctx_prompt_modal": "<dialog aria-label=\"Context preset prompt\" id=\"craft-ctx-prompt\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-ctx-prompt-card\"><div class=\"craft-modal-head\"><strong data-ref=\"title\">Context Preset</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><form data-ref=\"form\"><div class=\"craft-ctx-prompt-body\"><input placeholder=\"Preset name\" data-ref=\"input\" type=\"text\"><select data-ref=\"select\" class=\"craft-ab-preset\"></select></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button><button type=\"submit\" data-ref=\"ok\" data-size=\"xs\">OK</button></div></form></div></dialog>"});
 
 /* %% ship/craft/13_context_control.ipynb #8e750387 */
 (() => { /* iife:craftContext */
@@ -5878,7 +5958,11 @@ const parseTokenNum = raw => {
 
 const cellTokens = cell => {
   if (!cell) return 0;
-  return qsa('button.corner[title]', cell).reduce((n, b) => n + parseTokenNum(b.title.match(/≈\s*([\d.,]+\s*[kKmM]?) tokens/)?.[1]), 0);
+  const cornerTok = qsa('button.corner[title]', cell).reduce((n, b) => n + parseTokenNum(b.title.match(/≈\s*([\d.,]+\s*[kKmM]?) tokens/)?.[1]), 0);
+  if (cornerTok > 0) return cornerTok;
+  const id = cellId(cell);
+  const inp = sv.getSource(id) || '', out = sv.getSource(id, 'out') ?? (cell.querySelector(SOLVEIT.sel.cardOut)?.textContent || '');
+  return Math.ceil((inp.length + out.length) / 4);
 };
 
 const fmtTok = n => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
@@ -5962,7 +6046,43 @@ const deletePreset = name => {
 /* ── Staging & Transactional Apply/Restore (1.1) ───────────────────── */
 let staging = null; // {scopeIds: Set<id>, preHiddenIds: Set<id>, label: string, applying: bool, running: bool}
 const stagingBar = mountBar('ctx_staging_bar'), recoverBar = mountBar('ctx_recover_bar');
-let stagingWired = false, recoverWired = false, restoreWatch = null;
+let stagingWired = false, recoverWired = false, restoreWatch = null, promptModal = null, promptResolve = null;
+
+function askCtxDialog({title, value = '', choices = null, okLabel = 'OK'}) {
+  if (!promptModal) {
+    promptModal = mountModal('ctx_prompt_modal', {
+      refs: true, signal: ac.signal,
+      onClose: () => { if (promptResolve) { const r = promptResolve; promptResolve = null; r(null); } },
+    });
+    on(promptModal.cancel, 'click', () => promptModal.close(), sig);
+    on(promptModal.form, 'submit', e => {
+      e.preventDefault();
+      const val = promptModal.select.hidden ? promptModal.input.value.trim() : promptModal.select.value;
+      const r = promptResolve; promptResolve = null;
+      promptModal.close();
+      r?.(val || null);
+    }, sig);
+  }
+  if (promptResolve) { const prev = promptResolve; promptResolve = null; prev(null); }
+  promptModal.title.textContent = title;
+  promptModal.ok.textContent = okLabel;
+  if (Array.isArray(choices)) {
+    promptModal.input.hidden = true;
+    promptModal.select.hidden = false;
+    promptModal.select.replaceChildren(...choices.map(c => el('option', {value: c}, c)));
+    promptModal.select.value = choices[0] || '';
+  } else {
+    promptModal.select.hidden = true;
+    promptModal.input.hidden = false;
+    promptModal.input.value = value;
+  }
+  return new Promise(resolve => {
+    promptResolve = resolve;
+    promptModal.open();
+    const ctrl = Array.isArray(choices) ? promptModal.select : promptModal.input;
+    ctrl.focus(); ctrl.select?.();
+  });
+}
 
 const readSnapshot = () => store.json(snapKey(), null, sessionStorage);
 const writeSnapshot = snap => snap ? store.setJson(snapKey(), snap, sessionStorage) : store.del(snapKey(), sessionStorage);
@@ -5972,7 +6092,7 @@ function clearStagingVisuals() {
   for (const c of allCells()) c.removeAttribute('data-craft-ab');
 }
 
-function syncStagingUI() {
+function syncStagingUI(refreshPresets = true) {
   if (!staging) {
     clearStagingVisuals();
     stagingBar.hide();
@@ -5995,8 +6115,8 @@ function syncStagingUI() {
     on(b.cancel, 'click', () => cancelStaging(), sig);
     on(b.run, 'click', () => applyAndRun(), sig);
     on(b.perm, 'click', () => applyPermanent(), sig);
-    on(b.save, 'click', () => {
-      const name = prompt('Save current context selection as preset:');
+    on(b.save, 'click', async () => {
+      const name = await askCtxDialog({title: 'Save current context selection as preset', okLabel: 'Save'});
       if (name && savePreset(name, [...staging.scopeIds])) {
         refreshPresetDropdown();
         notify(`Saved preset "${name}".`, 'success');
@@ -6009,13 +6129,13 @@ function syncStagingUI() {
       if (presets[name]) {
         staging.scopeIds = new Set(presets[name]);
         staging.label = `Preset: ${name}`;
-        syncStagingUI();
+        syncStagingUI(false);
       }
       b.preset.value = '';
     }, sig);
   }
-  b.summary.textContent = `${staging.label}: ${staging.scopeIds.size} ${staging.scopeIds.size === 1 ? 'cell' : 'cells'} · ~${fmtTok(scopeTok)} / ${fmtTok(totalTok)} tokens · Click cells to toggle · Esc to cancel`;
-  refreshPresetDropdown();
+  b.summary.textContent = `${staging.label}: ${staging.scopeIds.size} ${staging.scopeIds.size === 1 ? 'cell' : 'cells'} · ~${fmtTok(scopeTok)} / ${fmtTok(totalTok)} tokens · Click / Shift+Click cells · Esc to cancel`;
+  if (refreshPresets) refreshPresetDropdown();
 }
 
 function refreshPresetDropdown() {
@@ -6032,30 +6152,19 @@ function enterStaging(ids, label = 'All-But') {
   const scopeIds = new Set(ids.map(normId).filter(Boolean));
   const preHiddenIds = new Set(allCells().filter(isHiddenFromAI).map(cellId));
   staging = {scopeIds, preHiddenIds, label, applying: false, running: false};
-  writeSnapshot({
-    kid: kid(),
-    preHiddenIds: [...preHiddenIds],
-    scopeIds: [...scopeIds],
-    label,
-    applied: false,
-    ts: Date.now(),
-  });
+  writeSnapshot({kid: kid(), preHiddenIds: [...preHiddenIds], scopeIds: [...scopeIds], label, applied: false, ts: Date.now()});
   syncStagingUI();
 }
 
 function cancelStaging() {
   if (!staging) return;
-  staging = null;
-  writeSnapshot(null);
-  syncStagingUI();
+  staging = null; writeSnapshot(null); syncStagingUI();
 }
 
 async function applyPermanent(ids = null) {
   const scope = new Set((ids || (staging ? [...staging.scopeIds] : [])).map(normId));
   if (!scope.size) return;
-  staging = null;
-  writeSnapshot(null);
-  syncStagingUI();
+  staging = null; writeSnapshot(null); syncStagingUI();
   await setHidden(allCells(), c => !scope.has(cellId(c)));
   updateMeter();
 }
@@ -6065,11 +6174,8 @@ async function restoreFromSnapshot(snap = null) {
   if (!s) return;
   const preHidden = new Set((s.preHiddenIds || []).map(normId));
   await setHidden(allCells(), c => preHidden.has(cellId(c)));
-  writeSnapshot(null);
-  recoverBar.hide();
-  staging = null;
-  syncStagingUI();
-  updateMeter();
+  writeSnapshot(null); setRecoverVisible(false); staging = null;
+  syncStagingUI(); updateMeter();
 }
 
 function watchRunCompletion(snap) {
@@ -6077,26 +6183,16 @@ function watchRunCompletion(snap) {
   let sawBusy = false, idleTicks = 0, done = false;
   const cleanup = () => {
     if (done) return;
-    done = true;
-    clearInterval(timer);
-    offStop?.();
-    offReq?.();
-    restoreWatch = null;
+    done = true; clearInterval(timer); offStop?.(); offReq?.(); restoreWatch = null;
   };
-  const finish = async () => {
-    if (done) return;
-    cleanup();
-    await restoreFromSnapshot(snap);
-  };
+  const finish = async () => { if (!done) { cleanup(); await restoreFromSnapshot(snap); } };
   const isRunning = () => !!qs(SOLVEIT.sel.running);
   const offReq = sv.listen('run', () => { sawBusy = true; });
   const timer = setInterval(() => {
-    if (isRunning()) { sawBusy = true; idleTicks = 0; }
-    else {
-      idleTicks++;
-      if (sawBusy && idleTicks >= 3) finish();
-      else if (!sawBusy && idleTicks >= 25) { cleanup(); checkRecoveryBanner(); }
-    }
+    if (isRunning()) { sawBusy = true; idleTicks = 0; return; }
+    idleTicks++;
+    if (sawBusy && idleTicks >= 3) finish();
+    else if (!sawBusy && idleTicks >= 25) { cleanup(); checkRecoveryBanner(); }
   }, 400);
   const offStop = on(window, 'keydown', e => {
     if (e.shiftKey && e.key.toLowerCase() === 's' && !typingBlocked()) setTimeout(finish, 300);
@@ -6107,61 +6203,70 @@ function watchRunCompletion(snap) {
 async function applyDiffForOneShot() {
   if (!staging || staging.applying) return null;
   staging.applying = true;
-  const snap = {
-    kid: kid(),
-    preHiddenIds: [...staging.preHiddenIds],
-    scopeIds: [...staging.scopeIds],
-    label: staging.label,
-    applied: true,
-    ts: Date.now(),
-  };
+  const snap = {kid: kid(), preHiddenIds: [...staging.preHiddenIds], scopeIds: [...staging.scopeIds], label: staging.label, applied: true, ts: Date.now()};
   writeSnapshot(snap);
   const scope = staging.scopeIds;
   await setHidden(allCells(), c => !scope.has(cellId(c)));
   staging.running = true;
-  clearStagingVisuals();
-  stagingBar.hide();
-  staging = null;
-  updateMeter();
+  clearStagingVisuals(); stagingBar.hide(); staging = null; updateMeter();
   return snap;
 }
 
 async function applyAndRun(promptCellId = null) {
   if (!staging) return;
-  const targetId = normId(promptCellId) ||
-    [...staging.scopeIds].reverse().find(id => cellMtype(getCellEl(id)) === 'prompt') ||
-    [...staging.scopeIds].at(-1);
+  const targetId = normId(promptCellId) || [...staging.scopeIds].reverse().find(id => cellMtype(getCellEl(id)) === 'prompt') || [...staging.scopeIds].at(-1);
   const snap = await applyDiffForOneShot();
   if (!snap) return;
-  if (targetId && getCellEl(targetId)) {
-    await CORE.runCellCmd({id: targetId, cmd: 'run', tag: 'craftContext'});
-  }
+  if (targetId && getCellEl(targetId)) await CORE.runCellCmd({id: targetId, cmd: 'run', tag: 'craftContext'});
   watchRunCompletion(snap);
+}
+
+function setRecoverVisible(vis) {
+  document.documentElement.classList.toggle('craft-ab-recover-open', !!vis);
+  if (!vis) recoverBar.hide();
 }
 
 function checkRecoveryBanner() {
   const snap = readSnapshot();
-  if (!snap || !snap.applied || staging) { recoverBar.hide(); return; }
+  if (!snap || !snap.applied || staging) { setRecoverVisible(false); return; }
   const b = recoverBar.show();
+  document.documentElement.classList.add('craft-ab-recover-open');
   if (!recoverWired) {
     recoverWired = true;
     on(b.restore, 'click', () => restoreFromSnapshot(), sig);
-    on(b.dismiss, 'click', () => { writeSnapshot(null); recoverBar.hide(); }, sig);
+    on(b.dismiss, 'click', () => { writeSnapshot(null); setRecoverVisible(false); }, sig);
   }
 }
 
-/* Intercept clicks in staging mode to toggle cell inclusion, and Esc to cancel */
+let lastStagedCell = null;
+/* Intercept clicks in staging mode to toggle cell inclusion (Shift+Click toggles range), and Esc to cancel */
 on(document, 'click', e => {
   if (!staging) return;
-  if (stagingBar?.root?.contains(e.target)) return;
+  if (stagingBar?.root?.contains(e.target) || e.target.closest?.('dialog[open], .craft-ui')) return;
   const cell = e.target.closest?.(SOLVEIT.sel.cellWithId);
   if (!cell) return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  const id = cellId(cell);
-  if (staging.scopeIds.has(id)) staging.scopeIds.delete(id);
-  else staging.scopeIds.add(id);
-  syncStagingUI();
+  const id = cellId(cell), nextInc = !staging.scopeIds.has(id);
+  if (e.shiftKey && lastStagedCell?.isConnected) {
+    const cells = allCells();
+    const a = cells.indexOf(lastStagedCell), bIdx = cells.indexOf(cell);
+    if (a >= 0 && bIdx >= 0) {
+      const [lo, hi] = a < bIdx ? [a, bIdx] : [bIdx, a];
+      for (let i = lo; i <= hi; i++) {
+        const cid = cellId(cells[i]);
+        if (nextInc) staging.scopeIds.add(cid);
+        else staging.scopeIds.delete(cid);
+      }
+      lastStagedCell = cell;
+      syncStagingUI(false);
+      return;
+    }
+  }
+  if (nextInc) staging.scopeIds.add(id);
+  else staging.scopeIds.delete(id);
+  lastStagedCell = cell;
+  syncStagingUI(false);
 }, cap);
 
 on(window, 'keydown', e => {
@@ -6215,10 +6320,10 @@ const lensCodeAndErrors = () => {
   enterStaging(ids, 'Code + Errors');
 };
 
-const lensLastN = (n = null) => {
+const lensLastN = async (n = null) => {
   let count = n;
   if (count == null) {
-    const raw = prompt('Include last N cells in context:', '5');
+    const raw = await askCtxDialog({title: 'Include last N cells in context', value: '5', okLabel: 'Stage'});
     if (raw == null) return;
     count = Math.max(1, parseInt(raw, 10) || 5);
   }
@@ -6321,10 +6426,10 @@ function openPreview() {
       store.set(HEAT_KEY, heatEnabled ? '1' : '0');
       updateMeter();
     }, sig);
-    on(prevModal.savePreset, 'click', () => {
+    on(prevModal.savePreset, 'click', async () => {
       const ids = allCells().filter(c => !isHiddenFromAI(c)).map(cellId);
-      const name = prompt('Save currently included cells as preset:');
-      if (name && savePreset(name, ids)) notify(`Saved preset "${name}".`, 'success');
+      const name = await askCtxDialog({title: 'Save currently included cells as preset', okLabel: 'Save'});
+      if (name && savePreset(name, ids)) { refreshPresetDropdown(); notify(`Saved preset "${name}".`, 'success'); }
     }, sig);
   }
   renderPreview();
@@ -6385,60 +6490,37 @@ reg({id: 'ctx-lens-code-err', label: 'Context Lens: Code cells + error outputs o
 reg({id: 'ctx-lens-last-n', label: 'Context Lens: Last N cells', group: 'CRAFT · Context', combo: '', handler: () => { lensLastN(); return true; }});
 reg({id: 'ctx-preview', label: 'What the AI sees (context preview)', group: 'CRAFT · Context', combo: '', handler: () => { openPreview(); return true; }});
 reg({id: 'ctx-heat-toggle', label: 'Toggle context token heat strip', group: 'CRAFT · Context', combo: '', handler: () => { heatEnabled = !heatEnabled; store.set(HEAT_KEY, heatEnabled ? '1' : '0'); updateMeter(); return true; }});
+const withPickedPreset = (title, okLabel, fn) => {
+  const presets = loadPresets(), names = Object.keys(presets).sort();
+  if (!names.length) return (notifyErr('No saved presets for this dialog.', 'craftContext'), true);
+  askCtxDialog({title, choices: names, okLabel}).then(pick => { if (pick && presets[pick]) fn(pick, presets[pick]); });
+  return true;
+};
 reg({id: 'ctx-preset-save', label: 'Save context preset (visible cells)', group: 'CRAFT · Context', combo: '', handler: () => {
   const ids = (staging ? [...staging.scopeIds] : allCells().filter(c => !isHiddenFromAI(c)).map(cellId));
-  const name = prompt('Preset name:');
-  if (name && savePreset(name, ids)) notify(`Saved preset "${name}".`, 'success');
+  askCtxDialog({title: 'Save context preset', okLabel: 'Save'}).then(name => {
+    if (name && savePreset(name, ids)) { refreshPresetDropdown(); notify(`Saved preset "${name}".`, 'success'); }
+  });
   return true;
 }});
-reg({id: 'ctx-preset-load', label: 'Load context preset (one-shot All-But)', group: 'CRAFT · Context', combo: '', handler: () => {
-  const presets = loadPresets(), names = Object.keys(presets);
-  if (!names.length) return (notifyErr('No saved presets for this dialog.', 'craftContext'), true);
-  const pick = prompt(`Enter preset name to stage (${names.join(', ')}):`, names[0]);
-  if (pick && presets[pick]) enterStaging(presets[pick], `Preset: ${pick}`);
-  return true;
-}});
-reg({id: 'ctx-preset-apply', label: 'Apply context preset permanently', group: 'CRAFT · Context', combo: '', handler: () => {
-  const presets = loadPresets(), names = Object.keys(presets);
-  if (!names.length) return (notifyErr('No saved presets for this dialog.', 'craftContext'), true);
-  const pick = prompt(`Enter preset name to apply permanently (${names.join(', ')}):`, names[0]);
-  if (pick && presets[pick]) applyPermanent(presets[pick]);
-  return true;
-}});
-reg({id: 'ctx-preset-del', label: 'Delete context preset', group: 'CRAFT · Context', combo: '', handler: () => {
-  const presets = loadPresets(), names = Object.keys(presets);
-  if (!names.length) return (notifyErr('No saved presets for this dialog.', 'craftContext'), true);
-  const pick = prompt(`Delete preset (${names.join(', ')}):`, names[0]);
-  if (pick && deletePreset(pick)) notify(`Deleted preset "${pick}".`, 'success');
-  return true;
-}});
+reg({id: 'ctx-preset-load', label: 'Load context preset (one-shot All-But)', group: 'CRAFT · Context', combo: '', handler: () => withPickedPreset('Stage context preset (All-But)', 'Stage', (k, ids) => enterStaging(ids, `Preset: ${k}`))});
+reg({id: 'ctx-preset-apply', label: 'Apply context preset permanently', group: 'CRAFT · Context', combo: '', handler: () => withPickedPreset('Apply context preset permanently', 'Apply', (_, ids) => applyPermanent(ids))});
+reg({id: 'ctx-preset-del', label: 'Delete context preset', group: 'CRAFT · Context', combo: '', handler: () => withPickedPreset('Delete context preset', 'Delete', k => { if (deletePreset(k)) { refreshPresetDropdown(); notify(`Deleted preset "${k}".`, 'success'); } })});
 
-const offCells = onCells(cells => {
-  syncTracebackButtons(cells);
-  if (staging) syncStagingUI();
-}, {attrs: ['class']});
+const offCells = onCells(cells => { syncTracebackButtons(cells); if (staging) syncStagingUI(false); }, {attrs: ['class']});
 const offMeter = onDomChange(updateMeter, {inDialog: true, attrs: ['class'], delay: 200});
 
-updateMeter();
-syncTracebackButtons();
-checkRecoveryBanner();
+updateMeter(); syncTracebackButtons(); checkRecoveryBanner();
 
 window.craftContext = {
-  allCells, isHiddenFromAI, isPinned, cellTokens, setHiddenFromAI, getSectionCells,
+  allCells, isHiddenFromAI, isPinned, cellTokens, parseTokenNum, fmtTok, setHiddenFromAI, setHidden, getSectionCells,
   stageScope: enterStaging, cancelStaging, applyPermanent, restoreFromSnapshot,
   lensAllBut, lensHeadingSection, lensPinnedPlus, lensCodeAndErrors, lensLastN,
   loadPresets, savePreset, deletePreset, openPreview, updateMeter, askAiAboutTraceback,
   disable() {
-    ac.abort();
-    offCells?.();
-    offMeter?.();
-    offMenu?.();
-    restoreWatch?.();
-    clearStagingVisuals();
-    stagingBar.destroy();
-    recoverBar.destroy();
-    meter?.root?.remove();
-    prevModal?.destroy?.();
+    ac.abort(); offCells?.(); offMeter?.(); offMenu?.(); restoreWatch?.();
+    clearStagingVisuals(); document.documentElement.classList.remove('craft-ab-recover-open');
+    stagingBar.destroy(); recoverBar.destroy(); meter?.root?.remove(); prevModal?.destroy?.(); promptModal?.destroy?.();
     qsa('.craft-tb-fix-btn').forEach(b => b.remove());
     qsa('.craft-ctx-heat-cell').forEach(c => { c.classList.remove('craft-ctx-heat-cell'); c.style.removeProperty('--craft-heat'); });
     delete window.craftContext;
@@ -6471,21 +6553,10 @@ window.craftContext = {
       if (saved.code.family) root.setProperty('--craft-code-family', saved.code.family);
     }
   }
-  let loading = null;
-  const load = () => {
-    if (window.craftFonts?.__loaded) return Promise.resolve(window.craftFonts);
-    if (loading) return loading;
-    loading = new Promise((resolve, reject) => {
-      document.querySelector('script[data-craft-asset="craft_fonts.js"]')?.remove();
-      const s = document.createElement('script');
-      s.src = `/static/.craft-assets/craft_fonts.js?v=${window.__craftBuild || ''}`;
-      s.dataset.craftAsset = 'craft_fonts.js';
-      s.onload = () => { loading = null; resolve(window.craftFonts); };
-      s.onerror = err => { loading = null; reject(err); };
-      document.head.append(s);
-    });
-    return loading;
-  };
+  const load = () => CORE.loadAsset('craft_fonts.js', 'craftFonts');
+  const offMenu = window.craftActionMenus?.registerProvider?.(ctx => ctx.isOutput ? [] : [
+    {label: 'Font settings…', onClick: () => load().then(api => api?.open?.())},
+  ]);
   window.__hotkeyRegister?.({id: 'craft-font-settings', label: 'Font settings (by cell type)', group: 'CRAFT · Appearance', combo: '', handler: () => { load().then(api => api?.open?.()); return true; }});
   window.__hotkeyRegister?.({id: 'craft-font-reset', label: 'Reset font settings to defaults', group: 'CRAFT · Appearance', combo: '', handler: () => { load().then(api => api?.reset?.()); return true; }});
   window.craftFonts = {
@@ -6494,12 +6565,12 @@ window.craftContext = {
     get: () => load().then(api => api?.get?.()),
     apply: cfg => load().then(api => api?.apply?.(cfg)),
     snippet: () => load().then(api => api?.snippet?.()),
-    disable() { delete window.craftFonts; },
+    disable() { offMenu?.(); delete window.craftFonts; },
   };
 })();
 
 /* %% ship/craft/15_structural_ops.ipynb #c190c6dc */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"struct_batch_bar": "<div id=\"craft-batch-bar\" class=\"craft-ui\" role=\"toolbar\" aria-label=\"Multi-cell batch actions\"><span class=\"craft-batch-count\" data-ref=\"count\">0 selected</span><button data-act=\"allbut\" type=\"button\" secondary data-size=\"xs\">All-But</button><button data-act=\"omit\" type=\"button\" secondary data-size=\"xs\">Omit</button><button data-act=\"hide\" type=\"button\" secondary data-size=\"xs\">Hide AI</button><button data-act=\"partition\" type=\"button\" secondary data-size=\"xs\">Partition</button><button data-act=\"merge\" data-ref=\"mergeBtn\" type=\"button\" secondary data-size=\"xs\">Merge</button><button data-act=\"up\" aria-label=\"Move selection up\" type=\"button\" secondary data-size=\"xs\" title=\"Move up (Alt+Up)\">↑</button><button data-act=\"down\" aria-label=\"Move selection down\" type=\"button\" secondary data-size=\"xs\" title=\"Move down (Alt+Down)\">↓</button><button data-act=\"send\" type=\"button\" secondary data-size=\"xs\">Send to…</button><button data-act=\"delete\" type=\"button\" danger data-size=\"xs\">Delete</button></div>", "struct_partition_modal": "<dialog aria-label=\"Partition Dialog\" id=\"craft-partition-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Partition Dialog</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><div class=\"craft-ctx-prev-note\">Note: Each Solveit dialog owns its own kernel (kid). The newly created dialog will start with a fresh kernel state.</div><div class=\"craft-part-modes\" data-ref=\"modes\"><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"split\" checked><span> Split here — keep cells above, move cut &amp; below to new dialog</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"fork\"><span> Fork from here — duplicate dialog and drop everything below cut</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"extract\"><span> Extract selection — copy or move selected cells to new dialog</span></label></div><div class=\"craft-part-field\"><label class=\"craft-part-lbl\">New dialog name</label><input placeholder=\"new_dialog.ipynb\" data-ref=\"name\" type=\"text\"></div><div class=\"craft-part-extra\" data-ref=\"extractOpts\"><label class=\"craft-part-opt\"><input type=\"checkbox\" data-ref=\"moveSel\"><span> Remove extracted cells from current dialog (move)</span></label><label class=\"craft-part-opt\"><input type=\"checkbox\" data-ref=\"leaveLink\" checked><span> Leave a note with a link to the new dialog</span></label></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button><button data-ref=\"go\" type=\"button\" data-size=\"xs\">Create dialog</button></div></div></dialog>", "struct_send_modal": "<dialog aria-label=\"Send cells to another dialog\" id=\"craft-send-dialog-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Send Cell(s) to Another Dialog</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><input placeholder=\"Filter dialogs…\" data-ref=\"filter\" type=\"text\"><label class=\"craft-part-opt\"><input type=\"checkbox\" data-ref=\"moveFlag\"><span> Move (delete from current dialog after copying)</span></label><div class=\"craft-send-list\" data-ref=\"list\"></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button></div></div></dialog>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"struct_batch_bar": "<div id=\"craft-batch-bar\" class=\"craft-ui\" role=\"toolbar\" aria-label=\"Multi-cell batch actions\"><span class=\"craft-batch-count\" data-ref=\"count\">0 selected</span><button data-act=\"run\" type=\"button\" secondary data-size=\"xs\">Run</button><button data-act=\"copy\" type=\"button\" secondary data-size=\"xs\">Copy</button><select aria-label=\"Change selected cell types\" data-ref=\"typeSel\" class=\"craft-ab-preset craft-batch-type\"><option value=\"\">Type…</option><option value=\"code\">Code</option><option value=\"note\">Note</option><option value=\"prompt\">Prompt</option><option value=\"raw\">Raw</option></select><button data-act=\"allbut\" type=\"button\" secondary data-size=\"xs\">All-But</button><button data-act=\"omit\" type=\"button\" secondary data-size=\"xs\">Omit</button><button data-act=\"hide\" type=\"button\" secondary data-size=\"xs\">Hide AI</button><button data-act=\"partition\" type=\"button\" secondary data-size=\"xs\">Partition</button><button data-act=\"merge\" data-ref=\"mergeBtn\" type=\"button\" secondary data-size=\"xs\">Merge</button><button data-act=\"up\" aria-label=\"Move selection up\" type=\"button\" secondary data-size=\"xs\" title=\"Move up (Alt+Up)\">↑</button><button data-act=\"down\" aria-label=\"Move selection down\" type=\"button\" secondary data-size=\"xs\" title=\"Move down (Alt+Down)\">↓</button><button data-act=\"send\" type=\"button\" secondary data-size=\"xs\">Send to…</button><button data-act=\"delete\" data-ref=\"delBtn\" type=\"button\" danger data-size=\"xs\">Delete</button><button type=\"button\" data-act=\"clear\" aria-label=\"Clear selection\" class=\"craft-modal-x craft-batch-x\" title=\"Clear selection\">×</button></div>", "struct_partition_modal": "<dialog aria-label=\"Partition Dialog\" id=\"craft-partition-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Partition Dialog</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><div class=\"craft-ctx-prev-note\">Note: Each Solveit dialog owns its own kernel (kid). The newly created dialog will start with a fresh kernel state.</div><div class=\"craft-part-modes\" data-ref=\"modes\"><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"split\" checked><span> Split here — keep cells above, move cut &amp; below to new dialog</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"fork\"><span> Fork from here — duplicate dialog and drop everything below cut</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"extract\"><span> Extract selection — copy or move selected cells to new dialog</span></label></div><div class=\"craft-part-field\"><label class=\"craft-part-lbl\">New dialog name</label><input placeholder=\"new_dialog.ipynb\" data-ref=\"name\" type=\"text\"></div><div class=\"craft-part-extra\" data-ref=\"extractOpts\"><label class=\"craft-part-opt craft-part-move-opt\"><input type=\"checkbox\" data-ref=\"moveSel\"><span> Remove extracted cells from current dialog (move)</span></label><label class=\"craft-part-opt craft-part-link-opt\"><input type=\"checkbox\" data-ref=\"leaveLink\" checked><span> Leave a note with a link to the new dialog</span></label></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button><button data-ref=\"go\" type=\"button\" data-size=\"xs\">Create dialog</button></div></div></dialog>", "struct_send_modal": "<dialog aria-label=\"Send cells to another dialog\" id=\"craft-send-dialog-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Send Cell(s) to Another Dialog</strong><button type=\"button\" aria-label=\"Close\" data-ref=\"close\" class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><input placeholder=\"Filter dialogs…\" data-ref=\"filter\" type=\"text\"><label class=\"craft-part-opt\"><input type=\"checkbox\" data-ref=\"moveFlag\"><span> Move (delete from current dialog after copying)</span></label><div class=\"craft-send-list\" data-ref=\"list\"></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button></div></div></dialog>"});
 
 /* %% ship/craft/15_structural_ops.ipynb #f52d5c1c */
 (() => { /* iife:craftStruct */
@@ -6512,7 +6583,7 @@ if (!CORE || !CORE.features.init('structural-ops', 'Structural Ops', 'Batch bar,
 const {
   el, qsa, on, store, mountTpl, mountModal, onCells, SOLVEIT,
   notify, notifyErr, normId, cellId, typingBlocked,
-  allCells, selectedCells, primaryCell, cellMtype, deleteCellEl,
+  allCells, selectedCells, clearSelection, primaryCell, cellMtype, deleteCellEl,
   sv, addCell, getSource, saveInputContents, fetchJson, mountBar,
 } = CORE;
 const ac = new AbortController(), sig = {signal: ac.signal}, cap = {capture: true, signal: ac.signal};
@@ -6545,38 +6616,43 @@ async function loadDialogRawSources() {
   return map;
 }
 
-async function mergeSelectedCells(cells = selectedCells()) {
-  if (!canMerge(cells)) {
-    notifyErr('Select 2 or more consecutive cells of the same type to merge.', 'craftStruct');
-    return false;
+async function deleteCells(cells) {
+  const ids = cells.map(cellId).filter(Boolean);
+  if (!ids.length) return true;
+  try { await sv.messages({op: 'delete', ids}); return true; }
+  catch {
+    let ok = true;
+    for (let i = cells.length - 1; i >= 0; i--) if (!await deleteCellEl(cells[i], {tag: 'craftStruct'})) ok = false;
+    return ok;
   }
+}
+
+async function mergeSelectedCells(cells = selectedCells()) {
+  if (!canMerge(cells)) { notifyErr('Select 2 or more consecutive cells of the same type to merge.', 'craftStruct'); return false; }
   await commitEditors();
+  const isPrompt = cellMtype(cells[0]) === 'prompt';
   let rawMap = null;
-  const parts = [];
+  const parts = [], outParts = [];
   for (const c of cells) {
     const id = cellId(c);
     let txt = getSource(id);
-    if (txt === null) {
-      if (!rawMap) rawMap = await loadDialogRawSources();
-      if (rawMap.has(id)) txt = rawMap.get(id);
-    }
-    if (txt === null) {
-      notifyErr('Could not read raw source for one or more cells; save or open them before merging.', 'craftStruct');
-      return false;
-    }
+    if (txt === null) { rawMap ||= await loadDialogRawSources(); if (rawMap.has(id)) txt = rawMap.get(id); }
+    if (txt === null) { notifyErr('Could not read raw source for one or more cells; save or open them before merging.', 'craftStruct'); return false; }
     parts.push(txt);
+    if (isPrompt) {
+      const outTxt = (getSource(id, 'out') ?? (c.querySelector(SOLVEIT.sel.cardOut)?.textContent || '')).trim();
+      if (outTxt) outParts.push(outTxt);
+    }
   }
-  const combined = parts.join('\n\n');
   const firstId = cellId(cells[0]);
   try {
-    if (!await saveInputContents({id: firstId, content: combined, tag: 'craftStruct'})) throw new Error('save failed');
-    for (let i = cells.length - 1; i >= 1; i--) await deleteCellEl(cells[i], {tag: 'craftStruct'});
+    if (!await saveInputContents({id: firstId, content: parts.join('\n\n'), tag: 'craftStruct'})) throw new Error('save failed');
+    if (isPrompt && outParts.length) await saveInputContents({id: firstId, content: outParts.join('\n\n---\n\n'), part: 'out', tag: 'craftStruct'});
+    await deleteCells(cells.slice(1));
     notify(`Merged ${cells.length} cells.`, 'success');
     return true;
   } catch (err) {
-    notifyErr('Could not merge cells.', 'craftStruct');
-    console.error('craftStruct: merge failed', err);
-    return false;
+    notifyErr('Could not merge cells.', 'craftStruct'); console.error('craftStruct: merge failed', err); return false;
   }
 }
 
@@ -6584,50 +6660,45 @@ async function mergeSelectedCells(cells = selectedCells()) {
 function currentDlgPath() {
   const ctx = window.solveitFileTree?.getCurrentContext?.();
   if (ctx?.dlgPath) return ctx.dlgPath;
-  const u = new URL(location.href);
-  const name = u.searchParams.get('name');
+  const name = new URL(location.href).searchParams.get('name');
   return name ? (name.endsWith('.ipynb') ? name : `${name}.ipynb`) : null;
 }
 
-function parentDirOf(p) {
-  const parts = String(p || '').replace(/^\/+/, '').split('/').filter(Boolean);
-  parts.pop();
-  return parts.length ? parts.join('/') : '.';
-}
-
-function staticUrl(relPath) {
-  return '/static/' + String(relPath || '').replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
-}
+const parentDirOf = p => { const parts = String(p || '').replace(/^\/+/, '').split('/').filter(Boolean); parts.pop(); return parts.length ? parts.join('/') : '.'; };
+const staticUrl = relPath => '/static/' + String(relPath || '').replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+const contentsUrl = relPath => `${SOLVEIT.api.rustyContents}/${String(relPath || '').replace(/^\/+/, '').split('/').filter(Boolean).map(encodeURIComponent).join('/')}`;
+const joinDlgPath = (folder, filename) => { const f = filename.endsWith('.ipynb') ? filename : `${filename}.ipynb`; return folder && folder !== '.' ? `${folder}/${f}` : f; };
 
 function domCellToNbCell(cell) {
-  const mtype = cellMtype(cell);
-  const id = cellId(cell);
+  const mtype = cellMtype(cell), id = cellId(cell);
   const src = getSource(id) ?? (cell.querySelector(`${SOLVEIT.sel.cardIn} ${SOLVEIT.sel.msgContent}`)?.textContent || '').trim();
-  return {
-    cell_type: mtype === 'code' ? 'code' : (mtype === 'raw' ? 'raw' : 'markdown'),
-    id,
-    metadata: {solveit_msg_type: mtype},
-    source: src.split(/(?<=\n)/),
-    ...(mtype === 'code' ? {execution_count: null, outputs: []} : {}),
-  };
+  if (mtype === 'prompt') {
+    const reply = (getSource(id, 'out') ?? (cell.querySelector(SOLVEIT.sel.cardOut)?.textContent || '')).trim();
+    return {cell_type: 'code', id, metadata: {solveit_ai: true}, execution_count: null, source: (`%%prompt\n${src}`).split(/(?<=\n)/),
+      outputs: reply ? [{output_type: 'display_data', data: {'text/markdown': reply.split(/(?<=\n)/)}, metadata: {}}] : []};
+  }
+  return {cell_type: mtype === 'code' ? 'code' : (mtype === 'raw' ? 'raw' : 'markdown'), id, metadata: {}, source: src.split(/(?<=\n)/),
+    ...(mtype === 'code' ? {execution_count: null, outputs: []} : {})};
+}
+
+async function dialogExists(folder, filename) {
+  try { return (await fetch(`${contentsUrl(joinDlgPath(folder, filename))}?content=0`, {credentials: 'same-origin', cache: 'no-store'})).ok; }
+  catch { return false; }
 }
 
 async function fetchDialogNb(relPath) {
   if (!relPath) return null;
   try {
-    const r = await fetch(staticUrl(relPath), {credentials: 'same-origin'});
-    if (!r.ok) return null;
-    return await r.json();
+    const r = await fetch(staticUrl(relPath), {credentials: 'same-origin', cache: 'no-store'});
+    if (r.ok) return await r.json();
+    const d = await fetchJson(`${contentsUrl(relPath)}?content=1`, {method: 'GET'});
+    return typeof d?.content === 'string' ? JSON.parse(d.content) : (d?.content || null);
   } catch { return null; }
 }
 
 async function uploadDialogNb(folder, filename, nbObj) {
-  const fname = filename.endsWith('.ipynb') ? filename : `${filename}.ipynb`;
-  const relPath = folder && folder !== '.' ? `${folder}/${fname}` : fname;
-  const enc = relPath.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
-  await fetchJson(`${SOLVEIT.api.rustyContents}/${enc}`, {
-    method: 'PUT', body: {type: 'file', format: 'text', content: JSON.stringify(nbObj, null, 1)},
-  });
+  const relPath = joinDlgPath(folder, filename);
+  await fetchJson(contentsUrl(relPath), {method: 'PUT', body: {type: 'file', format: 'text', content: JSON.stringify(nbObj, null, 1)}});
   window.solveitFileTree?.refresh?.();
   return relPath;
 }
@@ -6636,49 +6707,44 @@ async function uploadDialogNb(folder, filename, nbObj) {
 /* ── 2.1 Partition Dialog Modal ────────────────────────────────────── */
 let partModal = null, partTargetCells = [];
 
-async function executePartition({mode, name, moveSel, leaveLink}) {
+async function executePartition({mode, name, moveSel, leaveLink, allowOverwrite = false}) {
   const cleanName = String(name || '').trim().replace(/\.ipynb$/i, '');
   if (!cleanName) return notifyErr('Enter a name for the new dialog.', 'craftStruct');
   await commitEditors();
   const dlgPath = currentDlgPath();
   const folder = parentDirOf(dlgPath);
-  const baseNb = (await fetchDialogNb(dlgPath)) || {
-    cells: allCells().map(domCellToNbCell),
-    metadata: {}, nbformat: 4, nbformat_minor: 5,
-  };
+  const baseNb = (await fetchDialogNb(dlgPath)) || {cells: allCells().map(domCellToNbCell), metadata: {}, nbformat: 4, nbformat_minor: 5};
   const all = allCells();
   const cutCell = partTargetCells[0] || primaryCell() || all[0];
   const cutIdx = Math.max(0, all.indexOf(cutCell));
   const findNbCells = domList => {
-    const ids = new Set(domList.map(cellId));
-    const matched = (baseNb.cells || []).filter(c => ids.has(normId(c.id)));
+    const ids = new Set(domList.map(cellId)), matched = (baseNb.cells || []).filter(c => ids.has(normId(c.id)));
     return matched.length ? matched : domList.map(domCellToNbCell);
   };
-
   let newCells = [], toDelete = [];
-  if (mode === 'split') {
-    const below = all.slice(cutIdx);
-    newCells = findNbCells(below);
-    toDelete = below;
-  } else if (mode === 'fork') {
-    const above = all.slice(0, cutIdx + 1);
-    newCells = findNbCells(above);
-  } else {
-    const chosen = partTargetCells.length ? partTargetCells : [cutCell];
-    newCells = findNbCells(chosen);
-    if (moveSel) toDelete = chosen;
+  if (mode === 'split') { const below = all.slice(cutIdx); newCells = findNbCells(below); toDelete = below; }
+  else if (mode === 'fork') newCells = findNbCells(all.slice(0, cutIdx + 1));
+  else { const chosen = partTargetCells.length ? partTargetCells : [cutCell]; newCells = findNbCells(chosen); if (moveSel) toDelete = chosen; }
+  if (!allowOverwrite && await dialogExists(folder, cleanName)) return 'EXISTS';
+  const delSet = new Set(toDelete);
+  let linkAnchorId = '', linkPos = 'after';
+  const wantLink = leaveLink && (mode === 'extract' || mode === 'split');
+  if (wantLink) {
+    const beforeSurv = all.slice(0, cutIdx + 1).reverse().find(c => !delSet.has(c)), afterSurv = all.slice(cutIdx + 1).find(c => !delSet.has(c));
+    if (beforeSurv) { linkAnchorId = cellId(beforeSurv); linkPos = 'after'; }
+    else if (afterSurv) { linkAnchorId = cellId(afterSurv); linkPos = 'before'; }
   }
-
   try {
     const newPath = await uploadDialogNb(folder, cleanName, {...baseNb, cells: newCells});
-    if (toDelete.length) {
-      for (let i = toDelete.length - 1; i >= 0; i--) await deleteCellEl(toDelete[i], {tag: 'craftStruct'});
+    if (toDelete.length) await deleteCells(toDelete);
+    const dlgUrl = `/svelteit/dialog_?name=${encodeURIComponent(newPath.replace(/\.ipynb$/, ''))}`;
+    if (wantLink) {
+      const linkText = `> ${mode === 'split' ? 'Split' : 'Extracted'} ${newCells.length} cell(s) to [${cleanName}](${dlgUrl})`;
+      await addCell({msgid: linkAnchorId, position: linkPos, content: linkText, msgType: 'note'});
     }
-    if (mode === 'extract' && leaveLink) {
-      const linkText = `> Extracted ${newCells.length} cell(s) to [${cleanName}](/svelteit/dialog_?name=${encodeURIComponent(newPath.replace(/\.ipynb$/, ''))})`;
-      await addCell({msgid: cutCell ? cellId(cutCell) : '', position: 'after', content: linkText, msgType: 'note'});
-    }
-    notify(`Created dialog "${cleanName}" (${newCells.length} cells).`, 'success');
+    notify(`Created dialog "${cleanName}" (${newCells.length} cells).`, {status: 'success', timeout: 6000});
+    const toast = document.getElementById('craft-toasts')?.lastElementChild;
+    if (toast) toast.insertBefore(el('a', {href: dlgUrl, target: '_blank', rel: 'noopener', cls: 'craft-toast-link'}, 'Open ↗'), toast.lastElementChild);
     return newPath;
   } catch (err) {
     notifyErr(`Partition failed: ${err.message || err}`, 'craftStruct');
@@ -6693,51 +6759,87 @@ function openPartitionModal(cells = null) {
   if (!partModal) {
     partModal = mountModal('struct_partition_modal', {refs: true, signal: ac.signal});
     on(partModal.cancel, 'click', () => partModal.close(), sig);
+    on(partModal.name, 'input', () => { delete partModal.go.dataset.overwrite; partModal.go.textContent = 'Create dialog'; }, sig);
     on(partModal.go, 'click', async () => {
       const mode = partModal.modes.querySelector('input:checked')?.value || 'split';
+      const allowOverwrite = partModal.go.dataset.overwrite === '1';
       const res = await executePartition({
         mode, name: partModal.name.value,
-        moveSel: partModal.moveSel.checked, leaveLink: partModal.leaveLink.checked,
+        moveSel: partModal.moveSel.checked, leaveLink: partModal.leaveLink.checked, allowOverwrite,
       });
+      if (res === 'EXISTS') { partModal.go.dataset.overwrite = '1'; partModal.go.textContent = 'Overwrite existing?'; return; }
       if (res) partModal.close();
     }, sig);
   }
-  const base = (currentDlgPath() || 'dialog').split('/').pop().replace(/\.ipynb$/, '');
-  partModal.name.value = `${base}_part`;
-  if (partTargetCells.length > 1) {
-    const rad = partModal.modes.querySelector('input[value="extract"]');
-    if (rad) rad.checked = true;
-  }
+  delete partModal.go.dataset.overwrite;
+  partModal.go.textContent = 'Create dialog';
+  const dlgPath = currentDlgPath(), folder = parentDirOf(dlgPath);
+  const base = (dlgPath || 'dialog').split('/').pop().replace(/\.ipynb$/, ''), defName = `${base}_part`;
+  partModal.name.value = defName;
+  if (partTargetCells.length > 1) { const rad = partModal.modes.querySelector('input[value="extract"]'); if (rad) rad.checked = true; }
   partModal.open();
   partModal.name.focus(); partModal.name.select();
+  fetchJson(`${folder && folder !== '.' ? contentsUrl(folder) : SOLVEIT.api.rustyContents}?content=1`, {method: 'GET'}).then(data => {
+    const names = new Set((data?.content || []).map(i => String(i?.name || '')));
+    if (!names.has(`${defName}.ipynb`) || partModal.name.value !== defName) return;
+    let n = 2; while (names.has(`${base}_part_${n}.ipynb`)) n++;
+    partModal.name.value = `${base}_part_${n}`; partModal.name.select();
+  }).catch(() => {});
 }
 
 /* ── 2.6 Send Cell(s) to Another Dialog ────────────────────────────── */
 let sendModal = null, sendCells = [], sendEntries = [];
+const freshCellId = () => (crypto.randomUUID?.().replace(/-/g, '') || (Math.random().toString(16).slice(2) + '00000000')).slice(0, 8);
+
+async function listWorkspaceDialogs() {
+  const fromTree = await window.solveitFileTree?.entries?.();
+  if (Array.isArray(fromTree) && fromTree.length) return fromTree;
+  const data = await fetchJson(`${SOLVEIT.api.rustyContents}?content=1`, {method: 'GET'}).catch(() => null);
+  return (data?.content || []).filter(i => String(i?.name || '').endsWith('.ipynb')).map(i => ({kind: 'dialog', name: i.name.replace(/\.ipynb$/, ''), path: String(i.path || i.name).replace(/^\/+/, '')}));
+}
 
 async function sendCellsToTarget(targetNode, move) {
   await commitEditors();
   const srcPath = currentDlgPath();
   const srcNb = await fetchDialogNb(srcPath);
   const targetPath = targetNode.path.endsWith('.ipynb') ? targetNode.path : `${targetNode.path}.ipynb`;
-  const targetNb = (await fetchDialogNb(targetPath)) || {cells: [], metadata: {}, nbformat: 4, nbformat_minor: 5};
   const ids = new Set(sendCells.map(cellId));
   const nbCells = srcNb?.cells?.filter(c => ids.has(normId(c.id))) || [];
-  const toAppend = nbCells.length ? nbCells : sendCells.map(domCellToNbCell);
-  targetNb.cells = [...(targetNb.cells || []), ...toAppend];
+  const rawList = nbCells.length ? nbCells : sendCells.map(domCellToNbCell);
+  const toAppend = rawList.map(c => move ? c : {...c, id: freshCellId()});
   try {
-    await uploadDialogNb(parentDirOf(targetPath), targetPath.split('/').pop(), targetNb);
-    if (move) {
-      for (let i = sendCells.length - 1; i >= 0; i--) await deleteCellEl(sendCells[i], {tag: 'craftStruct'});
+    let appendedLive = false;
+    const losslessLive = toAppend.every(c => !(c.outputs?.length) && Object.keys(c.metadata || {}).every(k => k === 'solveit_ai'));
+    if (losslessLive) {
+      try {
+        const sessions = await fetchJson(SOLVEIT.api.rustySessions || '/rusty/api/sessions', {method: 'GET'});
+        const cleanTarget = targetPath.replace(/^\/+/, '');
+        if (Array.isArray(sessions) && sessions.some(s => String(s?.path || s?.notebook?.path || '').replace(/^\/+/, '') === cleanTarget)) {
+          const ops = toAppend.map(c => ({
+            op: 'add_msg',
+            source: (Array.isArray(c.source) ? c.source.join('') : String(c.source || '')).replace(/^%%prompt\n/, ''),
+            msg_type: c.metadata?.solveit_ai ? 'prompt' : (c.cell_type === 'markdown' ? 'note' : c.cell_type),
+          }));
+          await CORE.rustyCells({path: cleanTarget, method: 'POST', body: {ops}});
+          appendedLive = true;
+        }
+      } catch {}
     }
+    if (!appendedLive) {
+      const targetNb = (await fetchDialogNb(targetPath)) || {cells: [], metadata: {}, nbformat: 4, nbformat_minor: 5};
+      targetNb.cells = [...(targetNb.cells || []), ...toAppend];
+      await uploadDialogNb(parentDirOf(targetPath), targetPath.split('/').pop(), targetNb);
+    }
+    if (move) await deleteCells(sendCells);
     notify(`${move ? 'Moved' : 'Copied'} ${toAppend.length} cell(s) to ${targetNode.name}.`, 'success');
   } catch (err) {
     notifyErr(`Could not send cells: ${err.message || err}`, 'craftStruct');
   }
 }
 
-function renderSendList() {
+function renderSendList(loading = false) {
   if (!sendModal) return;
+  if (loading) { sendModal.list.replaceChildren(el('div', {cls: 'craft-empty-state'}, 'Loading dialogs…')); return; }
   const q = (sendModal.filter.value || '').trim().toLowerCase();
   const cur = currentDlgPath();
   const matches = sendEntries.filter(n => n.kind === 'dialog' && n.path !== cur && (!q || n.name.toLowerCase().includes(q) || n.path.toLowerCase().includes(q)));
@@ -6747,7 +6849,7 @@ function renderSendList() {
       sendModal.close();
       await sendCellsToTarget(n, sendModal.moveFlag.checked);
     },
-  }, el('strong', {}, n.name), el('span', {cls: 'craft-send-path'}, n.path))) : [el('div', {cls: 'craft-empty-state'}, 'No matching dialogs loaded.')]));
+  }, el('strong', {}, n.name), el('span', {cls: 'craft-send-path'}, n.path))) : [el('div', {cls: 'craft-empty-state'}, 'No matching dialogs found.')]));
 }
 
 async function openSendModal(cells = null) {
@@ -6756,13 +6858,14 @@ async function openSendModal(cells = null) {
   if (!sendModal) {
     sendModal = mountModal('struct_send_modal', {refs: true, signal: ac.signal});
     on(sendModal.cancel, 'click', () => sendModal.close(), sig);
-    on(sendModal.filter, 'input', renderSendList, sig);
+    on(sendModal.filter, 'input', () => renderSendList(false), sig);
   }
   sendModal.filter.value = '';
+  renderSendList(true);
   sendModal.open();
-  sendEntries = (await window.solveitFileTree?.entries?.()) || [];
-  renderSendList();
   sendModal.filter.focus();
+  sendEntries = await listWorkspaceDialogs();
+  renderSendList(false);
 }
 
 /* #b4c32199 */
@@ -6808,22 +6911,32 @@ const hasDragMod = e => {
   return mode === 'hyper' ? (e.ctrlKey && e.altKey && e.shiftKey && e.metaKey) : (e.altKey && !e.ctrlKey && !e.metaKey);
 };
 
+function cancelDrag() {
+  if (!dragState) return;
+  for (const c of dragState.group) c.classList.remove('craft-dragging');
+  dragState = null;
+  dropLine.hidden = true;
+}
+
 on(document, 'pointerdown', e => {
   if (window.craftMobile?.active?.() || e.button !== 0 || !hasDragMod(e) || typingBlocked()) return;
   const cell = e.target.closest?.(SOLVEIT.sel.cellWithId);
   if (!cell) return;
   e.preventDefault();
-  dragState = {cell, startY: e.clientY, active: false, targetCell: null, before: true};
+  const sel = selectedCells();
+  const group = sel.includes(cell) && sel.length > 1 ? sel : [cell];
+  dragState = {cell, group, startY: e.clientY, active: false, targetCell: null, before: true, noop: true};
 }, cap);
 
 on(document, 'pointermove', e => {
   if (!dragState) return;
   if (!dragState.active && Math.abs(e.clientY - dragState.startY) > 6) {
     dragState.active = true;
-    dragState.cell.classList.add('craft-dragging');
+    for (const c of dragState.group) c.classList.add('craft-dragging');
   }
   if (!dragState.active) return;
-  const cells = allCells().filter(c => c !== dragState.cell && c.offsetParent !== null);
+  const all = allCells();
+  const cells = all.filter(c => !dragState.group.includes(c) && c.offsetParent !== null);
   let best = null, before = true, bestDist = Infinity;
   for (const c of cells) {
     const r = c.getBoundingClientRect();
@@ -6831,65 +6944,101 @@ on(document, 'pointermove', e => {
     if (dTop < bestDist) { bestDist = dTop; best = c; before = true; }
     if (dBot < bestDist) { bestDist = dBot; best = c; before = false; }
   }
-  if (best) {
-    dragState.targetCell = best; dragState.before = before;
+  if (!best) { dropLine.hidden = true; dragState.noop = true; return; }
+  const g0 = all.indexOf(dragState.group[0]), g1 = all.indexOf(dragState.group.at(-1)), bi = all.indexOf(best);
+  const contig = g1 - g0 + 1 === dragState.group.length;
+  const noop = contig && ((before && bi === g1 + 1) || (!before && bi === g0 - 1));
+  dragState.targetCell = best; dragState.before = before; dragState.noop = noop;
+  dropLine.hidden = noop;
+  if (!noop) {
     const r = best.getBoundingClientRect();
-    dropLine.hidden = false;
-    dropLine.style.left = r.left + 'px';
-    dropLine.style.width = r.width + 'px';
-    dropLine.style.top = (before ? r.top : r.bottom) + 'px';
+    Object.assign(dropLine.style, {left: r.left + 'px', width: r.width + 'px', top: (before ? r.top : r.bottom) + 'px'});
   }
 }, sig);
+
+on(document, 'pointercancel', cancelDrag, sig);
+on(window, 'blur', cancelDrag, sig);
+on(window, 'keydown', e => { if (dragState && e.key === 'Escape') { e.preventDefault(); cancelDrag(); } }, cap);
 
 on(document, 'pointerup', async () => {
   if (!dragState) return;
   const st = dragState;
-  dragState = null;
-  st.cell.classList.remove('craft-dragging');
-  dropLine.hidden = true;
-  if (!st.active || !st.targetCell) return;
-  const all = allCells();
-  const fromIdx = all.indexOf(st.cell), toIdx = all.indexOf(st.targetCell);
-  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
-  const delta = (st.before ? toIdx : toIdx + 1) - fromIdx;
-  const adj = delta > 0 ? delta - 1 : delta;
-  if (adj !== 0) await moveCells([st.cell], adj);
+  cancelDrag();
+  if (!st.active || !st.targetCell || st.noop) return;
+  await commitEditors();
+  await moveBlock(st.group, cellId(st.targetCell), st.before ? 'before' : 'after');
 }, sig);
 
 /* #a170e981 */
 /* ── 2.4 Contextual Multi-Cell Batch Bar ───────────────────────────── */
 const batchBar = mountBar('struct_batch_bar');
-let batchWired = false;
+let batchWired = false, batchBusy = false, delArmTimer = 0;
+
+const disarmDelete = b => {
+  clearTimeout(delArmTimer); delArmTimer = 0;
+  if (b?.delBtn) { delete b.delBtn.dataset.armed; b.delBtn.textContent = 'Delete'; }
+};
+
+const clearGroupSelection = () => { clearSelection(); syncBatchBar(); };
+
+async function runWithBatchLock(b, fn) {
+  if (batchBusy) return;
+  batchBusy = true;
+  b.root.toggleAttribute('data-busy', true);
+  try { await fn(); }
+  finally { batchBusy = false; b.root.removeAttribute('data-busy'); syncBatchBar(); }
+}
 
 function syncBatchBar() {
   const sel = selectedCells();
   const show = sel.length >= 2 && !typingBlocked() && !document.documentElement.classList.contains('craft-ab-staging');
-  if (!show) { batchBar.hide(); return; }
+  document.documentElement.classList.toggle('craft-batch-open', show);
+  if (!show) { disarmDelete(batchBar.current); batchBar.hide(); return; }
   const b = batchBar.show();
   if (!batchWired) {
     batchWired = true;
+    on(b.typeSel, 'change', async () => {
+      const mtyp = b.typeSel.value, cur = selectedCells();
+      b.typeSel.value = '';
+      if (!mtyp || !cur.length) return;
+      await runWithBatchLock(b, async () => {
+        await commitEditors();
+        const msgs = cur.map(c => ({id: cellId(c), msg: {content: getSource(cellId(c)) ?? '', msg_type: mtyp}}));
+        await sv.messages({op: 'update', msgs});
+        for (const m of msgs) sv.putCell({id: m.id, ...m.msg});
+      });
+    }, sig);
     on(b.root, 'click', async e => {
       const btn = e.target.closest('button[data-act]');
-      if (!btn) return;
+      if (!btn || batchBusy) return;
       e.preventDefault(); e.stopPropagation();
-      const cur = selectedCells();
-      const act = btn.dataset.act;
-      if (act === 'allbut') window.craftContext?.stageScope?.(cur.map(cellId), 'All-But');
-      else if (act === 'omit') window.craftOmit?.toggle?.();
-      else if (act === 'hide') {
-        const anyVisible = cur.some(c => !window.craftContext?.isHiddenFromAI?.(c));
-        for (const c of cur) await window.craftContext?.setHiddenFromAI?.(c, anyVisible);
-        window.craftContext?.updateMeter?.();
-      } else if (act === 'partition') openPartitionModal(cur);
-      else if (act === 'merge') await mergeSelectedCells(cur);
-      else if (act === 'up') await moveCells(cur, -1);
-      else if (act === 'down') await moveCells(cur, 1);
-      else if (act === 'send') openSendModal(cur);
-      else if (act === 'delete') {
-        if (confirm(`Delete ${cur.length} selected cells?`)) {
-          for (let i = cur.length - 1; i >= 0; i--) await deleteCellEl(cur[i], {tag: 'craftStruct'});
-        }
+      const cur = selectedCells(), act = btn.dataset.act;
+      if (act !== 'delete') disarmDelete(b);
+      if (act === 'clear') return clearGroupSelection();
+      if (act === 'allbut') return window.craftContext?.stageScope?.(cur.map(cellId), 'All-But');
+      if (act === 'omit') return window.craftOmit?.toggle?.();
+      if (act === 'partition') return openPartitionModal(cur);
+      if (act === 'send') return openSendModal(cur);
+      if (act === 'delete' && btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1'; btn.textContent = `Confirm (${cur.length})?`;
+        delArmTimer = setTimeout(() => disarmDelete(b), 3000);
+        return;
       }
+      await runWithBatchLock(b, async () => {
+        if (act === 'run') {
+          for (const c of cur) if (['code', 'prompt'].includes(cellMtype(c))) await CORE.runCellCmd({id: cellId(c), cmd: 'run', tag: 'craftStruct'});
+        } else if (act === 'copy') {
+          await navigator.clipboard.writeText(cur.map(c => getSource(cellId(c)) ?? '').join('\n\n'));
+          notify(`Copied ${cur.length} cells.`, 'success');
+        } else if (act === 'hide') {
+          const anyVisible = cur.some(c => !window.craftContext?.isHiddenFromAI?.(c));
+          await window.craftContext?.setHidden?.(cur, () => anyVisible);
+          window.craftContext?.updateMeter?.();
+        } else if (act === 'merge') await mergeSelectedCells(cur);
+        else if (act === 'up') await moveCells(cur, -1);
+        else if (act === 'down') await moveCells(cur, 1);
+        else if (act === 'delete') { disarmDelete(b); await deleteCells(cur); }
+      });
     }, sig);
   }
   b.count.textContent = `${sel.length} selected`;
@@ -6934,7 +7083,7 @@ syncBatchBar();
 window.craftStruct = {
   canMerge, mergeSelectedCells, openPartitionModal, openSendModal, moveCells, syncBatchBar,
   disable() {
-    ac.abort(); offCells?.(); offMenu?.();
+    ac.abort(); offCells?.(); offMenu?.(); clearTimeout(delArmTimer); document.documentElement.classList.remove('craft-batch-open');
     batchBar.destroy(); partModal?.destroy?.(); sendModal?.destroy?.();
     dropLine.remove();
     qsa('.craft-sec-trigger').forEach(b => b.remove());
@@ -7009,6 +7158,7 @@ function setMinimapOpen(open) {
   store.set(MAP_OPEN_KEY, mapOpen ? '1' : '0');
   document.documentElement.classList.toggle('craft-minimap-open', mapOpen);
   renderMinimap();
+  syncRightRails();
 }
 
 /* #91338d0c */
@@ -7027,43 +7177,58 @@ function sanitizeRefClone(node) {
   return clone;
 }
 
+let refWidth = Math.min(760, Math.max(220, parseInt(store.get(REF_W_KEY, '360'), 10) || 360));
+function syncRightRails() {
+  const root = document.documentElement.style;
+  if (pinnedRefIds.length) root.setProperty('--craft-ref-w', `${refWidth}px`);
+  else root.removeProperty('--craft-ref-w');
+  const total = (mapOpen ? 220 : 0) + (pinnedRefIds.length ? refWidth : 0);
+  if (total > 0) root.setProperty('--craft-right-rail-w', `${total}px`);
+  else root.removeProperty('--craft-right-rail-w');
+}
+
 function renderRefPane() {
   const valid = pinnedRefIds.filter(id => getCellEl(id));
   pinnedRefIds.length = 0; pinnedRefIds.push(...valid);
   if (!pinnedRefIds.length) {
     refPane?.root?.classList.remove('open');
     document.documentElement.classList.remove('craft-ref-open');
+    syncRightRails();
     return;
   }
   if (!refPane) {
     refPane = mountTpl('nav_ref_pane', {refs: true});
-    const savedW = parseInt(store.get(REF_W_KEY, '360'), 10);
-    if (savedW >= 220 && savedW <= 760) refPane.root.style.width = savedW + 'px';
+    refPane.root.style.width = refWidth + 'px';
     on(refPane.close, 'click', () => { pinnedRefIds.length = 0; renderRefPane(); }, sig);
-    let dragging = false, startX = 0, startW = 360, lastW = null;
+    let dragging = false, startX = 0, startW = refWidth;
     on(refPane.resizer, 'pointerdown', e => {
       if (e.button !== 0) return;
-      e.preventDefault(); dragging = true; startX = e.clientX; startW = refPane.root.offsetWidth; lastW = startW;
+      e.preventDefault(); dragging = true; startX = e.clientX; startW = refPane.root.offsetWidth || refWidth;
     }, sig);
     on(window, 'pointermove', e => {
       if (!dragging) return;
-      lastW = Math.max(220, Math.min(760, startW + (startX - e.clientX)));
-      refPane.root.style.width = lastW + 'px';
+      refWidth = Math.max(220, Math.min(760, startW + (startX - e.clientX)));
+      refPane.root.style.width = refWidth + 'px';
+      syncRightRails();
     }, sig);
-    on(window, 'pointerup', () => {
+    const stopDrag = () => {
       if (!dragging) return;
       dragging = false;
-      if (lastW != null) store.set(REF_W_KEY, String(lastW));
-    }, sig);
+      store.set(REF_W_KEY, String(refWidth));
+    };
+    on(window, 'pointerup pointercancel blur', stopDrag, sig);
     document.body.append(refPane.root);
   }
   refPane.root.classList.add('open');
   document.documentElement.classList.add('craft-ref-open');
+  syncRightRails();
   refPane.list.replaceChildren(...pinnedRefIds.map(id => {
     const src = getCellEl(id);
     const body = el('div', {cls: 'craft-ref-clone'});
-    for (const part of qsa(SOLVEIT.sel.msgContent, src)) body.append(sanitizeRefClone(part));
-    return el('div', {cls: 'craft-ref-item'},
+    const inPart = src.querySelector(`${SOLVEIT.sel.cardIn} ${SOLVEIT.sel.msgContent}`) || src.querySelector(SOLVEIT.sel.cardIn);
+    const outPart = src.querySelector(`${SOLVEIT.sel.cardOut} ${SOLVEIT.sel.msgBody}`) || src.querySelector(SOLVEIT.sel.cardOut);
+    for (const part of [inPart, outPart]) if (part && (part.textContent?.trim() || part.querySelector('img, svg, canvas, table, iframe'))) body.append(sanitizeRefClone(part));
+    return el('div', {cls: 'craft-ref-item craft-ref-card', 'data-mtype': cellMtype(src)},
       el('div', {cls: 'craft-ref-item-head'},
         el('span', {cls: 'craft-ref-type'}, `${cellMtype(src)} #${id.slice(0, 6)}`),
         el('button', {type: 'button', secondary: true, 'data-size': 'xs', onClick: () => getCellEl(id)?.scrollIntoView({behavior: 'smooth', block: 'center'})}, 'Jump'),
@@ -7092,11 +7257,15 @@ function unpinRef(id) {
 
 /* #7da86f17 */
 /* ── 3.4 Stale-Output Badges (Session-Scoped) ──────────────────────── */
-const lastEditTs = new Map();
-const lastRunTs = new Map();
+const lastEditTs = new Map(), lastRunTs = new Map(), lastRunSrc = new Map();
 
 const markEdit = id => { const c = getCellEl(id); if (c && cellMtype(c) === 'code') { lastEditTs.set(id, Date.now()); syncStaleBadges(); } };
-const markRun = id => { lastRunTs.set(id, Date.now()); syncStaleBadges(); };
+const markRun = id => {
+  lastRunTs.set(id, Date.now());
+  const src = CORE.getSource?.(id);
+  if (typeof src === 'string') lastRunSrc.set(id, src);
+  syncStaleBadges();
+};
 const offs = [CORE.sv.listen('edit', markEdit), CORE.sv.listen('run', markRun)];
 ac.signal.addEventListener('abort', () => offs.forEach(off => off()));
 
@@ -7104,10 +7273,11 @@ function syncStaleBadges(cells = allCells()) {
   for (const c of cells) {
     const id = normId(c.dataset?.id || c.id);
     const isCode = cellMtype(c) === 'code';
-    /* Svelteit code output has no `msgContent`; its output pane holds `.html-output` and similar. */
-    const hasOut = !!c.querySelector(`${SOLVEIT.sel.cardOut} ${SOLVEIT.sel.msgBody}`)?.textContent?.trim();
-    const stale = isCode && hasOut && (lastEditTs.get(id) || 0) > (lastRunTs.get(id) || 0);
-    c.classList.toggle('craft-is-stale', stale);
+    const outEl = c.querySelector(`${SOLVEIT.sel.cardOut} ${SOLVEIT.sel.msgBody}`) || c.querySelector(SOLVEIT.sel.cardOut);
+    const hasOut = !!(outEl && (outEl.textContent?.trim() || outEl.querySelector('img, svg, canvas, table, iframe')));
+    const curSrc = isCode ? CORE.getSource?.(id) : null;
+    const edited = (lastEditTs.get(id) || 0) > (lastRunTs.get(id) || 0) && (!lastRunSrc.has(id) || curSrc !== lastRunSrc.get(id));
+    c.classList.toggle('craft-is-stale', isCode && hasOut && edited);
   }
 }
 
@@ -7134,10 +7304,13 @@ async function clearAllScratch() {
   const set = loadScratch();
   const targets = allCells().filter(c => set.has(normId(c.dataset?.id || c.id)));
   if (!targets.length) return notifyErr('No scratch cells in this dialog.', 'craftNavRef');
-  if (!confirm(`Delete ${targets.length} scratch cell(s)?`)) return;
-  /* Cells that fail to delete stay marked as scratch. */
+  const ids = targets.map(c => normId(c.dataset?.id || c.id)).filter(Boolean);
   const kept = new Set();
-  for (let i = targets.length - 1; i >= 0; i--) if (!await deleteCellEl(targets[i], {tag: 'craftNavRef'})) kept.add(normId(targets[i].dataset?.id || targets[i].id));
+  try {
+    await CORE.sv.messages({op: 'delete', ids});
+  } catch {
+    for (let i = targets.length - 1; i >= 0; i--) if (!await deleteCellEl(targets[i], {tag: 'craftNavRef'})) kept.add(normId(targets[i].dataset?.id || targets[i].id));
+  }
   saveScratch(kept);
   syncScratchBadges();
   if (kept.size) notifyErr(`Could not delete ${kept.size} scratch cell(s).`, 'craftNavRef');
@@ -7185,6 +7358,10 @@ const offCells = onCells(cells => {
   syncStaleBadges(cells);
   syncScratchBadges(cells);
 }, {attrs: ['data-sm', 'class', 'aria-current']});
+const offOut = CORE.onDomChange?.(() => {
+  if (pinnedRefIds.length) renderRefPane();
+  syncStaleBadges();
+}, {inDialog: true, delay: 120});
 
 if (mapOpen) setMinimapOpen(true);
 syncStaleBadges();
@@ -7192,10 +7369,12 @@ syncScratchBadges();
 
 window.craftNavRef = {
   setMinimapOpen, toggleMinimap: () => setMinimapOpen(!mapOpen),
-  pinRef, unpinRef, toggleScratch, clearAllScratch,
+  pinRef, unpinRef, toggleScratch, clearAllScratch, syncStaleBadges,
   disable() {
-    ac.abort(); offCells?.(); offMenu?.();
+    ac.abort(); offCells?.(); offOut?.(); offMenu?.();
     document.documentElement.classList.remove('craft-minimap-open', 'craft-ref-open');
+    document.documentElement.style.removeProperty('--craft-right-rail-w');
+    document.documentElement.style.removeProperty('--craft-ref-w');
     mapEl?.root?.remove(); refPane?.root?.remove();
     qsa('.craft-is-stale, .craft-scratch-cell').forEach(c => c.classList.remove('craft-is-stale', 'craft-scratch-cell'));
     delete window.craftNavRef;
@@ -7208,21 +7387,7 @@ window.craftNavRef = {
   window.craftHistory?.disable?.();
   const CORE = window.__craftCMCore;
   if (!CORE || !CORE.qs(CORE.SOLVEIT.sel.dialog) || !CORE.features.init('cell-history', 'Cell History', 'Session cell version snapshots and AI edit diff review')) return;
-  let loading = null;
-  const load = () => {
-    if (window.craftHistory?.__loaded) return Promise.resolve(window.craftHistory);
-    if (loading) return loading;
-    loading = new Promise((resolve, reject) => {
-      document.querySelector('script[data-craft-asset="craft_history.js"]')?.remove();
-      const s = document.createElement('script');
-      s.src = `/static/.craft-assets/craft_history.js?v=${window.__craftBuild || ''}`;
-      s.dataset.craftAsset = 'craft_history.js';
-      s.onload = () => { loading = null; resolve(window.craftHistory); };
-      s.onerror = err => { loading = null; reject(err); };
-      document.head.append(s);
-    });
-    return loading;
-  };
+  const load = () => CORE.loadAsset('craft_history.js', 'craftHistory');
   const offMenu = window.craftActionMenus?.registerProvider?.(ctx => {
     if (ctx.isOutput || !ctx.cell) return [];
     return [{label: 'Cell history…', onClick: () => load().then(api => api?.open?.(ctx.cell))}];
@@ -7244,21 +7409,7 @@ window.craftNavRef = {
   window.craftTTS?.disable?.();
   const CORE = window.__craftCMCore;
   if (!CORE || !CORE.qs(CORE.SOLVEIT.sel.dialog) || !CORE.features.init('tts-reader', 'TTS Reader', 'Read notes and AI responses aloud with Web Speech API')) return;
-  let loading = null;
-  const load = () => {
-    if (window.craftTTS?.__loaded) return Promise.resolve(window.craftTTS);
-    if (loading) return loading;
-    loading = new Promise((resolve, reject) => {
-      document.querySelector('script[data-craft-asset="craft_tts.js"]')?.remove();
-      const s = document.createElement('script');
-      s.src = `/static/.craft-assets/craft_tts.js?v=${window.__craftBuild || ''}`;
-      s.dataset.craftAsset = 'craft_tts.js';
-      s.onload = () => { loading = null; resolve(window.craftTTS); };
-      s.onerror = err => { loading = null; reject(err); };
-      document.head.append(s);
-    });
-    return loading;
-  };
+  const load = () => CORE.loadAsset('craft_tts.js', 'craftTTS');
   const offMenu = window.craftActionMenus?.registerProvider?.(ctx => {
     if (!ctx.cell) return [];
     return [
@@ -7287,22 +7438,8 @@ window.craftNavRef = {
   if (!CORE || !CORE.features.init('bug-capture', 'Bug Capture', 'In-app bug-report modal with sanitized DOM and console capture')) return;
   const {store} = CORE;
   const ENABLED_KEY = 'craft-bug-capture:enabled';
-  const isEnabled = () => store.get(ENABLED_KEY) !== '0';
-  let loading = null;
-  const load = () => {
-    if (window.craftBugCapture?.__loaded) return Promise.resolve(window.craftBugCapture);
-    if (loading) return loading;
-    loading = new Promise((resolve, reject) => {
-      document.querySelector('script[data-craft-asset="craft_bug_capture.js"]')?.remove();
-      const s = document.createElement('script');
-      s.src = `/static/.craft-assets/craft_bug_capture.js?v=${window.__craftBuild || ''}`;
-      s.dataset.craftAsset = 'craft_bug_capture.js';
-      s.onload = () => { loading = null; resolve(window.craftBugCapture); };
-      s.onerror = err => { loading = null; reject(err); };
-      document.head.append(s);
-    });
-    return loading;
-  };
+  const isEnabled = () => store.get(ENABLED_KEY) === '1';
+  const load = () => CORE.loadAsset('craft_bug_capture.js', 'craftBugCapture');
   window.__hotkeyRegister?.({
     id: 'craft-bug-toggle-icon',
     label: 'Toggle bug-report help icon',

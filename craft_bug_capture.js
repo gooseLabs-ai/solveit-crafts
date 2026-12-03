@@ -8,7 +8,7 @@ window.craftBugCapture?.disable?.();
 
 const CORE = window.__craftCMCore;
 if (!CORE || !CORE.features.isEnabled('bug-capture')) return;
-const {on, store, mountTpl, mountModal, notify, kid, dlgKey, allCells, onDomChange, fetchJson} = CORE;
+const {el, on, store, mountTpl, mountModal, notify, kid, dlgKey, allCells, onDomChange, fetchJson} = CORE;
 const ac = new AbortController(), sig = {signal: ac.signal};
 
 const ENABLED_KEY = 'craft-bug-capture:enabled';
@@ -23,7 +23,7 @@ const pushErr = (msg) => {
   if (recentErrors.length > MAX_ERRORS) recentErrors.shift();
 };
 
-const isEnabled = () => store.get(ENABLED_KEY) !== '0';
+const isEnabled = () => store.get(ENABLED_KEY) === '1';
 store.del('craft-bug-capture:endpoint');
 store.del('craft-bug-capture:token');
 
@@ -125,7 +125,9 @@ async function captureBestEffortScreenshot() {
     }
     const w = Math.min(window.innerWidth || 1280, 1440);
     const h = Math.min(window.innerHeight || 800, 900);
-    const xhtml = new XMLSerializer().serializeToString(document.body);
+    const bodyClone = document.body.cloneNode(true);
+    bodyClone.querySelectorAll('script, iframe, link[rel="stylesheet"], img[src^="http"]').forEach(n => n.remove());
+    const xhtml = new XMLSerializer().serializeToString(bodyClone);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${xhtml}</foreignObject></svg>`;
     const img = new Image();
     const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml;charset=utf-8'}));
@@ -229,29 +231,14 @@ function closeModal() { modal?.close(); }
 
 function renderAttachments() {
   if (!modal?.att_list) return;
-  modal.att_list.replaceChildren();
-  attachments.forEach((att, idx) => {
-    const card = document.createElement('div');
-    card.className = 'craft-bug-thumb';
-    const img = document.createElement('img');
-    img.src = att.data_url;
-    img.alt = att.name;
-    const meta = document.createElement('div');
-    meta.className = 'craft-bug-thumb-meta';
-    meta.textContent = `${att.name} · ${formatBytes(att.size_bytes)}`;
-    meta.title = meta.textContent;
-    const rm = document.createElement('button');
-    rm.type = 'button';
-    rm.className = 'craft-bug-thumb-rm';
-    rm.textContent = '×';
-    rm.setAttribute('aria-label', `Remove ${att.name}`);
-    rm.addEventListener('click', () => {
-      attachments.splice(idx, 1);
-      renderAttachments();
-    });
-    card.append(img, meta, rm);
-    modal.att_list.append(card);
-  });
+  modal.att_list.replaceChildren(...attachments.map((att, idx) => {
+    const label = `${att.name} · ${formatBytes(att.size_bytes)}`;
+    return el('div', {cls: 'craft-bug-thumb'},
+      el('img', {src: att.data_url, alt: att.name}),
+      el('div', {cls: 'craft-bug-thumb-meta', title: label}, label),
+      el('button', {type: 'button', cls: 'craft-bug-thumb-rm', 'aria-label': `Remove ${att.name}`, onClick: () => { attachments.splice(idx, 1); renderAttachments(); }}, '×'),
+    );
+  }));
 }
 
 function clearAttachments() {
@@ -363,7 +350,16 @@ function ensureModal() {
 function openModal() {
   const m = ensureModal();
   const ctxTag = `svelteit · ${allCells?.().length ?? 0} cells · `;
-  m.meta.textContent = `${location.pathname} · ${ctxTag}${window.innerWidth}×${window.innerHeight} · ${recentErrors.length} recent console error(s)`;
+  const dlgName = (typeof dlgKey === 'function' && dlgKey()) || location.pathname;
+  m.meta.textContent = `${dlgName} · ${ctxTag}${window.innerWidth}×${window.innerHeight} · ${recentErrors.length} recent console error(s)`;
+  if (typeof window.html2canvas !== 'function') {
+    captureBestEffortScreenshot().then(shot => {
+      if (!shot && m.inc_shot) {
+        m.inc_shot.checked = false;
+        m.inc_shot.title = 'Auto-screenshot blocked by browser cross-origin canvas policy; paste or drop an image above instead.';
+      }
+    });
+  }
   m.status.className = 'craft-bug-status';
   m.status.textContent = '';
   m.open();
@@ -424,6 +420,7 @@ window.craftBugCapture = {
   open: openModal,
   close: closeModal,
   getRecentErrors: () => recentErrors.slice(),
+  redactSecretText, isDangerousUrl, dataUrlBytes, normalizeAttachmentName,
   disable: () => {
     ac.abort();
     stopMenuObs?.();

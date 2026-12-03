@@ -27,7 +27,7 @@ from .build import CRAFT_ROOT_ASSETS, REPO_ROOT
 
 # %% #4d70adb5
 ROOT_ASSET_NAMES = set(CRAFT_ROOT_ASSETS)
-_CORE_GLOBALS = ('craftC2', 'craftOmit', 'craftParts', 'craftActionMenus', 'craftCellChains', 'solveitHotkeys')
+_CORE_GLOBALS = ('craftC2', 'craftOmit', 'craftParts', 'craftActionMenus', 'craftCellChains', 'craftTTS', 'solveitHotkeys')
 
 @dataclass
 class InspectReport:
@@ -51,7 +51,7 @@ HEALTH_PROBE_JS = r"""(() => {
     'craftC2', 'craftMd', 'craftOmit', 'craftParts', 'craftActionMenus', 'craftCellChains',
     'craftInsertPreview', 'craftDesktopUX', 'craftImageDrop',
     'craftMobile', 'craftMobileBar', 'craftContext', 'craftFonts', 'craftStruct', 'craftNavRef',
-    'craftHistory', 'craftBugCapture', 'craftDiag', 'solveitHotkeys', 'solveitFileTree', '__hotkeyRegister',
+    'craftHistory', 'craftTTS', 'craftBugCapture', 'craftDiag', 'solveitHotkeys', 'solveitFileTree', '__hotkeyRegister',
   ];
   const globalStatus = {};
   for (const name of globals) {
@@ -176,6 +176,8 @@ async def open_solveit(
     assets_dir=None, # Local CRAFT assets directory (defaults to `CRAFT_ASSETS_DIR`, `dist/`, or repo root)
     session_file=None, # Path to `~/.config/solveit/session`
     auth_file=None, # Deprecated alias for `session_file`
+    wait='load', # `fastcdp` navigation wait mode (`'load'`, `'idle'`, or `None`)
+    wait_selector='section.messages, #dialog-container', # Selector confirming dialog DOM readiness
     wait_ms=2000, # Milliseconds to wait after `load`
     headed=False, # Show browser window instead of headless mode
     auto_auth=False, # Trigger `solveit-connect login` automatically if session is missing or expired
@@ -185,8 +187,8 @@ async def open_solveit(
     mode = mode or default_craft_mode()
     assets_dir = Path(assets_dir).resolve() if assets_dir else default_assets_dir()
     patterns, on_resp, on_req = _craft_fetch_hooks(mode, assets_dir)
-    async with _open_solveit(url=url, session_file=session_file or auth_file, wait_ms=wait_ms, headed=headed,
-        auto_auth=auto_auth, mobile=mobile, fetch_patterns=patterns, on_response=on_resp, on_request=on_req) as (page, records):
+    async with _open_solveit(url=url, session_file=session_file or auth_file, wait=wait, wait_selector=wait_selector,
+        wait_ms=wait_ms, headed=headed, auto_auth=auto_auth, mobile=mobile, fetch_patterns=patterns, on_response=on_resp, on_request=on_req) as (page, records):
         page_errors = [m for m in await page.console() if m.startswith('exception:')]
         async with page.cdp.on('Runtime.exceptionThrown') as err_q:
             async def _drain():
@@ -201,8 +203,12 @@ async def open_solveit(
                 with suppress(asyncio.CancelledError): await task
 
 # %% #90876602
+def _write_shot(path, shot):
+    p = Path(path); p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(shot.data if hasattr(shot, "data") else bytes(shot))
+
 async def ainspect_dialog(
-    *, url=None, session_file=None, auth_file=None, mode='local', assets_dir=None, wait_ms=2000,
+    *, url=None, session_file=None, auth_file=None, mode='local', assets_dir=None, wait='load', wait_ms=2000,
     eval_js=None, screenshot=None, headed=False, mobile=False,
 ):
     "Load a Solveit page via `fastcdp` and return a structured `InspectReport`."
@@ -212,10 +218,13 @@ async def ainspect_dialog(
     assets_dir = Path(assets_dir).resolve() if assets_dir else default_assets_dir()
 
     patterns, on_resp, on_req = _craft_fetch_hooks(mode, assets_dir)
-    async with open_raw_session(target_url, auth_path, wait_ms=wait_ms, headed=headed,
+    async with open_raw_session(target_url, auth_path, wait=wait, wait_ms=0, headed=headed,
         mobile=mobile, fetch_patterns=patterns, on_response=on_resp, on_request=on_req) as (page, records):
         final_url = await page.eval('location.href') or target_url
         authenticated = await is_authenticated_page(page)
+        if authenticated:
+            with suppress(Exception): await page.wait_for_selector('section.messages, #dialog-container', timeout=10)
+            if wait_ms > 0: await asyncio.sleep(wait_ms / 1000)
         title = await page.eval('document.title') or ''
         health = await page.eval(HEALTH_PROBE_JS) if authenticated else {}
         eval_result = await page.eval(eval_js) if eval_js and authenticated else None
@@ -223,10 +232,7 @@ async def ainspect_dialog(
         console_errors = [m for m in msgs if m.startswith('error:')]
         console_warnings = [m for m in msgs if m.startswith('warning:')]
         page_errors = [m for m in msgs if m.startswith('exception:')]
-        if screenshot:
-            p = Path(screenshot)
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_bytes(await page.screenshot())
+        if screenshot: _write_shot(screenshot, await page.screenshot())
 
     return InspectReport(url=target_url, final_url=final_url, mode=mode, assets_dir=str(assets_dir), authenticated=authenticated,
         title=title, intercepted=records, console_errors=console_errors, console_warnings=console_warnings, page_errors=page_errors,
@@ -278,7 +284,9 @@ async def _smoke_click_editor(page, mtype, global_name):
     mounted = active = unmounted = False
     hidden_ok = True
     try:
-        await page.sel_click(hit['sel'])
+        pt = await page.eval(f"(() => {{ const C = window.__craftCMCore; C.selectCell(C.getCellEl({json.dumps(cid)}), {{scroll: false}}); const el = document.querySelector({json.dumps(hit['sel'])}); el.scrollIntoView({{block: 'center'}}); const r = el.getBoundingClientRect(); return {{x: Math.round(r.left + Math.min(80, r.width / 2)), y: Math.round(r.top + Math.min(14, r.height / 2))}}; }})()")
+        await page.Input.dispatchMouseEvent(type='mousePressed', x=pt['x'], y=pt['y'], button='left', clickCount=1)
+        await page.Input.dispatchMouseEvent(type='mouseReleased', x=pt['x'], y=pt['y'], button='left', clickCount=1)
         await page.wait_for(has('.cm-editor .cm-content'), timeout=10)
         mounted = True
         active = bool(await page.eval(f"Boolean(window.{global_name}?.active?.())"))
@@ -447,10 +455,7 @@ async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='lo
                 full_ed_ok = full_ed_ok and bool(await page.eval(_FULL_EDITOR_HIDDEN_JS))
                 record('full-editor-hidden', full_ed_ok, '' if full_ed_ok else 'Svelteit composer still visible')
             record('no-uncaught-page-errors', not page_errors, '; '.join(page_errors[:3]))
-            if screenshot_dir:
-                out = Path(screenshot_dir)
-                out.mkdir(parents=True, exist_ok=True)
-                (out/f'smoke-{mode}.png').write_bytes(await page.screenshot())
+            if screenshot_dir: _write_shot(Path(screenshot_dir)/f'smoke-{mode}.png', await page.screenshot())
     except PermissionError as exc: record('authenticated', False, str(exc))
     return checks
 

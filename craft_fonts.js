@@ -16,7 +16,7 @@ const TYPES = [
   {key: 'prompt',   label: 'Prompt',             defFamily: "'Craft Encode Sans', -apple-system, sans-serif", defSize: 16, defLh: 1.45, defWeight: 360, sample: 'You: Summarize the trade-offs of this indexing strategy in 3 bullet points.'},
   {key: 'response', label: 'Assistant response',  defFamily: "'Craft Encode Sans', -apple-system, sans-serif", defSize: 16, defLh: 1.45, defWeight: 360, sample: 'Assistant: Covering indexes avoid heap lookups, at the cost of extra write amplification and storage.'},
   {key: 'note',     label: 'Note',               defFamily: "'Craft Encode Sans', -apple-system, sans-serif", defSize: 16, defLh: 1.45, defWeight: 360, sample: 'Design note — keep per-cell typography variables falling back to --craft-prose and --craft-code.'},
-  {key: 'code',     label: 'Code',               defFamily: "'Craft Iosevka', monospace",                     defSize: 16, defLh: 1.35, defWeight: 400, sample: 'def fib(n: int) -> int:\n    return n if n < 2 else fib(n - 1) + fib(n - 2)'},
+  {key: 'code',     label: 'Code',               defFamily: "'Craft Iosevka', monospace",                     defSize: 14, defLh: 1.35, defWeight: 400, sample: 'def fib(n: int) -> int:\n    return n if n < 2 else fib(n - 1) + fib(n - 2)'},
   {key: 'raw',      label: 'Raw',                defFamily: "'Craft Iosevka', monospace",                     defSize: 14, defLh: 1.35, defWeight: 400, sample: '{"status": "ok", "tokens": 1257, "mode": "raw"}'},
 ];
 
@@ -62,6 +62,11 @@ function buildCssSnippet(cfg = current) {
     lines.push(`  --craft-font-${t.key}-size: ${c.size}px;`);
     lines.push(`  --craft-font-${t.key}-lh: ${c.lh};`);
     lines.push(`  --craft-font-${t.key}-weight: ${c.weight};`);
+  }
+  if (cfg.code) {
+    lines.push(`  --craft-code-family: ${cfg.code.family};`);
+    lines.push(`  --craft-code: ${cfg.code.size}px;`);
+    lines.push(`  --craft-code-lh: ${cfg.code.lh};`);
   }
   lines.push('}');
   return lines.join('\n');
@@ -152,7 +157,7 @@ function openModal() {
         await navigator.clipboard.writeText(css);
         notify('Copied CRAFT.css font snippet to clipboard.', 'success');
       } catch {
-        prompt('Copy CRAFT.css snippet:', css);
+        CORE.notifyErr?.('Clipboard access denied.', 'craftFonts');
       }
     }, sig);
   }
@@ -165,6 +170,9 @@ function openModal() {
 // Apply persisted settings immediately on load
 if (store.json(STORE_KEY, null)) applySettings(current);
 
+const offMenu = window.craftActionMenus?.registerProvider?.(ctx => ctx.isOutput ? [] : [
+  {label: 'Font settings…', onClick: openModal},
+]);
 window.__hotkeyRegister?.({id: 'craft-font-settings', label: 'Font settings (by cell type)', group: 'CRAFT · Appearance', combo: '', handler: () => { openModal(); return true; }});
 window.__hotkeyRegister?.({id: 'craft-font-reset', label: 'Reset font settings to defaults', group: 'CRAFT · Appearance', combo: '', handler: () => {
   current = defaults(); store.del(STORE_KEY); applySettings(current);
@@ -180,7 +188,7 @@ window.craftFonts = {
   reset: () => { current = defaults(); store.del(STORE_KEY); applySettings(current); },
   snippet: () => buildCssSnippet(current),
   disable() {
-    ac.abort();
+    ac.abort(); offMenu?.();
     modal?.destroy?.();
     delete window.craftFonts;
   },

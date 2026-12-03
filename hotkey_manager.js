@@ -28,9 +28,8 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hk_overlay": "<dial
      original combo. Plain keys are never intercepted inside editors. */
   window.solveitHotkeys?.disable?.();
   const ac = new AbortController(), cap = {capture: true, signal: ac.signal};
-  const {el: mkEl, mountTpl, qs, qsa, on, store} = window.__craftCMCore;
+  const {el: mkEl, mountTpl, qs, qsa, on, store, isMac} = window.__craftCMCore;
   const STORAGE_KEY = 'solveit-hotkeys:v1';
-  const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
   let overrides = store.json(STORAGE_KEY, {});
 

@@ -1,4 +1,4 @@
-:root { --craft-build: "a4da6a76ba25"; }
+:root { --craft-build: "c7479dc0544e"; }
 /* ── answerui (scoped to .craft-ui) ───────────────────────────── */
 @layer craft-theme, craft-components, craft-mobile;
 @layer craft-components {
@@ -309,97 +309,93 @@ dialog::backdrop { background: oklch(from var(--n2) l c h / .4); }
   --craft-font-raw-weight: 400;
   --craft-meta-fg: #4b5563;
 
-  /* Semantic color tokens (light defaults) */
-  --craft-bg: #ffffff;
-  --craft-surface: #ffffff;
-  --craft-surface-alt: #f6f8fa;
-  --craft-recessed: #f6f8fa;
-  --craft-raised: #f6f8fa;
-  --craft-hover: #eaeef2;
-  --craft-fg: #24292e;
-  --craft-fg-strong: #1f2328;
-  --craft-muted: #57606a;
-  --craft-fg-muted: var(--craft-muted);
-  --craft-muted-soft: #636c76;
-  --craft-placeholder: #6e7781;
-  --craft-comment: #57606a;
-  --craft-border: #d0d7de;
-  --craft-border-soft: #eaeef2;
-  --craft-accent: #0969da;
-  --craft-accent-soft: #0969da14;
-  --craft-accent-bg: #ddf4ff;
-  --craft-accent-border: #0969da55;
-  --craft-accent-muted: #216fd6;
-  --craft-hover-ring: #24292e2e;
-  --craft-sel-ring: #0969dacc;
-  --craft-sel-glow: #0969da18;
-  --craft-edit-ring: #1a7f37cc;
-  --craft-edit-glow: #1a7f3718;
-  --craft-cyan: #0550ae;
-  --craft-purple: #8250df;
-  --craft-amber: #9a6700;
-  --craft-red: #cf222e;
-  --craft-green: #1a7f37;
-  --craft-inline-bg: #eaeef2;
-  --craft-var-bg: #ddf4ff;
-  --craft-tool-bg: #fbefff;
-  --craft-math-bg: #fff8c5;
-  --craft-quote-border: #0969da66;
-  --craft-hr: #d0d7de;
-  --craft-ig: #24292e16;
-  --craft-kbd-bg: #eaeef2;
-  --craft-row-hover: rgba(9, 105, 218, 0.05);
-  --craft-copy-bg: #f6f8fae6;
-  --craft-shadow: 0 6px 18px #0002;
-}
+  /* Unified answerui + CRAFT theme drivers */
+  --craft-hue: 255;
+  --craft-vibrancy: 1.1;
+  --craft-hue-danger: 15;
+  --craft-hue-warning: 75;
+  --craft-hue-success: 145;
+  --craft-hue-info: 220;
+  --craft-prompt-hue: 255;
+  --craft-reply-hue: 300;
+  --craft-tint-strength: 36%;
+  --craft-radius: 0.5rem;
+  --craft-relief: 0.85;
+  --craft-space: 0.95rem;
 
+  /* Semantic color tokens (Crisp Light defaults) */
+  --craft-bg: #fbfcff;
+  --craft-surface: #ffffff;
+  --craft-surface-alt: #f4f7fc;
+  --craft-recessed: #eef2f8;
+  --craft-raised: #f3f6fb;
+  --craft-hover: #e5ecf6;
+  --craft-fg: #181d27;
+  --craft-fg-strong: #0d1117;
+  --craft-muted: #525d70;
+  --craft-fg-muted: var(--craft-muted);
+  --craft-muted-soft: #667287;
+  --craft-placeholder: #738096;
+  --craft-comment: #5b667a;
+  --craft-border: #cfd8e6;
+  --craft-border-soft: #e3e9f3;
+  --craft-accent: oklch(0.54 clamp(0.04, calc(0.20 * var(--craft-vibrancy)), 0.30) var(--craft-hue));
+  --craft-cyan: oklch(0.52 clamp(0.04, calc(0.16 * var(--craft-vibrancy)), 0.25) var(--craft-hue-info));
+  --craft-purple: oklch(0.52 clamp(0.04, calc(0.20 * var(--craft-vibrancy)), 0.28) calc(var(--craft-hue) + 45));
+  --craft-amber: oklch(0.58 clamp(0.04, calc(0.16 * var(--craft-vibrancy)), 0.24) var(--craft-hue-warning));
+  --craft-red: oklch(0.55 clamp(0.04, calc(0.21 * var(--craft-vibrancy)), 0.28) var(--craft-hue-danger));
+  --craft-green: oklch(0.52 clamp(0.04, calc(0.16 * var(--craft-vibrancy)), 0.24) var(--craft-hue-success));
+  --craft-accent-soft: color-mix(in oklch, var(--craft-accent) 12%, transparent);
+  --craft-accent-bg: color-mix(in oklch, var(--craft-accent) 18%, var(--craft-surface));
+  --craft-accent-border: color-mix(in oklch, var(--craft-accent) 45%, transparent);
+  --craft-accent-muted: color-mix(in oklch, var(--craft-accent) 82%, var(--craft-fg));
+  --craft-hover-ring: color-mix(in oklch, var(--craft-fg) 20%, transparent);
+  --craft-sel-ring: color-mix(in oklch, var(--craft-accent) 84%, transparent);
+  --craft-sel-glow: color-mix(in oklch, var(--craft-accent) 12%, transparent);
+  --craft-edit-ring: color-mix(in oklch, var(--craft-green) 84%, transparent);
+  --craft-edit-glow: color-mix(in oklch, var(--craft-green) 12%, transparent);
+  --craft-inline-bg: color-mix(in oklch, var(--craft-recessed) 85%, var(--craft-border));
+  --craft-var-bg: color-mix(in oklch, var(--craft-cyan) 14%, transparent);
+  --craft-tool-bg: color-mix(in oklch, var(--craft-purple) 14%, transparent);
+  --craft-math-bg: color-mix(in oklch, var(--craft-amber) 14%, transparent);
+  --craft-quote-border: color-mix(in oklch, var(--craft-accent) 50%, transparent);
+  --craft-hr: color-mix(in oklch, var(--craft-fg) 16%, transparent);
+  --craft-ig: color-mix(in oklch, var(--craft-fg) 10%, transparent);
+  --craft-kbd-bg: var(--craft-raised);
+  --craft-row-hover: color-mix(in oklch, var(--craft-accent) 7%, transparent);
+  --craft-copy-bg: color-mix(in oklch, var(--craft-recessed) 92%, transparent);
+  --craft-shadow: 0 6px 20px rgba(13, 17, 23, 0.14);
+}
 }
 
 @layer craft-theme {
 html.dark {
-  /* Semantic color tokens (Tokyo Night Pure) */
-  --craft-bg: #1f2030;
-  --craft-surface: #1a1b26;
-  --craft-surface-alt: #181926;
-  --craft-recessed: #16161e;
-  --craft-raised: #25273a;
-  --craft-hover: #292e42;
-  --craft-fg: #cfc9c2;
+  /* Semantic color tokens (Tokyo Night Vivid) */
+  --craft-bg: #161826;
+  --craft-surface: #1d2033;
+  --craft-surface-alt: #191c2d;
+  --craft-recessed: #10121d;
+  --craft-raised: #242840;
+  --craft-hover: #2c314e;
+  --craft-fg: #dce1f5;
   --craft-fg-strong: #ffffff;
-  --craft-muted: #9aa5ce;
+  --craft-muted: #98a4cf;
   --craft-fg-muted: var(--craft-muted);
-  --craft-meta-fg: #b8c0e0;
-  --craft-muted-soft: #8892b6;
-  --craft-placeholder: #7e88ac;
-  --craft-comment: #8c96ba;
-  --craft-border: #292e42;
-  --craft-border-soft: #24283b;
-  --craft-accent: #7aa2f7;
-  --craft-accent-soft: #7aa2f718;
-  --craft-accent-bg: #292e42;
-  --craft-accent-border: #7aa2f777;
-  --craft-accent-muted: #7aa2f7cc;
-  --craft-hover-ring: #ffffff2e;
-  --craft-sel-ring: #7aa2f7c4;
-  --craft-sel-glow: #7aa2f714;
-  --craft-edit-ring: #9ece6acc;
-  --craft-edit-glow: #9ece6a18;
-  --craft-cyan: #7dcfff;
-  --craft-purple: #bb9af7;
-  --craft-amber: #e0af68;
-  --craft-red: #f7768e;
-  --craft-green: #9ece6a;
-  --craft-inline-bg: #16161e99;
-  --craft-var-bg: #7dcfff18;
-  --craft-tool-bg: #bb9af718;
-  --craft-math-bg: #e0af6814;
-  --craft-quote-border: #7aa2f766;
-  --craft-hr: #ffffff26;
-  --craft-ig: #cfc9c216;
-  --craft-kbd-bg: #25273a;
-  --craft-row-hover: rgba(122, 162, 247, 0.06);
-  --craft-copy-bg: #16161ee6;
-  --craft-shadow: 0 8px 24px #000a;
+  --craft-meta-fg: #bcc6ea;
+  --craft-muted-soft: #828eb8;
+  --craft-placeholder: #7a85ad;
+  --craft-comment: #8a96be;
+  --craft-border: #313756;
+  --craft-border-soft: #252a42;
+  --craft-accent: oklch(0.75 clamp(0.05, calc(0.16 * var(--craft-vibrancy)), 0.28) var(--craft-hue));
+  --craft-cyan: oklch(0.82 clamp(0.05, calc(0.14 * var(--craft-vibrancy)), 0.24) var(--craft-hue-info));
+  --craft-purple: oklch(0.76 clamp(0.05, calc(0.17 * var(--craft-vibrancy)), 0.28) calc(var(--craft-hue) + 45));
+  --craft-amber: oklch(0.80 clamp(0.05, calc(0.14 * var(--craft-vibrancy)), 0.22) var(--craft-hue-warning));
+  --craft-red: oklch(0.71 clamp(0.05, calc(0.19 * var(--craft-vibrancy)), 0.28) var(--craft-hue-danger));
+  --craft-green: oklch(0.78 clamp(0.05, calc(0.15 * var(--craft-vibrancy)), 0.24) var(--craft-hue-success));
+  --craft-hover-ring: rgba(255, 255, 255, 0.22);
+  --craft-inline-bg: color-mix(in oklch, var(--craft-recessed) 82%, transparent);
+  --craft-shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
 }
 
 }
@@ -407,11 +403,22 @@ html.dark { color-scheme: dark; }
 html:not(.dark) { color-scheme: light; }
 /* ── Svelteit (/svelteit/dialog_): CRAFT's palette and type as answerui tokens ── */
 /* Svelteit recomputes answerui's neutral ladder on `[ui]` and every `[ui-tone]` element, so the mapping is declared on those scopes too. */
-@layer tokens {
-  html.craft-svelteit, html.craft-svelteit :is([ui], [ui-tone]) {
+@layer craft-components {
+  html.craft-svelteit,
+  html.craft-svelteit :is([ui], [ui-tone]):not([danger], [warning], [success], [info]),
+  html .craft-ui {
+    --hue: var(--craft-hue);
+    --hue-danger: var(--craft-hue-danger);
+    --hue-warning: var(--craft-hue-warning);
+    --hue-success: var(--craft-hue-success);
+    --hue-info: var(--craft-hue-info);
+    --radius: var(--craft-radius);
+    --relief: var(--craft-relief);
+    --space: var(--craft-space);
     --n-3: var(--craft-bg);
     --n-2: var(--craft-raised);
     --n-1: var(--craft-border);
+    --n: var(--craft-muted-soft);
     --n1: var(--craft-muted);
     --n2: var(--craft-fg);
     --font: var(--craft-prose-family);
@@ -457,7 +464,7 @@ main.notebook section.composer {
 }
 /* Cells sit on the page canvas as in Classic, with no slab, outline or stripe. Suppress Svelteit's -14px ::before border protrusion so borders never bleed into adjacent cells; 07_cell_presentation draws inset:0 selection/edit rings. */
 :is(main.notebook article.message, #craft-ref-pane) .message-body { border-color: transparent !important; }
-main.notebook article.message:is(.selected, .edited, [aria-current="true"])::before { display: none !important; content: none !important; }
+html.craft-mobile main.notebook article.message:is(.selected, .edited, [aria-current="true"])::before { display: none !important; content: none !important; }
 main.notebook article.message, main.notebook article.message:focus, main.notebook article.message:focus-visible { outline: none !important; }
 main.notebook article.message .pane.output > .message-body { background: var(--color-surface); }
 main.notebook article.message[data-type="prompt"] .pane.output > .message-body { padding-inline-start: 10px; }
@@ -486,12 +493,16 @@ main.notebook article.message .message-pane { grid-template-columns: minmax(0, 1
 main.notebook article.message .message-pane > .message-body { grid-column: 1; }
 /* Prompt text and replies read in answerui's vivid ladder, blended into body text: blue for the prompt, purple for the reply. */
 main.notebook article.message[data-type="prompt"] .pane.input > .message-body { border-inline-start: 2.5px solid var(--craft-accent-border); padding-inline-start: 10px; }
-main.notebook article.message[data-type="prompt"] .pane.input :is([prose], .craft-md-host .cm-editor) { color: color-mix(in oklab, var(--n2) 55%, oklch(from var(--v1) l c 265)); }
-main.notebook article.message[data-type="prompt"] .pane.output :is([prose], .craft-md-host .cm-editor) { color: color-mix(in oklab, var(--n2) 55%, oklch(from var(--v1) l c 300)); }
+main.notebook article.message[data-type="prompt"] .pane.output > .message-body {
+  background: color-mix(in oklab, var(--craft-surface) 92%, oklch(from var(--v-2) l c var(--craft-reply-hue)));
+  border: 1px solid var(--craft-border-soft) !important;
+  border-radius: var(--radius);
+}
+main.notebook article.message[data-type="prompt"] .pane.input :is([prose], .craft-md-host .cm-editor) { color: color-mix(in oklab, var(--craft-fg) calc(100% - var(--craft-tint-strength)), oklch(from var(--v1) l c var(--craft-prompt-hue))); }
+main.notebook article.message[data-type="prompt"] .pane.output :is([prose], .craft-md-host .cm-editor) { color: color-mix(in oklab, var(--craft-fg) calc(100% - var(--craft-tint-strength)), oklch(from var(--v1) l c var(--craft-reply-hue))); }
 /* Default spacing between unchained cells; 07_cell_presentation tightens chained cells without border bleed. */
 main.notebook section.messages > article.message { margin-block-end: var(--space1); }
 main.notebook article.message [prose] ::marker { color: oklch(from var(--v1) l c var(--message-hue)); }
-html.craft-svelteit:not(.craft-mobile):not(.craft-wide-layout) main.notebook section.messages { max-width: 1040px; width: 100%; margin-inline: auto; padding-inline: 28px; box-sizing: border-box; }
 main.notebook article.message > button.heading-toggle { top: 6px !important; left: -22px !important; width: 20px !important; height: 20px !important; color: var(--craft-muted); }
 @media (max-width: 1120px) { main.notebook article.message > button.heading-toggle { left: 2px !important; } }
 
@@ -625,6 +636,41 @@ main.notebook article.message[data-type="raw"] :is([data-role="message-source"],
   color: var(--craft-fg-muted);
   font-size: 12px;
 }
+
+/* %% ship/craft/01_theme_and_tokens.ipynb #bcdcdb0e */
+/* ── Theme Settings Modal (01_theme_and_tokens) ─────────────────────── */
+header.notebook-header .global-actions #craft-theme-toggle { position: static; flex: none; margin-left: 2px; }
+.craft-theme-card { width: min(680px, 94vw); max-height: 84vh; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius1, 12px); }
+.craft-theme-main { padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+.craft-theme-sec { display: flex; flex-direction: column; gap: 8px; }
+.craft-theme-sec-lbl { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--craft-muted); }
+.craft-theme-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; }
+.craft-theme-preset {
+  display: flex; align-items: center; gap: 8px; padding: 7px 9px;
+  border: 1px solid var(--craft-border); border-radius: var(--radius, 8px);
+  background: var(--craft-raised); color: var(--craft-fg); font-size: 11.5px; text-align: left; cursor: pointer;
+  transition: border-color .12s, background .12s, box-shadow .12s;
+}
+.craft-theme-preset:hover { border-color: var(--craft-accent-border); background: var(--craft-hover); }
+.craft-theme-preset.is-active { border-color: var(--craft-accent); background: var(--craft-accent-soft); box-shadow: 0 0 0 1px var(--craft-accent); color: var(--craft-fg-strong); font-weight: 600; }
+.craft-theme-swatches { display: inline-flex; gap: 3px; padding: 3px; border-radius: 5px; border: 1px solid transparent; flex-shrink: 0; }
+.craft-theme-swatches i { display: block; width: 9px; height: 9px; border-radius: 999px; }
+.craft-theme-pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.craft-theme-row { display: grid; grid-template-columns: 165px 1fr; align-items: center; gap: 10px; font-size: 12px; color: var(--craft-fg); }
+.craft-theme-val { font-family: var(--craft-code-family); color: var(--craft-accent); font-size: 11px; margin-left: 4px; }
+.craft-theme-segs { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.craft-theme-seg.is-active { background: var(--craft-accent-soft); border-color: var(--craft-accent); color: var(--craft-fg-strong); font-weight: 600; }
+.craft-theme-range { width: 100%; accent-color: var(--craft-accent); cursor: pointer; }
+.craft-theme-range.is-hue {
+  -webkit-appearance: none; appearance: none; height: 8px; border-radius: 999px;
+  background: linear-gradient(90deg, oklch(.72 .20 0), oklch(.72 .20 60), oklch(.72 .20 120), oklch(.72 .20 180), oklch(.72 .20 240), oklch(.72 .20 300), oklch(.72 .20 360));
+}
+.craft-theme-preview { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--radius, 8px); background: var(--craft-bg); border: 1px solid var(--craft-border); }
+.craft-theme-prev-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.craft-theme-prev-prompt { padding-left: 10px; border-left: 2.5px solid var(--craft-accent-border); font-size: 12.5px; color: color-mix(in oklab, var(--craft-fg) calc(100% - var(--craft-tint-strength)), oklch(from var(--v1) l c var(--craft-prompt-hue))); }
+.craft-theme-prev-reply { padding: 8px 10px; border-radius: var(--radius, 8px); font-size: 12.5px; background: color-mix(in oklab, var(--craft-surface) 92%, oklch(from var(--v-2) l c var(--craft-reply-hue))); border: 1px solid var(--craft-border-soft); color: color-mix(in oklab, var(--craft-fg) calc(100% - var(--craft-tint-strength)), oklch(from var(--v1) l c var(--craft-reply-hue))); }
+.craft-theme-prev-reply code { font-family: var(--craft-code-family); font-size: 11.5px; padding: 1px 5px; border-radius: 4px; background: var(--craft-recessed); color: var(--craft-cyan); }
+@media (max-width: 560px) { .craft-theme-row { grid-template-columns: 1fr; gap: 4px; } }
 
 /* %% ship/craft/03_hotkey_manager.ipynb #4ae55718 */
 /* ── Hotkey manager modal (overlay/card/header/body/footer/buttons via answerui + primitives) ── */
@@ -761,11 +807,11 @@ html.craft-mobile #craft-mobile-toggle {
   width: 36px; height: 36px; border-radius: 8px;
   background: var(--craft-raised); border: 1px solid var(--craft-border);
   color: var(--craft-fg);
-  opacity: 0; pointer-events: none; transform: translateY(-100%);
-  transition: opacity .16s ease, transform .16s ease;
+  opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(calc(-100% - 16px - env(safe-area-inset-top, 0px)));
+  transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
 }
 html.craft-mobile.craft-nav-open #craft-mobile-toggle {
-  opacity: 1; pointer-events: auto; transform: none;
+  opacity: 1; visibility: visible; pointer-events: auto; transform: none;
 }
 html.craft-mobile #solveit-launcher { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
 html.craft-mobile #solveit-launcher .solveit-launcher-card { width: calc(100vw - 16px); }
@@ -775,133 +821,116 @@ html.craft-mobile #solveit-launcher li { padding: 11px 12px; font-size: 14px; }
 html.craft-mobile #solveit-launcher li .hint { display: none; }
 
 /* %% ship/craft/06_file_tree.ipynb #445de251 */
-/* ── Lightweight file tree prototype ─────────────────────────────────── */
+/* ── File tree (`answerui` scoped via .craft-ui) ─────────────────────── */
 .solveit-tree-row-more { display: none; }
 #solveit-file-tree-panel {
   position: fixed; top: var(--craft-header-h, 52px); left: 0; bottom: 0; z-index: 1090; display: flex; flex-direction: column; flex: 0 0 0;
   width: 0; min-width: 0; max-width: 90vw; height: calc(100% - var(--craft-header-h, 52px)); padding: 0; box-sizing: border-box; overflow: hidden;
-  visibility: hidden; pointer-events: none; background: var(--craft-surface); color: var(--craft-fg); box-shadow: none;
+  visibility: hidden; pointer-events: none; background: var(--n-2); color: var(--n2); box-shadow: none;
 }
-#solveit-file-tree-panel.open { width: var(--solveit-tree-w, min(300px, 38vw)); min-width: 200px; padding: 10px 10px 0 8px; visibility: visible; pointer-events: auto; border-right: 1px solid var(--craft-border); }
-html.craft-tree-open:not(.craft-mobile):not(.craft-temp-editor-open) main.notebook { margin-left: var(--solveit-tree-w, min(300px, 38vw)); transition: margin-left .14s ease; }
+#solveit-file-tree-panel.open { width: var(--solveit-tree-w, min(300px, 38vw)); min-width: 200px; padding: var(--space-1) var(--space-1) 0 var(--space-2); visibility: visible; pointer-events: auto; border-right: 1px solid var(--n-1); box-shadow: 4px 0 20px color-mix(in oklab, var(--n-3, #000) 28%, transparent); }
 html.craft-autohide-header.craft-tree-open:not(.craft-mobile):not(.craft-temp-editor-open) header.notebook-header { left: var(--solveit-tree-w, min(300px, 38vw)); }
-#solveit-file-tree-panel.resizing, html.craft-tree-open.craft-tree-resizing:not(.craft-mobile) main.notebook { transition: none; user-select: none; }
+#solveit-file-tree-panel.resizing, html.craft-tree-resizing { transition: none; user-select: none; }
 #solveit-file-tree-panel > :not(#solveit-file-tree):not(.solveit-tree-resizer) { flex: 0 0 auto; }
 #solveit-file-tree-panel .solveit-tree-resizer {
   position: absolute; top: 0; right: -2px; bottom: 0; width: 6px; z-index: 60;
   cursor: col-resize; background: transparent; transition: background .12s ease;
 }
 #solveit-file-tree-panel .solveit-tree-resizer:hover,
-#solveit-file-tree-panel.resizing .solveit-tree-resizer { background: var(--craft-accent-border); }
-#solveit-file-tree-panel > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-#solveit-file-tree-panel .solveit-tree-brand { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; min-width: 0; }
-#solveit-file-tree-panel .solveit-tree-appname { flex: 0 0 auto; font-weight: 700; font-size: 13px; letter-spacing: .02em; color: var(--craft-fg); }
-#solveit-file-tree-panel h2#dlg-name { flex: 1 1 0%; min-width: 0; font-size: 12.5px !important; line-height: 1.3 !important; font-weight: 400 !important; padding: 0 !important; color: var(--craft-fg) !important; }
-#solveit-file-tree-panel > header :is(button, a) { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; min-height: 26px; border: 0; border-radius: 4px; background: transparent; color: inherit; text-decoration: none; font-size: 1.15rem; line-height: 1; padding: 3px; cursor: pointer; }
-#solveit-file-tree-panel > header :is(button, a):hover { background: var(--craft-hover); }
-#solveit-file-tree-panel .solveit-tree-shortcut { margin-left: auto; color: var(--craft-muted); font: 11px monospace; }
-#solveit-file-tree-panel .solveit-tree-refresh { margin-left: 6px; }
-#solveit-file-tree-panel .solveit-tree-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--craft-accent); background: var(--craft-hover); }
-#solveit-file-tree-panel .solveit-tree-close { margin-left: 6px; }
-#solveit-file-tree-panel .solveit-tree-back { margin-left: auto; }
-#solveit-file-tree-panel .solveit-tree-back:disabled { opacity: .35; cursor: default; }
-#solveit-file-tree-panel .solveit-tree-up { margin-left: 6px; }
-.solveit-file-tree-path { color: var(--craft-muted); font: 12px monospace; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; }
+#solveit-file-tree-panel.resizing .solveit-tree-resizer { background: var(--v); }
+#solveit-file-tree-panel .solveit-tree-brand { --gap: 6px; flex-wrap: nowrap; align-items: baseline; margin-bottom: var(--space-2); min-width: 0; }
+#solveit-file-tree-panel .solveit-tree-appname { flex: 0 0 auto; font-weight: 700; font-size: 13px; letter-spacing: .02em; color: var(--n2); }
+#solveit-file-tree-panel h2#dlg-name { flex: 1 1 0%; min-width: 0; font-size: 12.5px !important; line-height: 1.3 !important; font-weight: 400 !important; padding: 0 !important; color: var(--n2) !important; }
+#solveit-file-tree-panel > header { --gap: 2px; flex-wrap: nowrap; margin-bottom: var(--space-2); }
+#solveit-file-tree-panel > header :is(button, a[button]) { min-width: 26px; min-height: 26px; --pad-block: 3px; --pad-inline: 4px; font-size: 1rem; }
+#solveit-file-tree-panel .solveit-tree-shortcut { margin-left: auto; font-family: var(--font-mono); font-size: 11px; }
+#solveit-file-tree-panel .solveit-tree-new { color: var(--v1); font-weight: 600; }
+#solveit-file-tree-panel .solveit-tree-upload,
+#solveit-file-tree-panel .solveit-tree-collapse { color: var(--n1); }
+#solveit-file-tree-panel .solveit-tree-upload:hover,
+#solveit-file-tree-panel .solveit-tree-collapse:hover { color: var(--n2); }
+#solveit-file-tree-panel .solveit-tree-dots { font: 600 .85rem var(--font-mono); color: var(--n1); }
+#solveit-file-tree-panel .solveit-tree-dots[aria-pressed="true"] { color: var(--v1); }
+
+#solveit-file-tree-panel .solveit-tree-filter { margin: var(--space-2) 0; font-size: 13px; }
+#solveit-file-tree-panel .solveit-tree-status { color: var(--n1); font-size: var(--text-1); }
+#solveit-file-tree-panel .solveit-tree-rootbar {
+  --gap: 6px; flex-wrap: nowrap; padding: 4px 6px; margin-bottom: var(--space-2); border-radius: var(--radius-1);
+  font: 11.5px var(--font-mono); color: var(--n1); background: var(--n-3);
+  border: 1px solid color-mix(in oklch, var(--n-1) 65%, transparent); user-select: none; cursor: default;
+}
+#solveit-file-tree-panel .solveit-tree-rootbar:hover { background: var(--tint); color: var(--n2); }
+#solveit-file-tree-panel .solveit-tree-rootbar-hint { margin-left: auto; font-size: 10px; color: var(--n); }
+
+#solveit-file-tree { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 40px; }
 #solveit-file-tree ul.solveit-tree-list { list-style: none; margin: 0; padding-left: 0; }
 #solveit-file-tree ul.solveit-tree-list ul.solveit-tree-list {
-  padding-left: 13px;
-  margin-left: 7px;
-  border-left: 1px solid var(--craft-border-soft);
+  padding-left: 13px; margin-left: 7px; border-left: 1px solid color-mix(in oklch, var(--n-1) 60%, transparent);
 }
-#solveit-file-tree li.solveit-tree-item { margin: 2px 0; color: var(--craft-fg); }
+#solveit-file-tree li.solveit-tree-item { margin: 2px 0; color: var(--n2); }
 #solveit-file-tree .solveit-tree-row {
-  display: flex; align-items: center; padding: 4px; border-radius: 4px;
+  display: flex; align-items: center; padding: 4px 6px; border-radius: var(--radius-1);
   cursor: pointer; user-select: none; list-style: none;
+  transition: background var(--motion, 120ms) var(--ease, ease);
 }
 #solveit-file-tree summary.solveit-tree-row::-webkit-details-marker { display: none; }
-#solveit-file-tree .solveit-tree-row:hover { background: var(--craft-hover); }
+#solveit-file-tree .solveit-tree-row:hover { background: var(--tint); }
+#solveit-file-tree .solveit-tree-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--v1); background: var(--tint); }
+#solveit-file-tree .solveit-tree-row.solveit-tree-current { background: var(--v-3); color: var(--v2); box-shadow: inset 2.5px 0 0 var(--v1); }
 #solveit-file-tree .solveit-tree-label { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #solveit-file-tree .solveit-tree-caret,
 #solveit-file-tree .solveit-tree-caret-spacer {
   display: inline-flex; align-items: center; justify-content: center;
   width: 14px; flex: 0 0 14px; margin-right: 2px; padding: 0;
-  color: var(--craft-muted); font-size: 10px; line-height: 1;
-  transition: transform .12s ease, color .12s ease;
+  color: var(--n1); font-size: 10px; line-height: 1; transition: transform .12s ease, color .12s ease;
 }
-#solveit-file-tree details.solveit-tree-folder[open] > summary > .solveit-tree-caret { transform: rotate(90deg); color: var(--craft-fg); }
-#solveit-file-tree-panel .solveit-tree-new { margin-left: 6px; font-weight: 600; color: var(--craft-accent); }
-#solveit-file-tree-panel .solveit-tree-new:hover { color: var(--craft-fg-strong); }
+#solveit-file-tree details.solveit-tree-folder[open] > summary > .solveit-tree-caret { transform: rotate(90deg); color: var(--n2); }
 #solveit-file-tree-panel .solveit-tree-icon { width: 16px; height: 16px; max-width: 16px; max-height: 16px; flex: 0 0 16px; object-fit: contain; margin-right: 7px; }
 #solveit-file-tree-panel .solveit-tree-folder-icon { display: inline-block; background: url('/static/.craft-assets/vscode-icons/default_folder.svg') center/contain no-repeat; }
 #solveit-file-tree details.solveit-tree-folder[open] > summary > .solveit-tree-folder-icon { background-image: url('/static/.craft-assets/vscode-icons/default_folder_opened.svg'); }
 
-#solveit-file-tree-panel .solveit-tree-filter { margin: 8px 0; height: auto; padding: 5px 8px; background: var(--craft-recessed); }
-#solveit-file-tree-panel .solveit-tree-status { color: var(--craft-muted); font: 12px; }
-#solveit-temp-editor { z-index: 1000; padding-top: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; background: var(--craft-recessed); color: var(--craft-fg); }
-html.craft-temp-editor-open #solveit-file-tree-panel.open {
-  position: fixed;
-  inset-block: 0;
-  left: 0;
-  height: auto;
-  z-index: 1010;
-}
-#solveit-temp-editor .solveit-temp-editor-bar { display: flex; flex: 0 0 36px; align-items: center; justify-content: space-between; padding: 0 12px; background: var(--craft-surface); border-bottom: 1px solid var(--craft-border); }
-#solveit-temp-editor .solveit-temp-editor-bar button { border: 0; background: transparent; color: inherit; font-size: 1.4rem; cursor: pointer; }
-#solveit-temp-editor iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--craft-recessed); }
-
-/* ── File tree: header toggles, context menu ───────────────────────── */
-#solveit-file-tree-panel .solveit-tree-upload,
-#solveit-file-tree-panel .solveit-tree-collapse { margin-left: 6px; color: var(--craft-muted); }
-#solveit-file-tree-panel .solveit-tree-upload:hover,
-#solveit-file-tree-panel .solveit-tree-collapse:hover { color: var(--craft-fg-strong); }
-#solveit-file-tree-panel .solveit-tree-dots { margin-left: 6px; font: 600 .95rem monospace; color: var(--craft-muted); }
-#solveit-file-tree-panel .solveit-tree-dots[aria-pressed="true"] { color: var(--craft-accent); }
-#solveit-file-tree-panel .solveit-tree-home { margin-left: 6px; }
-.solveit-tree-menu { min-width: 170px; }
-#solveit-file-tree-panel .solveit-tree-rootbar { display: flex; align-items: center; gap: 6px; padding: 4px; margin-bottom: 4px; border-radius: 4px; font: 11.5px monospace; color: var(--craft-muted); background: var(--craft-recessed); border: 1px solid transparent; user-select: none; cursor: default; }
-#solveit-file-tree-panel .solveit-tree-rootbar:hover { background: var(--craft-hover); color: var(--craft-fg); }
-#solveit-file-tree-panel .solveit-tree-rootbar-hint { margin-left: auto; font-size: 10px; color: var(--craft-muted-soft); }
-#solveit-file-tree-panel .solveit-tree-row-upload { opacity: 0; pointer-events: none; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--craft-muted); cursor: pointer; }
+#solveit-file-tree-panel .solveit-tree-row-upload { opacity: 0; pointer-events: none; flex: 0 0 auto; width: 22px; height: 22px; margin-left: 4px; --pad-block: 2px; --pad-inline: 2px; color: var(--n1); }
 #solveit-file-tree-panel .solveit-tree-row:is(:hover, :focus-within) .solveit-tree-row-upload,
 #solveit-file-tree-panel .solveit-tree-rootbar:is(:hover, :focus-within) .solveit-tree-row-upload { opacity: 1; pointer-events: auto; }
-#solveit-file-tree-panel .solveit-tree-row-upload:is(:hover, :focus-visible) { background: var(--craft-hover); color: var(--craft-accent); outline: none; }
+#solveit-file-tree-panel .solveit-tree-row-upload:is(:hover, :focus-visible) { color: var(--v1); }
 @media (hover: none) { #solveit-file-tree-panel .solveit-tree-row-upload { opacity: 1; pointer-events: auto; } }
-.solveit-tree-upload-pop { position: fixed; z-index: 1100; width: 230px; margin: 0; padding: 8px; border-radius: 6px; font-size: 12px; }
-.solveit-tree-upload-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.solveit-tree-upload-dest { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px monospace; color: var(--craft-fg); }
-.solveit-tree-upload-x { flex: 0 0 auto; border: 0; background: transparent; color: var(--craft-muted); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; }
-.solveit-tree-upload-x:hover { color: var(--craft-fg-strong); }
-.solveit-tree-upload-drop { padding: 12px 8px; margin-bottom: 8px; border: 1px dashed var(--craft-border); border-radius: 4px; background: var(--craft-recessed); color: var(--craft-muted); text-align: center; font-size: 11.5px; }
-.solveit-tree-upload-drop.dragover { border-color: var(--craft-accent); background: var(--craft-accent-soft); color: var(--craft-fg); }
-.solveit-tree-upload-actions { display: flex; gap: 6px; }
-.solveit-tree-upload-actions button { flex: 1 1 0%; height: auto; padding: 5px 8px; font-size: 12px; }
-#solveit-file-tree { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 40px; }
-#solveit-file-tree .solveit-tree-row.solveit-tree-current { background: var(--craft-accent-soft); box-shadow: inset 2px 0 0 var(--craft-accent); }
+
 #solveit-file-tree li.solveit-tree-dragging { opacity: .4; }
-#solveit-file-tree-panel .solveit-tree-drop-target { background: var(--craft-accent-bg) !important; box-shadow: inset 0 0 0 1.5px var(--craft-accent) !important; color: var(--craft-fg-strong) !important; }
+#solveit-file-tree-panel .solveit-tree-drop-target { background: var(--v-3) !important; box-shadow: inset 0 0 0 1.5px var(--v1) !important; color: var(--v2) !important; }
 #solveit-file-tree .solveit-tree-create { margin: 3px 4px 5px; }
 #solveit-file-tree details.solveit-tree-folder > .solveit-tree-create { margin-left: 14px; }
-#solveit-file-tree .solveit-tree-create input { height: auto; padding: 4px 6px; border-color: var(--craft-accent); background: var(--craft-recessed); font: inherit; }
-#solveit-file-tree .solveit-tree-create input[aria-invalid="true"] { border-color: var(--craft-red); }
-#solveit-tree-create-error:not(:empty) { margin-top: 4px; color: var(--craft-red); font-size: 11px; overflow-wrap: anywhere; }
+#solveit-file-tree .solveit-tree-create input { padding: 4px 6px; border-color: var(--v1); font: inherit; }
+#solveit-tree-create-error:not(:empty) { margin-top: 4px; color: var(--v1); font-size: 11px; overflow-wrap: anywhere; }
 
-/* ── File tree as a drawer & temp editor ── */
+.solveit-tree-menu { min-width: 170px; }
+.solveit-tree-upload-pop { position: fixed; z-index: 1100; width: 236px; margin: 0; padding: var(--space-1); font-size: 12px; box-shadow: var(--floating); }
+.solveit-tree-upload-head { --gap: 6px; flex-wrap: nowrap; margin-bottom: var(--space-2); }
+.solveit-tree-upload-dest { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px var(--font-mono); color: var(--n2); }
+.solveit-tree-upload-x { flex: 0 0 auto; --pad-block: 0px; --pad-inline: 4px; font-size: 15px; color: var(--n1); }
+.solveit-tree-upload-drop { padding: 12px 8px; margin-bottom: var(--space-2); border: 1px dashed var(--n-1); border-radius: var(--radius); background: var(--n-3); color: var(--n1); text-align: center; font-size: 11.5px; }
+.solveit-tree-upload-drop.dragover { border-color: var(--v1); background: var(--v-3); color: var(--v2); }
+.solveit-tree-upload-actions { --gap: 6px; flex-wrap: nowrap; }
+.solveit-tree-upload-actions button { flex: 1 1 0%; }
+
+#solveit-temp-editor { z-index: 1000; padding-top: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; background: var(--n-3); color: var(--n2); }
+html.craft-temp-editor-open #solveit-file-tree-panel.open { position: fixed; inset-block: 0; left: 0; height: auto; z-index: 1010; }
+#solveit-temp-editor .solveit-temp-editor-bar { flex: 0 0 36px; flex-wrap: nowrap; justify-content: space-between; padding: 0 12px; background: var(--n-2); border-bottom: 1px solid var(--n-1); }
+#solveit-temp-editor .solveit-temp-editor-bar button { font-size: 1.35rem; }
+#solveit-temp-editor iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--n-3); }
+
+/* ── File tree mobile drawer & temp editor ───────────────────────────── */
 html.craft-mobile #solveit-file-tree-panel {
-  position: fixed; top: 0; left: 0; bottom: 0;
-  z-index: 980;
-  flex: none; height: auto;
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 980; flex: none; height: auto;
   width: min(86vw, 380px); min-width: 0; max-width: none;
   padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(72px + env(safe-area-inset-bottom, 0px)) 10px;
   resize: none; overflow-y: auto; overscroll-behavior: contain;
-  transform: translateX(-105%); transition: transform .2s ease, visibility .2s;
-  box-shadow: none;
+  transform: translateX(-105%); transition: transform .2s ease, visibility .2s; box-shadow: none;
 }
-html.craft-mobile #solveit-file-tree-panel.open { transform: none; box-shadow: 8px 0 32px #000a; }
+html.craft-mobile #solveit-file-tree-panel.open { transform: none; box-shadow: var(--floating); }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-resizer { display: none; }
-html.craft-mobile #solveit-file-tree-panel > header { flex-wrap: wrap; gap: 2px; }
+html.craft-mobile #solveit-file-tree-panel > header { flex-wrap: wrap; --gap: 2px; }
 html.craft-mobile #solveit-file-tree-panel > header strong { font-size: 15px; margin-right: auto; }
-html.craft-mobile #solveit-file-tree-panel > header :is(button, a) { min-width: 40px; min-height: 40px; margin-left: 0; font-size: 1.35rem; border-radius: 6px; }
-html.craft-mobile #solveit-file-tree-panel > header :is(button, a):active { background: var(--craft-hover); }
+html.craft-mobile #solveit-file-tree-panel > header :is(button, a[button]) { min-width: 40px; min-height: 40px; font-size: 1.3rem; }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-shortcut,
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-rootbar-hint { display: none; }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-appname { font-size: 15px; }
@@ -916,23 +945,19 @@ html.craft-mobile #solveit-file-tree .solveit-tree-row {
   -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 html.craft-mobile #solveit-file-tree .solveit-tree-row:hover { background: transparent; }
-html.craft-mobile #solveit-file-tree .solveit-tree-row:active { background: var(--craft-hover); }
+html.craft-mobile #solveit-file-tree .solveit-tree-row:active { background: var(--tint); }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-icon { width: 20px; height: 20px; max-width: 20px; max-height: 20px; flex-basis: 20px; margin-right: 10px; }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-upload { width: 36px; height: 36px; opacity: 1; pointer-events: auto; }
-html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-more {
-  display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
-  width: 40px; height: 36px; margin-left: 2px; padding: 0; border: 0; border-radius: 6px;
-  background: transparent; color: var(--craft-muted); font-size: 20px; line-height: 1; cursor: pointer;
-}
+html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-more { display: inline-flex; flex: 0 0 auto; width: 40px; height: 36px; margin-left: 2px; color: var(--n1); font-size: 20px; }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-rootbar .solveit-tree-row-upload { margin-left: auto; }
 html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-more:active,
-html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-upload:active { background: var(--craft-hover); color: var(--craft-accent); }
+html.craft-mobile #solveit-file-tree-panel .solveit-tree-row-upload:active { color: var(--v1); }
 html.craft-mobile #solveit-file-tree { padding-bottom: 24px; }
 html.craft-mobile #solveit-file-tree .solveit-tree-create input { font-size: 16px; padding: 8px 10px; }
 html.craft-mobile #solveit-tree-create-error:not(:empty) { font-size: 13px; }
 html.craft-mobile .solveit-tree-upload-pop { width: min(320px, calc(100vw - 24px)); padding: 12px; font-size: 14px; }
 html.craft-mobile .solveit-tree-upload-dest { font-size: 13px; }
-html.craft-mobile .solveit-tree-upload-x { font-size: 22px; padding: 4px 8px; }
+html.craft-mobile .solveit-tree-upload-x { font-size: 22px; --pad-block: 4px; --pad-inline: 8px; }
 html.craft-mobile .solveit-tree-upload-drop { padding: 16px 10px; font-size: 13px; }
 html.craft-mobile .solveit-tree-upload-actions button { padding: 11px 8px; font-size: 14px; }
 html.craft-mobile #solveit-temp-editor { padding-top: env(safe-area-inset-top, 0px); }
@@ -942,12 +967,9 @@ html.craft-mobile #solveit-temp-editor .solveit-temp-editor-bar button { min-wid
 
 /* %% ship/craft/07_cell_presentation.ipynb #86a51619 */
 /* ── Cell chains on Svelteit article.message ─────────────────────────── */
-main.notebook article.message.craft-chain-next { margin-bottom: 0 !important; padding-bottom: 0 !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
-main.notebook article.message.craft-chain-prev { margin-top: 0 !important; padding-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+main.notebook article.message.craft-chain-next { margin-bottom: 10px !important; }
+main.notebook article.message.craft-chain-prev { margin-top: 0 !important; }
 main.notebook article.message:not(.craft-chain-next) { margin-bottom: 18px !important; }
-main.notebook article.message[data-type="code"].craft-chain-next { margin-bottom: 8px !important; }
-main.notebook article.message.craft-chain-prev .pane.input { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
-main.notebook article.message.craft-chain-next .pane:last-of-type { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 
 /* Dot-prompt with a reply hides its input; a bare `.` stays visible and selectable. */
 main.notebook article.message.dot-prompt-response .pane.input { display: none; }
@@ -963,6 +985,7 @@ body > .craft-action-trigger {
   background: transparent; border: 0; color: var(--craft-muted); font-size: 18px; line-height: 18px; cursor: pointer;
   opacity: 0.65; transition: opacity .12s ease, color .12s ease;
 }
+body > .craft-action-trigger[hidden], html.craft-mobile body > .craft-action-trigger { display: none !important; }
 body > .craft-action-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) { opacity: 1; color: var(--craft-fg-strong); }
 .craft-action-trigger:focus-visible { opacity: 1 !important; pointer-events: auto !important; outline: 2px solid var(--craft-accent) !important; outline-offset: 1px !important; }
 .craft-action-hdr { padding: 4px 10px 2px; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--craft-meta-fg, var(--craft-muted)); pointer-events: none; }
@@ -1017,29 +1040,119 @@ main.notebook article.message .pane.craft-part-collapsed {
 .craft-part-restore:focus-visible { outline: 1px solid var(--craft-accent); }
 
 /* ── Cell state indicators (Pinned, Exported, Hidden) & inset:0 focus/edit rings ── */
-main.notebook article.message[data-craft-pinned] .pane.input { box-shadow: inset 3px 0 0 var(--craft-amber); }
-main.notebook article.message[data-craft-exported] .pane.input { box-shadow: inset 3px 0 0 var(--craft-cyan); }
-main.notebook article.message[data-craft-pinned][data-craft-exported] .pane.input { box-shadow: inset 3px 0 0 var(--craft-amber), inset 6px 0 0 var(--craft-cyan); }
-main.notebook article.message[data-craft-pinned] > .message-id::before { content: "pinned · "; color: var(--craft-amber); font-weight: 600; }
-main.notebook article.message[data-craft-exported] > .message-id::after { content: " · export"; color: var(--craft-cyan); font-weight: 600; }
+main.notebook article.message[data-craft-pinned] { --craft-pin-c: oklch(from var(--v1, var(--craft-amber)) l c var(--hue-warning, 75)); }
+main.notebook article.message[data-craft-exported] { --craft-exp-c: oklch(from var(--v1, var(--craft-cyan)) l c var(--hue-info, 210)); }
+main.notebook article.message:is([data-craft-pinned], [data-craft-exported]) .pane.input { position: relative; }
+main.notebook article.message:is([data-craft-pinned], [data-craft-exported]) .pane.input::before {
+  content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3.5px; border-radius: 999px;
+  pointer-events: none; z-index: 5; background: var(--craft-pin-c, var(--craft-exp-c));
+}
+main.notebook article.message[data-craft-pinned][data-craft-exported] .pane.input::before {
+  width: 3px; background: var(--craft-pin-c); box-shadow: 5px 0 0 var(--craft-exp-c);
+}
+main.notebook article.message:is([data-craft-pinned], [data-craft-exported]) .pane.input > .message-body {
+  padding-inline-start: 10px;
+  background-image: linear-gradient(90deg, color-mix(in oklab, var(--craft-pin-c, var(--craft-exp-c)) 11%, transparent), transparent 48%);
+}
+main.notebook article.message[data-craft-pinned][data-craft-exported] .pane.input > .message-body { padding-inline-start: 14px; }
+main.notebook article.message[data-craft-pinned] > .message-id::before,
+main.notebook article.message[data-craft-exported] > .message-id::after {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px;
+  font-size: 10px; font-weight: 600; letter-spacing: .02em; line-height: 1.2; vertical-align: middle;
+}
+main.notebook article.message[data-craft-pinned] > .message-id::before {
+  content: "Pinned"; margin-inline-end: 5px; color: var(--craft-pin-c);
+  background: color-mix(in oklab, var(--craft-pin-c) 15%, transparent);
+  border: 1px solid color-mix(in oklab, var(--craft-pin-c) 40%, transparent);
+}
+main.notebook article.message[data-craft-exported] > .message-id::after {
+  content: "Export"; margin-inline-start: 5px; color: var(--craft-exp-c);
+  background: color-mix(in oklab, var(--craft-exp-c) 15%, transparent);
+  border: 1px solid color-mix(in oklab, var(--craft-exp-c) 40%, transparent);
+}
 main.notebook article.message.skipped { opacity: 0.76; transition: opacity 0.15s ease; }
 main.notebook article.message.skipped:is(:hover, :focus-within, .selected, [aria-current="true"]) { opacity: 0.94; }
 main.notebook article.message.skipped .pane.input { border-left: 2px dashed var(--craft-muted-soft); }
 
-html:not(.craft-mobile) section.messages > article.message { position: relative; border-radius: 6px; transition: box-shadow .12s ease, background-color .12s ease; }
+section.messages > article.message { position: relative; border-radius: var(--radius, 6px); transition: box-shadow .12s ease, background-color .12s ease; }
 @media (hover: hover) {
   html:not(.craft-mobile) section.messages > article.message:not(.selected, [aria-current="true"], [data-c2-editing="true"], [data-md-editing="true"], .edited):hover { box-shadow: inset 0 0 0 1px var(--craft-hover-ring); }
   html:not(.craft-mobile) section.messages > article.message:is(.selected, [aria-current="true"]) + article.message:not(.selected, [aria-current="true"]):hover { box-shadow: none; background-color: var(--craft-row-hover); }
 }
-html:not(.craft-mobile) section.messages > article.message:is(.selected, [aria-current="true"])::after {
-  content: ""; position: absolute; inset: 0; border: 1.5px solid var(--craft-sel-ring); border-radius: inherit;
-  box-shadow: 0 0 0 3px var(--craft-sel-glow); pointer-events: none; z-index: 4;
+section.messages > article.message[aria-current="true"]:not(.selected)::after {
+  content: ""; position: absolute; inset: 0; border: 1.5px solid color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 65%, transparent); border-radius: inherit;
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 14%, transparent); pointer-events: none; z-index: 4;
 }
-html:not(.craft-mobile) section.messages > article.message:is([data-c2-editing="true"], [data-md-editing="true"], .edited) { z-index: 3; }
-html:not(.craft-mobile) section.messages > article.message:is([data-c2-editing="true"], [data-md-editing="true"], .edited)::after {
+section.messages > article.message.selected {
+  background-color: color-mix(in oklab, var(--v-3, var(--craft-accent)) 32%, transparent) !important;
+}
+section.messages > article.message.selected::after {
+  content: ""; position: absolute; inset: 0; border: 1.5px solid var(--v1, var(--craft-sel-ring)); border-radius: inherit;
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 22%, transparent); pointer-events: none; z-index: 4;
+}
+section.messages > article.message.selected[aria-current="true"]::after {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 30%, transparent);
+}
+section.messages > article.message:is([data-c2-editing="true"], [data-md-editing="true"], .edited) { z-index: 3; }
+section.messages > article.message:is([data-c2-editing="true"], [data-md-editing="true"], .edited)::after {
   content: ""; position: absolute; inset: 0; border: 1.5px solid var(--craft-edit-ring); border-radius: inherit;
   box-shadow: 0 0 0 3px var(--craft-edit-glow); pointer-events: none; z-index: 6;
 }
+
+/* Transient agent-writing spinner at the end of active prompt cells */
+@keyframes craft-prompt-spin { to { transform: rotate(360deg); } }
+main.notebook article.message[data-type="prompt"] .pane.input > .message-body { position: relative; }
+main.notebook article.message[data-type="prompt"]:is([data-streaming], [data-running="true"]) .pane.input > .message-body::after,
+main.notebook article.message[data-type="prompt"]:has(.status.running, [data-streaming]) .pane.input > .message-body::after {
+  content: ""; position: absolute; right: 6px; bottom: 4px; width: 14px; height: 14px;
+  border: 2px solid color-mix(in oklab, var(--craft-accent) 25%, transparent);
+  border-top-color: oklch(from var(--v1, var(--craft-accent)) l c var(--craft-prompt-hue, 260));
+  border-radius: 50%; pointer-events: none; z-index: 6;
+  animation: craft-prompt-spin .75s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  main.notebook article.message[data-type="prompt"]:is([data-streaming], [data-running="true"]) .pane.input > .message-body::after,
+  main.notebook article.message[data-type="prompt"]:has(.status.running, [data-streaming]) .pane.input > .message-body::after { animation-duration: 2s; }
+}
+
+/* ── Centered desktop layout, hover heading gutter & proportional heading code ── */
+html.craft-svelteit:not(.craft-mobile):not(.craft-wide-layout) main.notebook section.messages {
+  max-width: none; width: 100%; margin-inline: 0;
+  padding-inline: calc(max(0px, (100% - 980px) / 2) + clamp(20px, 4vw, 44px)); box-sizing: border-box;
+}
+html.craft-svelteit:not(.craft-mobile) main.notebook section.messages::-webkit-scrollbar { width: 6px; height: 6px; }
+html.craft-svelteit:not(.craft-mobile) main.notebook section.messages::-webkit-scrollbar-track { background: transparent; }
+html.craft-svelteit:not(.craft-mobile) main.notebook section.messages::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--craft-muted) 28%, transparent); border-radius: 999px;
+}
+html.craft-svelteit:not(.craft-mobile) main.notebook section.messages::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--craft-muted) 55%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  html.craft-svelteit:not(.craft-mobile) main.notebook section.messages {
+    scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--craft-muted) 28%, transparent) transparent;
+  }
+}
+html.craft-svelteit:not(.craft-mobile) main.notebook article.message > button.heading-toggle {
+  top: 8px !important; left: -28px !important; width: 22px !important; height: 22px !important;
+  border-radius: 5px; color: var(--n1, var(--craft-muted));
+  transition: opacity .14s ease, color .12s ease, background-color .12s ease;
+}
+html.craft-svelteit:not(.craft-mobile) main.notebook article.message:has(> .pane.input h1) > button.heading-toggle { top: 14px !important; }
+html.craft-svelteit:not(.craft-mobile) main.notebook article.message:has(> .pane.input h2) > button.heading-toggle { top: 11px !important; }
+html.craft-svelteit:not(.craft-mobile) main.notebook article.message:has(> .pane.input h3) > button.heading-toggle { top: 9px !important; }
+@media (hover: hover) {
+  html.craft-svelteit:not(.craft-mobile) main.notebook article.message > button.heading-toggle:not([aria-expanded="false"]) { opacity: 0; }
+  html.craft-svelteit:not(.craft-mobile) main.notebook article.message:is(:hover, :focus-within) > button.heading-toggle { opacity: 0.85; }
+  html.craft-svelteit:not(.craft-mobile) main.notebook article.message > button.heading-toggle:is(:hover, :focus-visible) {
+    opacity: 1; color: var(--v1, var(--craft-accent)); background: var(--craft-hover);
+  }
+  html.craft-svelteit:not(.craft-mobile) main.notebook article.message > button.heading-toggle[aria-expanded="false"] { opacity: 0.9 !important; }
+}
+@media (max-width: 900px) {
+  html.craft-svelteit:not(.craft-mobile) main.notebook article.message > button.heading-toggle { left: -18px !important; }
+}
+main.notebook article.message :is(h1, h2, h3, h4, h5, h6) code { font-size: 0.85em !important; }
 /* Mobile touch targets */
 html.craft-mobile .craft-action-menu::backdrop { background: #0009; }
 html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { padding: 6px 10px; font-size: 13px; }
@@ -1088,27 +1201,41 @@ html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { pa
 :is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane [data-mtype="code"]) table tfoot th { font-weight: 600; }
 :is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane [data-mtype="code"]) table caption { caption-side: bottom; padding: 0.35em 0.75em; color: var(--craft-muted); font-size: 0.875em; text-align: start; }
 html.craft-mobile :is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane [data-mtype="code"]) table { max-height: 60dvh; }
+main.notebook article.message :is(.message-pane, .message-body, [prose]) { min-width: 0; max-width: 100%; }
+html.craft-mobile main.notebook article.message .message-body table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box; }
 
 /* %% ship/craft/09_cell_insertion.ipynb #fc377b4a */
 .craft-desk-edge { display: none; }
 html.craft-desk-grabbing, html.craft-desk-grabbing * { cursor: grabbing !important; }
 html:not(.craft-mobile) .craft-desk-edge {
   display: flex; align-items: center; justify-content: center; position: fixed; left: 50%; z-index: 110;
-  width: 96px; height: 20px; padding: 0; border: 0 !important; background: transparent !important;
+  width: 120px; height: 18px; padding: 0; border: 0 !important; background: transparent !important;
   outline: none !important; box-shadow: none !important; appearance: none; -webkit-appearance: none;
   transform: translate(-50%, -50%); pointer-events: auto; user-select: none; cursor: grab;
+}
+html:not(.craft-mobile) .craft-desk-edge::before {
+  content: ""; position: absolute; left: 8px; right: 8px; top: 50%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--n-1, var(--craft-border)) 12%, var(--n-1, var(--craft-border)) 88%, transparent);
+  opacity: 0; pointer-events: none; transition: opacity .12s ease, background .12s ease;
+}
+html:not(.craft-mobile) .craft-desk-edge[data-host-hover="true"]::before { opacity: .45; }
+html:not(.craft-mobile) .craft-desk-edge:is(:hover, :focus-visible, [data-active="true"])::before {
+  opacity: 1;
+  background: linear-gradient(90deg, transparent, var(--v1, var(--craft-accent)) 14%, var(--v1, var(--craft-accent)) 86%, transparent);
 }
 html:not(.craft-mobile) .craft-desk-edge:is(:hover, :focus, :focus-visible, :active, [data-active="true"]) { border: 0 !important; background: transparent !important; outline: none !important; box-shadow: none !important; }
 html:not(.craft-mobile) .craft-desk-edge::-moz-focus-inner { border: 0; padding: 0; }
 html:not(.craft-mobile) .craft-desk-edge-pill {
-  display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 9px; border-radius: 999px;
-  background: var(--craft-surface); border: 1px solid var(--craft-accent-border); color: var(--craft-accent);
-  box-shadow: 0 2px 8px #0008; opacity: 0;
+  position: relative; z-index: 1;
+  display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 8px; border-radius: 999px;
+  background: var(--n-2, var(--craft-surface)); border: 1px solid var(--n-1, var(--craft-border)); color: var(--n1, var(--craft-muted));
+  font-size: 11px; line-height: 1; box-shadow: 0 1px 4px #0005; opacity: 0;
   transition: opacity .12s ease, transform .1s ease, background .1s ease, border-color .1s ease, color .1s ease;
 }
-html:not(.craft-mobile) .craft-desk-edge[data-host-hover="true"] .craft-desk-edge-pill { opacity: .52; }
+html:not(.craft-mobile) .craft-desk-edge[data-host-hover="true"] .craft-desk-edge-pill { opacity: .55; }
 html:not(.craft-mobile) .craft-desk-edge:is(:hover, :focus-visible, [data-active="true"]) .craft-desk-edge-pill {
-  opacity: 1; background: var(--craft-border-soft); border-color: var(--craft-accent); color: var(--craft-fg-strong); transform: scale(1.06);
+  opacity: 1; background: color-mix(in oklab, var(--v-3, var(--craft-surface)) 55%, var(--n-2, var(--craft-surface)));
+  border-color: var(--v1, var(--craft-accent)); color: var(--n2, var(--craft-fg-strong)); transform: scale(1.04);
 }
 html:not(.craft-mobile) .craft-desk-edge-kind { display: inline-flex; align-items: center; opacity: .85; }
 html:not(.craft-mobile) .craft-desk-edge.craft-desk-edge-float[hidden], html:not(.craft-mobile) .craft-desk-seam[hidden] { display: none !important; }
@@ -1146,10 +1273,6 @@ html.craft-cm6-svelteit section.messages > p.empty { display: none !important; }
 #craft-empty-add .craft-empty-add-btns { justify-content: center; flex-wrap: wrap; }
 #craft-empty-add button { gap: 5px; height: auto; padding: 7px 12px; font-size: 13px; }
 #craft-empty-add button svg { color: var(--craft-accent); }
-#craft-empty-add[data-compact] { flex-direction: row; margin: 16px auto 72px; padding: 4px 6px; max-width: fit-content; background: transparent; border-color: transparent; box-shadow: none; opacity: .72; transition: opacity .15s ease; }
-#craft-empty-add[data-compact]:is(:hover, :focus-within) { opacity: 1; }
-#craft-empty-add[data-compact] .craft-empty-add-label { display: none; }
-#craft-empty-add[data-compact] button { padding: 5px 10px; font-size: 12px; }
 html.craft-mobile #craft-empty-add { margin: 32px auto; padding: 14px; max-width: 340px; }
 #craft-insert-preview-menu { position: fixed; inset: auto; right: 10px; top: 44px; margin: 0; }
 html.craft-cm6-svelteit #craft-insert-preview-menu { position-anchor: --craft-default-type; top: calc(anchor(bottom) + 6px); right: anchor(right); left: auto; position-try-fallbacks: flip-block, flip-inline; }
@@ -1175,7 +1298,7 @@ article.message[data-type="code"] .pane.input.craft-c2-mounted [data-role="messa
   line-height: var(--craft-font-code-lh) !important;
   font-weight: var(--craft-font-code-weight) !important;
 }
-.craft-c2-host .cm-scroller { line-height: var(--craft-code-lh) !important; }
+.craft-c2-host .cm-scroller { line-height: var(--craft-font-code-lh) !important; }
 .craft-c2-host .cm-content { padding: var(--craft-cm-pad-y, 4px) 15px var(--craft-cm-pad-y, 4px) 0 !important; caret-color: var(--craft-fg); tab-size: 4; min-height: 18px; }
 .craft-c2-host .cm-line { padding: 0 0 0 4px !important; line-height: var(--craft-font-code-lh) !important; }
 /* Svelteit's static code has no inset, so the editor drops its padding and text keeps its place when editing starts. */
@@ -1313,20 +1436,21 @@ article.message.dot-prompt-response[data-md-editing="true"] .pane.input { displa
 main.notebook .craft-md-host.craft-md-prose .cm-editor { font-stretch: normal; }
 /* CodeMirror's `break-spaces` gives a line-end space width, which wraps a word earlier than the rendered view; `pre-wrap` lets it hang the way the view does. */
 main.notebook .craft-md-host.craft-md-prose .cm-content { white-space: pre-wrap !important; }
-main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-h { padding-block: 0 !important; font-weight: var(--weight1) !important; line-height: 1.4 !important; }
-main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-h1 { font-size: 2.25em !important; font-weight: 800 !important; line-height: 1.1 !important; }
-main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-h2 { font-size: 1.5em !important; font-weight: 700 !important; line-height: 1.3 !important; }
+main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-h { padding-top: 0 !important; padding-bottom: calc(var(--craft-prose) * 0.15) !important; font-weight: var(--weight1) !important; line-height: 1.4 !important; }
+main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-h1 { font-size: 2.25em !important; font-weight: 800 !important; line-height: 1.1 !important; padding-bottom: calc(var(--craft-prose) * 0.4) !important; }
+main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-h2 { font-size: 1.5em !important; font-weight: 700 !important; line-height: 1.3 !important; padding-bottom: calc(var(--craft-prose) * 0.25) !important; }
 main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-h3 { font-size: 1.25em !important; }
 main.notebook .craft-md-host.craft-md-prose .cm-line:is(.craft-md-h4, .craft-md-h5, .craft-md-h6) { font-size: 1em !important; color: var(--craft-fg-strong) !important; }
 main.notebook .craft-md-host.craft-md-prose .craft-md-inline-code { font-weight: var(--weight1); color: inherit; background: var(--color-surface); border-radius: var(--radius-1); padding: 0.1em 0.3rem; }
 /* The quote bar is a background, so a gap above the line (`--craft-gap`) stays outside it, as the view's margin does. */
 main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-quote-line { border-left: 0 !important; padding-left: calc(.25rem + 1em) !important; background: linear-gradient(var(--color-border), var(--color-border)) 0 100% / .25rem calc(100% - var(--craft-gap, 0px)) no-repeat; font-style: italic; font-weight: 500; color: inherit; }
-/* Vertical layout: the gap the view puts above each block, and no height for the blank source lines it drops. */
+/* Vertical layout: list-item spacing and collapsed continuation lines for rendered table/math widgets. */
 main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-gap { padding-top: var(--craft-gap, 0px) !important; }
 main.notebook .craft-md-host.craft-md-prose .cm-line.craft-md-blank { height: 0; overflow: hidden; }
 /* List markers hang in the indent, as the view's markers sit outside the item text. */
-main.notebook .craft-md-host.craft-md-prose :is(.craft-md-bullet, .craft-md-list-hang) { display: inline-block; box-sizing: border-box; width: 2.075em; margin-left: -2.075em; padding-right: .375em; text-align: right; }
-main.notebook article.message .craft-md-host.craft-md-prose :is(.craft-md-bullet, .craft-md-list-num) { color: oklch(from var(--v1) l c var(--message-hue)); font-weight: inherit; opacity: 1; }
+main.notebook .craft-md-host.craft-md-prose :is(.craft-md-bullet, .craft-md-list-hang) { display: inline-block; box-sizing: border-box; width: 1.7em; margin-left: -1.7em; padding-right: .35em; text-align: right; white-space: nowrap; }
+main.notebook article.message .craft-md-host.craft-md-prose :is(.craft-md-bullet, .craft-md-list-num, .craft-md-list-hang),
+main.notebook article.message .craft-md-host.craft-md-prose :is(.craft-md-bullet, .craft-md-list-num, .craft-md-list-hang) * { color: oklch(from var(--v1) l c var(--message-hue)) !important; font-weight: inherit; font-variant-numeric: lining-nums; opacity: 1; }
 /* Rendered display math: an inline block, so CodeMirror's cursor helpers beside the widget add no empty lines around it; the line's gap stands in for KaTeX's margin. */
 main.notebook .craft-md-host.craft-md-prose .cm-line > .math.display { display: inline-block; width: 100%; vertical-align: top; }
 main.notebook .craft-md-host.craft-md-prose .math.display .katex-display { margin: 0; }
@@ -1402,8 +1526,7 @@ html.craft-mobile .craft-md-host.craft-md-mono { --craft-mono-lh: 1.4; --craft-c
    top/bottom cell-edge drag-to-insert bulges, bottom-sheet menus, slide-in file
    drawer, tap-to-open top nav (housing the view toggle), and reading ergonomics.
    ──────────────────────────────────────────────────────────────────────── */
-#craft-mbar, #craft-scroll-bottom,
-.craft-edge-bulge { display: none; }
+html:not(.craft-mobile) :is(#craft-mbar, #craft-scroll-bottom, .craft-edge-bulge) { display: none !important; }
 .craft-mobile-backdrop { display: none; position: fixed; inset: 0; }
 
 @layer craft-mobile {
@@ -1428,7 +1551,8 @@ html.craft-mobile.craft-mobile-editing main.notebook { padding-bottom: var(--cra
 html.craft-mobile main.notebook pre, html.craft-mobile main.notebook code { line-height: 1.4 !important; }
 html.craft-mobile main.notebook section.messages { padding-top: 12px !important; padding-bottom: 68px !important; }
 html.craft-mobile main.notebook article.message { min-width: 0; max-width: 100%; border-radius: 0 !important; }
-html.craft-mobile main.notebook article.message:not(.craft-chain-next) { margin-bottom: 18px !important; }
+html.craft-mobile main.notebook article.message.craft-chain-next { margin-bottom: 14px !important; }
+html.craft-mobile main.notebook article.message:not(.craft-chain-next) { margin-bottom: 20px !important; }
 html.craft-mobile main.notebook [prose] :is(img, video, canvas, svg:not([width])) { max-width: 100%; height: auto; }
 html.craft-mobile main.notebook :is(iframe, .jp-OutputArea, .output_html) { max-width: 100%; }
 html.craft-mobile .craft-action-trigger { min-width: 40px; min-height: 40px; }
@@ -1436,12 +1560,38 @@ html.craft-mobile :is(.hk-close, .craft-modal-x, .craft-bug-close) { min-width: 
 html.craft-mobile :is(.hk-change, .craft-ctx-prev-tog) { min-height: 40px; padding-inline: 12px; }
 html.craft-mobile #craft-font-modal :is(input, select) { font-size: 16px !important; min-height: 40px !important; }
 
+/* ── Mobile selected, editing & multi-select cell cues ── */
+html.craft-mobile main.notebook article.message { position: relative; }
+html.craft-mobile main.notebook article.message:is(.selected, [aria-current="true"]) {
+  box-shadow: inset 3px 0 0 var(--v1, var(--craft-accent));
+  background: color-mix(in srgb, var(--v1, var(--craft-accent)) 6%, transparent);
+}
+html.craft-mobile main.notebook article.message:is([data-c2-editing="true"], [data-md-editing="true"], .edited) {
+  box-shadow: inset 3px 0 0 var(--craft-edit-ring, var(--craft-accent));
+  background: color-mix(in srgb, var(--craft-edit-ring, var(--craft-accent)) 8%, transparent);
+}
+html.craft-mobile.craft-mobile-select main.notebook article.message[data-id]::after {
+  content: ""; position: absolute; top: 8px; right: 8px; z-index: 4;
+  width: 22px; height: 22px; border-radius: 999px; box-sizing: border-box;
+  border: 2px solid var(--craft-muted); background: var(--craft-bg);
+  display: grid; place-items: center; font: 700 13px/1 var(--craft-prose-family); color: #fff;
+  pointer-events: none;
+}
+html.craft-mobile.craft-mobile-select main.notebook article.message[data-id]:is(.selected, [aria-current="true"])::after {
+  content: "✓"; border-color: var(--craft-accent); background: var(--craft-accent);
+}
+
+/* ── Mobile touch targets (>= 36px) ── */
+html.craft-mobile main.notebook button.heading-toggle { min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+html.craft-mobile header.notebook-header :is(button, a) { min-width: 36px; min-height: 36px; }
+html.craft-mobile header.notebook-header button.connection::before { inset: -15px; }
+
 /* %% ship/craft/12_mobile.ipynb #dcf12f8d */
 /* ── Top/bottom brace-style cell-edge bulges & drag-to-insert picker ── */
 html.craft-mobile .craft-edge-bulge {
   display: flex; align-items: center; justify-content: center;
   position: absolute; left: 50%; z-index: 110;
-  width: 56px; height: 28px; padding: 0; border: 0; background: transparent;
+  width: 52px; height: 20px; padding: 0; border: 0; background: transparent;
   outline: none !important; box-shadow: none !important;
   appearance: none; -webkit-appearance: none;
   box-sizing: border-box;
@@ -1454,17 +1604,37 @@ html.craft-mobile .craft-edge-bulge:is(:hover, :focus, :focus-visible, :active) 
   background: transparent !important; border: 0 !important;
 }
 html.craft-mobile .craft-edge-bulge::-moz-focus-inner { border: 0; padding: 0; }
-html.craft-mobile .craft-edge-bulge[data-edge="above"] { top: -14px; align-items: flex-end; padding-bottom: 12px; }
-html.craft-mobile .craft-edge-bulge[data-edge="below"] { bottom: -14px; align-items: flex-start; padding-top: 12px; }
+html.craft-mobile .craft-edge-bulge[data-edge="above"] { top: -18px; align-items: flex-end; padding-bottom: 0; }
+html.craft-mobile .craft-edge-bulge[data-edge="below"] { bottom: -18px; align-items: flex-start; padding-top: 0; }
 /* Svelteit: the bulges stay on <body> and anchor to the cell that JS marks with data-craft-bulge. */
 html.craft-mobile article.message[data-craft-bulge] { anchor-name: --craft-bulge-cell; }
 html.craft-mobile body > .craft-edge-bulge { position: fixed; position-anchor: --craft-bulge-cell; left: clamp(28px, anchor(center), calc(100vw - 28px)); bottom: auto; position-visibility: anchors-visible; }
-html.craft-mobile body > .craft-edge-bulge[data-edge="above"] { top: clamp(4px, calc(anchor(top) - 14px), calc(100dvh - 32px)); }
-html.craft-mobile body > .craft-edge-bulge[data-edge="below"] { top: clamp(4px, calc(anchor(bottom) - 14px), calc(100dvh - 32px)); }
+html.craft-mobile body > .craft-edge-bulge[data-edge="above"] { top: clamp(2px, calc(anchor(top) - 18px), calc(100dvh - 26px)); }
+html.craft-mobile body > .craft-edge-bulge[data-edge="below"] { top: clamp(2px, calc(anchor(bottom) - 2px), calc(100dvh - 26px)); }
 html.craft-mobile .craft-edge-bulge svg { display: block; overflow: visible; transition: transform .12s ease; }
-html.craft-mobile .craft-edge-bulge .craft-edge-stroke {
-  fill: none; stroke: oklch(62.3% 0.214 259.815); stroke-width: 2; stroke-linecap: round;
+html.craft-mobile .craft-edge-bulge {
+  --craft-bulge-stroke: color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 65%, transparent);
+  --craft-bulge-glow: color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 14%, transparent);
+  --craft-bulge-glow-w: 5.5;
 }
+html.craft-mobile .craft-edge-bulge[data-state="selected"] {
+  --craft-bulge-stroke: var(--v1, var(--craft-sel-ring));
+  --craft-bulge-glow: color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 22%, transparent);
+}
+html.craft-mobile .craft-edge-bulge[data-state="selected-cur"] {
+  --craft-bulge-stroke: var(--v1, var(--craft-sel-ring));
+  --craft-bulge-glow: color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 30%, transparent);
+  --craft-bulge-glow-w: 7.5;
+}
+html.craft-mobile .craft-edge-bulge[data-state="edit"] {
+  --craft-bulge-stroke: var(--craft-edit-ring);
+  --craft-bulge-glow: var(--craft-edit-glow);
+  --craft-bulge-glow-w: 7.5;
+}
+html.craft-mobile .craft-edge-bulge .craft-edge-glow { fill: none; stroke: var(--craft-bulge-glow); stroke-width: var(--craft-bulge-glow-w); stroke-linecap: butt; }
+html.craft-mobile .craft-edge-bulge .craft-edge-base { fill: var(--craft-bg); stroke: none; }
+html.craft-mobile .craft-edge-bulge .craft-edge-tint { fill: var(--craft-bulge-tint, transparent); stroke: none; }
+html.craft-mobile .craft-edge-bulge .craft-edge-stroke { fill: none; stroke: var(--craft-bulge-stroke); stroke-width: 1.5; stroke-linecap: butt; }
 html.craft-mobile .craft-edge-bulge[data-active="true"] .craft-edge-stroke { stroke: var(--craft-green); stroke-width: 2.5; }
 
 /* %% ship/craft/12_mobile.ipynb #9d851ab8 */
@@ -1477,7 +1647,7 @@ html.craft-mobile #craft-mbar {
 }
 html.craft-mobile #craft-mbar[data-mode="idle"] {
   left: 50%; right: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  width: fit-content; height: auto; padding: 4px 6px;
+  width: fit-content; max-width: calc(100vw - 16px); height: auto; padding: 4px 6px;
   border-radius: 999px;
   background: #16161ee6; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border: 1px solid #ffffff1c; box-shadow: 0 8px 28px #000a;
@@ -1488,7 +1658,7 @@ html.craft-mobile #craft-mbar[data-mode="idle"][data-hidden] {
   transform: translate(-50%, calc(100% + 28px));
   opacity: 0; pointer-events: none;
 }
-html.craft-mobile #craft-mbar[data-mode="edit"] {
+html.craft-mobile #craft-mbar:is([data-mode="edit"], [data-mode="select"]) {
   left: 0; right: 0; bottom: 0;
   height: var(--craft-mbar-space);
   padding: 0 4px env(safe-area-inset-bottom, 0px);
@@ -1498,7 +1668,9 @@ html.craft-mobile #craft-mbar[data-mode="edit"] {
 html.craft-mobile #craft-mbar .craft-mbar-row { display: none; align-items: stretch; gap: 4px; }
 html.craft-mobile #craft-mbar[data-mode="idle"] .craft-mbar-row[data-row="idle"] { display: flex; }
 html.craft-mobile #craft-mbar[data-mode="edit"] .craft-mbar-row[data-row="edit"] { display: flex; height: var(--craft-mbar-h); gap: 2px; }
+html.craft-mobile #craft-mbar[data-mode="select"] .craft-mbar-row[data-row="select"] { display: flex; align-items: center; height: var(--craft-mbar-h); gap: 4px; padding-inline: 6px; }
 html.craft-mobile #craft-mbar .craft-mbar-spacer { flex: 1 1 auto; }
+html.craft-mobile #craft-mbar .craft-mbar-count { font: 600 12px/1 var(--craft-prose-family); color: var(--craft-accent); padding: 0 6px; white-space: nowrap; }
 html.craft-mobile #craft-mbar button {
   display: flex; align-items: center; justify-content: center;
   border: 0; background: transparent; color: #a9b1d6;
@@ -1506,20 +1678,27 @@ html.craft-mobile #craft-mbar button {
   -webkit-tap-highlight-color: transparent; cursor: pointer;
 }
 html.craft-mobile #craft-mbar .craft-mbar-row[data-row="idle"] button {
-  flex: 0 0 auto; flex-direction: row; gap: 6px;
-  height: 38px; padding: 0 14px; border-radius: 999px;
+  flex: 0 0 auto; flex-direction: row; gap: 5px;
+  height: 38px; padding: 0 11px; border-radius: 999px;
 }
+html.craft-mobile #craft-mbar .craft-mbar-row[data-row="idle"] button.craft-mbar-icon { width: 38px; padding: 0; }
 html.craft-mobile #craft-mbar .craft-mbar-row[data-row="edit"] button {
-  flex: 0 0 76px; flex-direction: column; gap: 2px;
+  flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px;
   margin: 4px 0; padding: 0; border-radius: 8px; font-size: 10.5px;
 }
-html.craft-mobile #craft-mbar button[hidden] { display: none; }
+html.craft-mobile #craft-mbar .craft-mbar-row[data-row="select"] button {
+  flex: 0 0 auto; flex-direction: row; gap: 4px;
+  height: 36px; padding: 0 12px; border-radius: 8px; background: var(--craft-raised);
+}
+html.craft-mobile #craft-mbar [hidden] { display: none !important; }
 html.craft-mobile #craft-mbar button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 html.craft-mobile #craft-mbar button:active { background: var(--craft-hover); color: var(--craft-fg-strong); }
 html.craft-mobile #craft-mbar button[aria-pressed="true"],
 html.craft-mobile.craft-tree-open #craft-mbar button[data-act="files"] { color: var(--craft-accent); background: #7aa2f71c; }
 html.craft-mobile #craft-mbar button[data-act="run"] { background: #7aa2f726; color: var(--craft-accent); }
-html.craft-mobile #craft-mbar button[data-act="done"] { color: var(--craft-green); }
+html.craft-mobile #craft-mbar button[data-act="stop"] { color: var(--craft-muted); }
+html.craft-mobile #craft-mbar button[data-act="stop"][data-active] { background: color-mix(in srgb, var(--craft-red, #f7768e) 20%, transparent); color: var(--craft-red, #f7768e); }
+html.craft-mobile #craft-mbar button:is([data-act="done"], [data-act="select-done"]) { color: var(--craft-green); }
 
 /* ── Jump-to-bottom floating button ── */
 html.craft-mobile #craft-scroll-bottom {
@@ -1662,11 +1841,12 @@ html.craft-batch-open #craft-ab-recover { bottom: calc(62px + env(safe-area-inse
 }
 #craft-batch-bar[hidden] { display: none; }
 #craft-batch-bar[data-busy] { opacity: 0.65; pointer-events: none; }
-html.craft-mobile #craft-batch-bar { flex-wrap: wrap; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); border-radius: 12px; }
+html.craft-mobile #craft-batch-bar { flex-wrap: wrap; justify-content: center; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 16px); border-radius: 12px; }
 html.craft-batch-open section.messages { padding-bottom: 84px !important; }
 html.craft-batch-open #craft-empty-add { visibility: hidden; pointer-events: none; }
-.craft-batch-count { font-weight: 600; color: var(--craft-accent); padding: 0 4px; white-space: nowrap; }
-.craft-batch-type { width: 68px !important; min-width: 0 !important; height: 22px !important; padding: 0 18px 0 6px !important; font-size: 11px !important; }
+#craft-batch-bar :is(button, select) { white-space: nowrap; flex: none; }
+.craft-batch-count { font-weight: 600; color: var(--v1, var(--craft-accent)); padding: 0 6px; white-space: nowrap; flex: none; }
+.craft-batch-type { width: auto !important; min-width: 82px !important; height: 22px !important; padding: 0 22px 0 8px !important; font-size: 11px !important; }
 .craft-batch-x { margin-left: 2px; font-size: 15px !important; padding: 1px 5px !important; }
 .craft-toast-link { margin-left: 8px; color: var(--craft-accent); text-decoration: underline; font-weight: 600; }
 
@@ -1904,6 +2084,7 @@ html.craft-mobile .craft-bug-actions { position: sticky; bottom: 0; background: 
 .craft-bug-status.err { color: var(--craft-red, #f7768e); }
 .craft-bug-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .craft-bug-actions button { padding: 6px 14px !important; font-size: 12.5px !important; height: auto !important; border-radius: 6px !important; }
+.craft-bug-clear { margin-right: auto; }
 .craft-bug-menu-lbl { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; font-size: 12px; }
 .craft-bug-att { margin: 4px 0 8px; }
 .craft-bug-att-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }

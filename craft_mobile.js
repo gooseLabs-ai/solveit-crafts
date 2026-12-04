@@ -1,5 +1,5 @@
 /* %% ship/craft/12_mobile.ipynb #83f4bb08 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mb_bar": "<nav id=\"craft-mbar\" aria-label=\"Mobile toolbar\" data-mode=\"idle\"><div class=\"craft-mbar-row\" data-row=\"idle\"><button type=\"button\" data-act=\"nav\" aria-label=\"Menu\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h16M4 12h16M4 18h16\"></path></svg><span>Menu</span></button><button type=\"button\" data-act=\"files\" aria-label=\"Files\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z\"></path></svg><span>Files</span></button></div><div class=\"craft-mbar-row\" data-row=\"edit\"><button type=\"button\" data-act=\"tab\" aria-label=\"Tab\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12h13m-4-4 4 4-4 4M20 6v12\"></path></svg><span>Tab</span></button><span class=\"craft-mbar-spacer\"></span><button type=\"button\" data-act=\"run\" aria-label=\"Run\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 5v14l11-7z\"></path></svg><span>Run</span></button><button type=\"button\" data-act=\"done\" aria-label=\"Done\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"></path></svg><span>Done</span></button></div></nav>", "mb_backdrop": "<div id=\"craft-mobile-backdrop\" class=\"craft-mobile-backdrop\"></div>", "mb_jump_btn": "<button type=\"button\" aria-label=\"Jump to bottom\" id=\"craft-scroll-bottom\" name=\"craft-scroll-bottom\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14m-6-6 6 6 6-6\"></path></svg></button>", "mb_picker": "<div id=\"craft-edge-picker\" class=\"craft-type-picker\" popover=\"manual\" role=\"menu\" aria-label=\"Insert cell\"><div class=\"craft-type-picker-head craft-edge-picker-head\"></div><div class=\"craft-type-picker-opts craft-edge-picker-opts\"><button role=\"menuitem\" data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span></button><button role=\"menuitem\" data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span></button><button role=\"menuitem\" data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span></button><button role=\"menuitem\" data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span></button></div></div>", "mb_bulge_above": "<button type=\"button\" data-edge=\"above\" tabindex=\"-1\" aria-label=\"Insert cell above\" class=\"craft-edge-bulge\"><svg aria-hidden=\"true\" viewbox=\"0 0 36 10\" width=\"36\" height=\"10\"><path class=\"craft-edge-stroke\" d=\"M0 9 C9 9 12 1.5 18 1.5 C24 1.5 27 9 36 9\"></path></svg></button>", "mb_bulge_below": "<button type=\"button\" data-edge=\"below\" tabindex=\"-1\" aria-label=\"Insert cell below\" class=\"craft-edge-bulge\"><svg aria-hidden=\"true\" viewbox=\"0 0 36 10\" width=\"36\" height=\"10\"><path class=\"craft-edge-stroke\" d=\"M0 1 C9 1 12 8.5 18 8.5 C24 8.5 27 1 36 1\"></path></svg></button>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mb_bar": "<nav id=\"craft-mbar\" aria-label=\"Mobile toolbar\" data-mode=\"idle\"><div class=\"craft-mbar-row\" data-row=\"idle\"><button type=\"button\" data-act=\"nav\" aria-label=\"Menu\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h16M4 12h16M4 18h16\"></path></svg><span>Menu</span></button><button type=\"button\" data-act=\"files\" aria-label=\"Files\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z\"></path></svg><span>Files</span></button><button type=\"button\" data-act=\"launcher\" aria-label=\"Launcher\" class=\"craft-mbar-icon\" title=\"Launcher\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.35-4.35\"></path></svg></button><button type=\"button\" data-act=\"select\" aria-label=\"Select cells\" class=\"craft-mbar-icon\" title=\"Select cells\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"></path></svg></button><button type=\"button\" data-act=\"options\" aria-label=\"Cell options\" class=\"craft-mbar-icon\" title=\"Cell options\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0m5.8 0a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0m5.8 0a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0\"></path></svg></button><button type=\"button\" data-act=\"stop\" aria-label=\"Stop\" hidden><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 6h12v12H6z\"></path></svg><span>Stop</span></button></div><div class=\"craft-mbar-row\" data-row=\"edit\"><button type=\"button\" data-act=\"tab\" aria-label=\"Tab\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12h13m-4-4 4 4-4 4M20 6v12\"></path></svg><span>Tab</span></button><button type=\"button\" data-act=\"options\" aria-label=\"Options\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0m5.8 0a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0m5.8 0a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0\"></path></svg><span>Options</span></button><button type=\"button\" data-act=\"run\" aria-label=\"Run\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 5v14l11-7z\"></path></svg><span>Run</span></button><button type=\"button\" data-act=\"stop\" aria-label=\"Stop\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 6h12v12H6z\"></path></svg><span>Stop</span></button><button type=\"button\" data-act=\"done\" aria-label=\"Done\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"></path></svg><span>Done</span></button></div><div class=\"craft-mbar-row\" data-row=\"select\"><span class=\"craft-mbar-count\">0 selected</span><span class=\"craft-mbar-spacer\"></span><button type=\"button\" data-act=\"range\" aria-label=\"Select range\">Range</button><button type=\"button\" data-act=\"select-all\" aria-label=\"Select all\">All</button><button type=\"button\" data-act=\"select-done\" aria-label=\"Done\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"></path></svg><span>Done</span></button></div></nav>", "mb_backdrop": "<div id=\"craft-mobile-backdrop\" class=\"craft-mobile-backdrop\"></div>", "mb_jump_btn": "<button type=\"button\" aria-label=\"Jump to bottom\" id=\"craft-scroll-bottom\" name=\"craft-scroll-bottom\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14m-6-6 6 6 6-6\"></path></svg></button>", "mb_picker": "<div id=\"craft-edge-picker\" class=\"craft-type-picker\" popover=\"manual\" role=\"menu\" aria-label=\"Insert cell\"><div class=\"craft-type-picker-head craft-edge-picker-head\"></div><div class=\"craft-type-picker-opts craft-edge-picker-opts\"><button role=\"menuitem\" data-type=\"Code\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16\"></path></svg><span>Code</span></button><button role=\"menuitem\" data-type=\"Note\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8\"></path></svg><span>Note</span></button><button role=\"menuitem\" data-type=\"Prompt\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01\"></path></svg><span>Prompt</span></button><button role=\"menuitem\" data-type=\"Raw\" type=\"button\" secondary data-size=\"sm\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 5h18v14H3z M7 9v6\"></path></svg><span>Raw</span></button></div></div>", "mb_bulge_above": "<button type=\"button\" data-edge=\"above\" tabindex=\"-1\" aria-label=\"Insert cell above\" class=\"craft-edge-bulge\"><svg aria-hidden=\"true\" viewbox=\"0 0 40 12\" width=\"40\" height=\"12\"><path class=\"craft-edge-glow\" d=\"M0 10.75 C10 10.75 13 2 20 2 C27 2 30 10.75 40 10.75\"></path><path class=\"craft-edge-base\" d=\"M0 10.75 C10 10.75 13 2 20 2 C27 2 30 10.75 40 10.75 L40 12 L0 12 Z\"></path><path class=\"craft-edge-tint\" d=\"M0 10.75 C10 10.75 13 2 20 2 C27 2 30 10.75 40 10.75 L40 12 L0 12 Z\"></path><path class=\"craft-edge-stroke\" d=\"M0 10.75 C10 10.75 13 2 20 2 C27 2 30 10.75 40 10.75\"></path></svg></button>", "mb_bulge_below": "<button type=\"button\" data-edge=\"below\" tabindex=\"-1\" aria-label=\"Insert cell below\" class=\"craft-edge-bulge\"><svg aria-hidden=\"true\" viewbox=\"0 0 40 12\" width=\"40\" height=\"12\"><path class=\"craft-edge-glow\" d=\"M0 1.25 C10 1.25 13 10 20 10 C27 10 30 1.25 40 1.25\"></path><path class=\"craft-edge-base\" d=\"M0 1.25 C10 1.25 13 10 20 10 C27 10 30 1.25 40 1.25 L40 0 L0 0 Z\"></path><path class=\"craft-edge-tint\" d=\"M0 1.25 C10 1.25 13 10 20 10 C27 10 30 1.25 40 1.25 L40 0 L0 0 Z\"></path><path class=\"craft-edge-stroke\" d=\"M0 1.25 C10 1.25 13 10 20 10 C27 10 30 1.25 40 1.25\"></path></svg></button>"});
 
 /* %% ship/craft/12_mobile.ipynb #87343c83 */
 (() => { /* iife:mobileBar */
@@ -8,13 +8,15 @@ window.craftMobileBar?.disable();
   const CORE = window.__craftCMCore;
   if (!CORE?.features?.isEnabled?.('mobile-bar')) return;
   const root = document.documentElement;
-  const {SOLVEIT, primaryCell, cellId, getCellEl, normId, selectCell: coreSelectCell, mountTpl, qs, qsa, on, patch, rafOnce, onDomChange, sleep, notify} = CORE;
+  const {SOLVEIT, primaryCell, allCells, selectedCells, clearSelection, cellId, getCellEl, normId, selectCell: coreSelectCell, mountTpl, qs, qsa, on, patch, rafOnce, onDomChange, sleep, notify} = CORE;
   const ac = new AbortController(), sig = {signal: ac.signal}, cap = {capture: true, signal: ac.signal}, pas = {passive: true, signal: ac.signal};
   const bar = mountTpl('mb_bar'), backdrop = mountTpl('mb_backdrop'), jumpBtn = mountTpl('mb_jump_btn');
   const picker = mountTpl('mb_picker'), bulgeAbove = mountTpl('mb_bulge_above'), bulgeBelow = mountTpl('mb_bulge_below');
 
   const dialog = () => qs(SOLVEIT.sel.dialog);
   const navEl = () => qs('header.notebook-header');
+  const isRunning = () => !!(qs(SOLVEIT.sel.running) || qs('article.message .status.running, article.message [data-streaming], article.message[data-running="true"]'));
+  let selectMode = false;
 
   /* Which inline editor (if any) owns the keyboard right now. */
   const editing = () => {
@@ -29,24 +31,59 @@ window.craftMobileBar?.disable();
   };
   const setBarHidden = hidden => {
     const hide = !!hidden && bar.dataset.mode === 'idle' &&
+      !selectMode &&
       !root.classList.contains('craft-nav-open') &&
       !window.solveitFileTree?.isOpen?.();
     bar.toggleAttribute('data-hidden', hide);
     jumpBtn.toggleAttribute('data-dock-hidden', hide);
   };
+  const toggleCellSelection = cell => {
+    if (!cell?.isConnected) return;
+    if (!cell.classList.toggle('selected')) {
+      cell.removeAttribute('aria-current');
+      const rest = selectedCells();
+      if (rest.length) rest[rest.length - 1].setAttribute('aria-current', 'true');
+    } else {
+      qsa('[aria-current="true"]').forEach(c => c.removeAttribute('aria-current'));
+      cell.setAttribute('aria-current', 'true');
+    }
+    window.craftStruct?.syncBatchBar?.();
+    syncMode();
+  };
+  const setSelectMode = (on, seedCell = null) => {
+    selectMode = !!on;
+    root.classList.toggle('craft-mobile-select', selectMode);
+    if (selectMode) {
+      closeEditors();
+      if (seedCell?.isConnected) {
+        if (!seedCell.classList.contains('selected')) toggleCellSelection(seedCell);
+        else { seedCell.setAttribute('aria-current', 'true'); window.craftStruct?.syncBatchBar?.(); }
+      }
+      setBarHidden(false);
+    }
+    syncMode();
+  };
   const syncMode = () => {
-    const ed = editing();
-    bar.dataset.mode = ed ? 'edit' : 'idle';
+    const ed = editing(), running = isRunning();
+    if (ed && selectMode) { selectMode = false; root.classList.remove('craft-mobile-select'); }
+    bar.dataset.mode = ed ? 'edit' : selectMode ? 'select' : 'idle';
     root.classList.toggle('craft-mobile-editing', !!ed);
-    if (ed) setBarHidden(false);
+    if (ed || selectMode) setBarHidden(false);
     scheduleBulges();
-    const run = qs('[data-act="run"]', bar);
+    const run = qs('[data-row="edit"] [data-act="run"]', bar);
     const runnable = ed && (ed.kind === 'code' || (ed.kind === 'prompt' && ed.part !== 'out'));
     run.hidden = !runnable;
     if (runnable) {
       const label = ed.kind === 'prompt' ? 'Send' : 'Run';
       qs('span', run).textContent = label; run.setAttribute('aria-label', label);
     }
+    qs('[data-row="edit"] [data-act="stop"]', bar)?.toggleAttribute('data-active', running);
+    const idleStop = qs('[data-row="idle"] [data-act="stop"]', bar);
+    if (idleStop) { idleStop.hidden = !running; idleStop.toggleAttribute('data-active', running); }
+    const idleOpts = qs('[data-row="idle"] [data-act="options"]', bar);
+    if (idleOpts) idleOpts.hidden = !primaryCell();
+    const cnt = qs('.craft-mbar-count', bar);
+    if (cnt) cnt.textContent = `${selectedCells().length} selected`;
     syncJump();
   };
   let modeTimer = null;
@@ -98,7 +135,7 @@ window.craftMobileBar?.disable();
     return cells.find(el => el.dataset.c2Editing === 'true' || el.dataset.mdEditing === 'true') || null;
   };
   const syncBulges = () => {
-    if (!mounted) return;
+    if (!mounted || selectMode) { detachBulges(); return; }
     const container = dialog();
     if (!container) { detachBulges(); return; }
     const cells = qsa(SOLVEIT.sel.cellWithId).filter(el => !el.hidden && el.getClientRects().length);
@@ -109,6 +146,16 @@ window.craftMobileBar?.disable();
       if (target) {
         target.dataset.craftBulge = ''; document.body.append(bulgeAbove, bulgeBelow);
         bulgeHost = target;
+      }
+    }
+    if (target) {
+      const isEd = target.matches('[data-c2-editing="true"], [data-md-editing="true"], .edited');
+      const state = isEd ? 'edit' : target.classList.contains('selected') ? (target.getAttribute('aria-current') === 'true' ? 'selected-cur' : 'selected') : 'current';
+      const cs = getComputedStyle(target), bg = cs.backgroundColor, v1 = cs.getPropertyValue('--v1').trim();
+      for (const b of [bulgeAbove, bulgeBelow]) {
+        b.dataset.state = state;
+        b.style.setProperty('--craft-bulge-tint', bg);
+        if (v1) b.style.setProperty('--v1', v1); else b.style.removeProperty('--v1');
       }
     }
   };
@@ -225,9 +272,25 @@ window.craftMobileBar?.disable();
     if (open) setBarHidden(false);
   };
 
+  const stopExecution = async () => {
+    stopFollow?.();
+    const btn = qs(SOLVEIT.sel.running);
+    if (btn) { btn.click(); return; }
+    if (window.solveitHotkeys?.run?.('si-stop')) return;
+    if (CORE.sv?.kid) await fetch(`${SOLVEIT.api.rustyKernels}/${CORE.sv.kid}/interrupt`, {method: 'POST', credentials: 'same-origin'}).catch(() => {});
+  };
+
   const actions = {
     nav: () => toggleNav(),
     files: () => { toggleNav(false); setBarHidden(false); window.solveitFileTree?.toggle(false); },
+    launcher: () => { toggleNav(false); setBarHidden(false); window.craftLauncher?.open?.(); },
+    select: () => { toggleNav(false); setSelectMode(!selectMode, primaryCell()); },
+    options: btn => {
+      const ed = editing(), cell = (ed && getCellEl(ed.id)) || primaryCell();
+      if (!cell) return notify('Select a cell first.');
+      toggleNav(false);
+      window.craftActionMenus?.openFor?.(cell, btn);
+    },
     tab: () => { const ed = editing(); if (ed) pressTab(ed); },
     run: () => {
       const ed = editing();
@@ -237,11 +300,26 @@ window.craftMobileBar?.disable();
       else return;
       followCell(ed.id);
     },
+    stop: stopExecution,
     done: () => {
       const ed = editing();
       if (!ed) return;
       if (ed.kind === 'code') window.craftC2.exit(ed.id); else window.craftMd.exit(ed.key);
     },
+    range: () => {
+      const cells = allCells({visible: true}), idxs = selectedCells().map(c => cells.indexOf(c)).filter(i => i >= 0);
+      if (idxs.length < 2) return notify('Tap a second cell to select a range.');
+      for (let i = Math.min(...idxs); i <= Math.max(...idxs); i++) cells[i].classList.add('selected');
+      window.craftStruct?.syncBatchBar?.(); syncMode();
+    },
+    'select-all': () => {
+      const cells = allCells({visible: true});
+      if (!cells.length) return;
+      if (selectedCells().length >= cells.length) clearSelection();
+      else { cells.forEach(c => c.classList.add('selected')); cells[cells.length - 1].setAttribute('aria-current', 'true'); }
+      window.craftStruct?.syncBatchBar?.(); syncMode();
+    },
+    'select-done': () => setSelectMode(false),
   };
   const onBarMouseDown = e => { if (e.target.closest('button')) e.preventDefault(); };  // keep the editor (and soft keyboard) focused
   const onBarClick = e => {
@@ -318,6 +396,13 @@ window.craftMobileBar?.disable();
     if (!(t instanceof Element) || t.closest(INTERACTIVE_SEL)) return;
     const cell = t.closest(SOLVEIT.sel.cellWithId);
     if (!cell) return;
+    if (selectMode) {
+      guardedTapCell = cell; clearTimeout(guardClearTimer);
+      guardClearTimer = setTimeout(() => { guardedTapCell = null; }, 800);
+      e.stopPropagation();
+      toggleCellSelection(cell);
+      return;
+    }
     const editingOther = isEditingOther(cell);
     if (cell.matches(SOLVEIT.sel.primaryCell) && !editingOther) return;
     guardedTapCell = cell;
@@ -356,12 +441,31 @@ window.craftMobileBar?.disable();
   };
   on(document, 'pointerdown', onDocPointerDown, cap);
 
-  /* Observe DOM updates for: temp editor auto-close, selected cell changes, scroller changes. */
+  /* Observe DOM updates for: temp editor auto-close, selected cell changes, running state, scroller changes. */
   const onDomMut = () => {
     if (!mounted) return;
     if (window.craftMobile?.active() && qs('#solveit-temp-editor[open], #solveit-temp-editor.open') && window.solveitFileTree?.isOpen?.()) window.solveitFileTree.close();
     bindScroller();
     scheduleBulges();
+    scheduleMode();
+  };
+
+  /* Long-press (~450ms) on a cell in idle mode enters multi-select seeded with that cell. */
+  let lpTimer = 0, lpStart = null;
+  const cancelLp = () => { clearTimeout(lpTimer); lpTimer = 0; lpStart = null; };
+  const onLpDown = e => {
+    if (!mounted || selectMode || editing() || e.pointerType === 'mouse' && e.button !== 0) return;
+    const t = e.target;
+    if (!(t instanceof Element) || t.closest(INTERACTIVE_SEL)) return;
+    const cell = t.closest(SOLVEIT.sel.cellWithId);
+    if (!cell) return;
+    cancelLp();
+    lpStart = {x: e.clientX, y: e.clientY};
+    lpTimer = setTimeout(() => { lpTimer = 0; setSelectMode(true, cell); }, 450);
+  };
+  const onLpMove = e => {
+    if (!lpTimer || !lpStart) return;
+    if (Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 10) cancelLp();
   };
 
   /* Soft keyboard: lift the bar above it when the browser only shrinks the visual viewport. */
@@ -381,22 +485,28 @@ window.craftMobileBar?.disable();
   on(document, 'focusin focusout', place, cap);
   on(document, 'focusin focusout', scheduleMode, cap);
 
+  const offActionMenu = window.craftActionMenus?.registerProvider?.(ctx => {
+    if (!mounted || ctx.isOutput || !ctx.cell) return [];
+    return [{label: selectMode ? 'Exit multi-select' : 'Select multiple cells', onClick: () => setSelectMode(!selectMode, ctx.cell)}];
+  });
+
   let mounted = false, offMount = null, offDom = null;
   const mount = active => {
     if (active && !mounted) {
       document.body.append(backdrop, bar, jumpBtn, picker);
-      offMount = on(window, {mousedown: onWinMouseDown, mouseup: onWinTapFinish, click: onWinTapFinish}, true);
-      offDom = onDomChange(onDomMut, {attrs: ['class', 'aria-current', 'data-c2-editing', 'data-md-editing', 'hidden'], delay: 0});
+      offMount = on(window, {mousedown: onWinMouseDown, mouseup: onWinTapFinish, click: onWinTapFinish, pointerdown: onLpDown, pointermove: onLpMove, pointerup: cancelLp, pointercancel: cancelLp}, true);
+      offDom = onDomChange(onDomMut, {attrs: ['class', 'aria-current', 'data-c2-editing', 'data-md-editing', 'data-running', 'data-streaming', 'hidden'], delay: 0});
       mounted = true; bindScroller(); syncMode(); place(); syncBulges();
     } else if (!active && mounted) {
-      guardedTapCell = null; clearTimeout(guardClearTimer);
+      guardedTapCell = null; clearTimeout(guardClearTimer); cancelLp();
       offMount?.(); offMount = null;
       offDom?.(); offDom = null;
       closePicker(); detachBulges();
       bar.remove(); backdrop.remove(); jumpBtn.remove(); picker.remove();
       toggleNav(false);
       offScroll?.(); offScroll = null; scrollerEl = null;
-      root.classList.remove('craft-mobile-editing');
+      selectMode = false;
+      root.classList.remove('craft-mobile-editing', 'craft-mobile-select');
       mounted = false;
     }
   };
@@ -407,8 +517,9 @@ window.craftMobileBar?.disable();
   window.craftMobileBar = {
     __loaded: true,
     addCell,
+    setSelectMode,
     disable() {
-      offChange?.(); mount(false); clearTimeout(modeTimer); scheduleBulges.cancel();
+      offChange?.(); offActionMenu?.(); mount(false); clearTimeout(modeTimer); scheduleBulges.cancel();
       ac.abort();
       root.style.removeProperty('--craft-kb');
       delete window.craftMobileBar;

@@ -102,10 +102,11 @@ window.craftInlineNote?.disable?.();
     pointerEdit: {
       ignoreSel: 'a, button, summary, input, select, textarea, label, [role="button"], .craft-md-host, .craft-c2-host, .copy-wrap > button',
       resolveTarget: e => {
-        const body = e.target.closest?.(`article.message:is([data-type="note"],[data-type="prompt"],[data-type="raw"]) .pane.input ${SOLVEIT.sel.msgBody}`);
-        const content = body?.querySelector(SOLVEIT.sel.msgContent);
+        const pane = e.target.closest?.('article.message:is([data-type="note"],[data-type="prompt"],[data-type="raw"]) .pane.input');
+        const body = pane?.querySelector(SOLVEIT.sel.msgBody);
+        const content = body && (body.matches(SOLVEIT.sel.msgContent) ? body : body.querySelector(SOLVEIT.sel.msgContent));
         if (!content) return null;
-        const el = body.closest(SOLVEIT.sel.cell);
+        const el = pane.closest(SOLVEIT.sel.cell);
         if (!managesPart(el, 'in')) return null;
         const kind = getKind(el, 'in');
         return {
@@ -164,23 +165,10 @@ window.craftInlineNote?.disable?.();
     const tableLineDeco = Decoration.line({class: 'craft-md-table-line'});
     const mathDeco = Decoration.mark({class: 'craft-md-math'});
     const headingLineDecos = [1, 2, 3, 4, 5, 6].map(n => Decoration.line({class: `craft-md-h craft-md-h${n}`}));
-    /* Svelteit's gap above a prose block, in its `--sp` unit (0.8em): set by the block's type, or by the heading before it. Tables keep CRAFT's 0.75em margin, and display math has KaTeX's 1em; each collapses with the next block's gap. A heading's em is its own size; other blocks use the prose size, because a code block's fence line has a smaller font. */
-    const BLOCK_GAP = {h1: 1.4, h2: 1.4, h3: 1.2, h4: 1.25, h5: 1.25, h6: 1.25, quote: 1.5};
-    const GAP_AFTER = {h1: 1.5, h2: 1, h3: .5, h4: .5, h5: .5, h6: .5};
-    const blockKind = name => {
-      const h = /Heading(\d)$/.exec(name);
-      return h ? `h${h[1]}` : {BulletList: 'list', OrderedList: 'list', Blockquote: 'quote', Table: 'table'}[name] || 'p';
-    };
     const MATH_BLOCK = /^(?:\$\$|\\\[)[ \t]*\n([\s\S]*?)\n[ \t]*(?:\$\$|\\\])$/;
-    const gapCss = (prev, kind) => {
-      const sp = GAP_AFTER[prev] ?? (prev === 'p' && kind === 'list' ? .25 : BLOCK_GAP[kind] ?? 1);
-      const own = {table: .75, math: Math.max(1, .8 * (GAP_AFTER[prev] ?? 0))}[kind] ?? .8 * sp;
-      const f = Math.max(own, {table: .75, math: 1}[prev] ?? 0);
-      return `calc(${/^h\d$/.test(kind) ? '1em' : 'var(--craft-prose)'} * ${+f.toFixed(3)})`;
-    };
-    const gapDeco = css => Decoration.line({class: 'craft-md-gap', attributes: {style: `--craft-gap: ${css}`}});
+    const listItemGapDeco = Decoration.line({class: 'craft-md-gap', attributes: {style: '--craft-gap: calc(var(--craft-prose) * .2)'}});
     const blankLineDeco = Decoration.line({class: 'craft-md-blank'});
-    const listHangDeco = Decoration.mark({class: 'craft-md-syntax craft-md-list-hang'});
+    const listHangDeco = Decoration.mark({class: 'craft-md-list-num craft-md-list-hang'});
     const listNumHangDeco = Decoration.mark({class: 'craft-md-list-num craft-md-list-hang'});
 
     class BulletWidget extends WidgetType {
@@ -320,6 +308,7 @@ window.craftInlineNote?.disable?.();
       const quoteLines = new Set();
       const tableLines = new Set();
       const fenceLines = new Set();
+      const listMarkEnds = new Set(), bareActiveListLines = new Set();
 
       const canReplace = (from, to) => {
         if (from >= to || from < 0 || to > doc.length) return false;
@@ -479,14 +468,20 @@ window.craftInlineNote?.disable?.();
                 return;
               }
               const markText = doc.sliceString(ref.from, ref.to);
-              /* On Svelteit the marker and its spaces hang in the list indent (see the layout pass below). */
-              let end = ref.to;
-              while (end < line.to && doc.sliceString(end, end + 1) === ' ') end++;
+              const hasSpace = ref.to < line.to && doc.sliceString(ref.to, ref.to + 1) === ' ';
+              listMarkEnds.add(ref.to);
+              if (!hasSpace && activeLines.has(line.number)) {
+                bareActiveListLines.add(line.number);
+                return;
+              }
+              /* Hang only the marker itself and hide at most the single separator space so extra typed spaces never shift the marker. */
+              const sepEnd = hasSpace ? ref.to + 1 : ref.to;
               if (markText === '-' || markText === '*' || markText === '+') {
-                if (!activeLines.has(line.number)) addReplace(ref.from, end, bulletDeco);
-                else addMark(ref.from, end, listHangDeco);
+                if (!activeLines.has(line.number)) addReplace(ref.from, sepEnd, bulletDeco);
+                else { addMark(ref.from, ref.to, listHangDeco); if (hasSpace) addReplace(ref.to, sepEnd, hideDeco); }
               } else {
-                addMark(ref.from, end, listNumHangDeco);
+                addMark(ref.from, ref.to, listNumHangDeco);
+                if (hasSpace) addReplace(ref.to, sepEnd, hideDeco);
               }
               return;
             }
@@ -641,31 +636,26 @@ window.craftInlineNote?.disable?.();
             multiSpaceRe.lastIndex = 0;
             while ((m = multiSpaceRe.exec(line.text))) {
               const sf = line.from + m.index, st = sf + m[0].length;
-              if (!inCode(sf, st) && !selOverlaps(sf, st)) addReplace(sf + 1, st, hideDeco);
+              if (!listMarkEnds.has(sf) && !inCode(sf, st) && !selOverlaps(sf, st)) addReplace(sf + 1, st, hideDeco);
             }
           }
         }
       }
 
-      /* Svelteit: the view's gap above each block, no height for the blank lines it drops, and its indent per list level, so text keeps its place when editing starts. A blank line holding the cursor keeps its height. */
+      /* Render display math blocks, keep a closing table's bottom margin, and indent list items per level. */
         const lastLine = node => doc.lineAt(Math.max(node.from, node.to - 1)).number;
-        const hideBlanks = (from, to) => { for (let l = from; l < to; l++) if (!activeLines.has(l) && !doc.line(l).text.trim()) decos.push(blankLineDeco.range(doc.line(l).from)); };
         const blockStarts = new Set();
-        let prev = null, next = 1;
+        let lastNode = null, lastEnd = 0;
         for (let n = tree.topNode.firstChild; n; n = n.nextSibling) {
           const first = doc.lineAt(n.from).number, last = lastLine(n);
           const tex = n.name === 'Paragraph' ? MATH_BLOCK.exec(doc.sliceString(n.from, n.to))?.[1] : undefined;
-          const kind = tex === undefined ? blockKind(n.name) : 'math';
-          hideBlanks(next, first);
-          if (prev) decos.push(gapDeco(gapCss(prev, kind)).range(doc.line(first).from));
           /* A `$$` or `\[` block shows rendered, in its opening line, unless the cursor is on one of its lines. */
           if (tex !== undefined) showRendered(first, last, new MathWidget(tex, true));
           blockStarts.add(first);
-          prev = kind; next = last + 1;
+          lastNode = n.name; lastEnd = last;
         }
-        hideBlanks(next, doc.lines + 1);
         /* The view keeps a closing table's bottom margin. */
-        if (prev === 'table') decos.push(Decoration.line({attributes: {style: 'padding-bottom: calc(var(--craft-prose) * .75) !important'}}).range(doc.line(next - 1).from));
+        if (lastNode === 'Table') decos.push(Decoration.line({attributes: {style: 'padding-bottom: calc(var(--craft-prose) * .75) !important'}}).range(doc.line(lastEnd).from));
         const depth = new Map();
         tree.iterate({enter(ref) {
           if (ref.name !== 'ListItem') return;
@@ -673,12 +663,13 @@ window.craftInlineNote?.disable?.();
           for (let p = ref.node; p; p = p.parent) if (p.name === 'ListItem') d++;
           const first = doc.lineAt(ref.from).number;
           for (let l = first; l <= lastLine(ref.node); l++) depth.set(l, d);
-          if (!blockStarts.has(first)) decos.push(gapDeco('calc(var(--craft-prose) * .2)').range(doc.line(first).from));
+          if (!blockStarts.has(first)) decos.push(listItemGapDeco.range(doc.line(first).from));
         }});
         for (const [l, d] of depth) {
+          if (bareActiveListLines.has(l)) continue;
           const line = doc.line(l), indent = /^\s*/.exec(line.text)[0].length;
-          decos.push(Decoration.line({attributes: {style: `padding-left: calc(${d} * 2.075em) !important`}}).range(line.from));
-          if (indent) addReplace(line.from, line.from + indent, hideDeco);
+          decos.push(Decoration.line({attributes: {style: `padding-left: calc(${d} * 1.7em) !important`}}).range(line.from));
+          if (indent && !selOverlaps(line.from, line.from + indent)) addReplace(line.from, line.from + indent, hideDeco);
         }
 
       return Decoration.set(decos, true);

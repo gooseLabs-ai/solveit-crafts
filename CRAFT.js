@@ -1,4 +1,124 @@
-window.__craftBuild = 'a4da6a76ba25';
+window.__craftBuild = 'c7479dc0544e';
+/* %% ship/craft/01_theme_and_tokens.ipynb #94c76f33 */
+(() => {
+  window.craftTheme?.disable?.();
+  const STORE_KEY = 'craft-theme-settings-v1';
+  const readSaved = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { return null; } };
+  const writeSaved = v => { try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch {} };
+  const delSaved = () => { try { localStorage.removeItem(STORE_KEY); } catch {} };
+  const PRESETS = [
+    {id:'tokyo-vivid', name:'Tokyo Night Vivid', mode:'dark', hue:255, vibrancy:1.12, promptHue:255, replyHue:300, tintStrength:36, radius:0.5, relief:0.85, space:0.95,
+     s:{bg:'#161826', surface:'#1d2033', surfaceAlt:'#191c2d', recessed:'#10121d', raised:'#242840', hover:'#2c314e', border:'#313756', borderSoft:'#252a42', fg:'#dce1f5', fgStrong:'#ffffff', muted:'#98a4cf'}},
+    {id:'catppuccin-mocha', name:'Catppuccin Mocha', mode:'dark', hue:285, vibrancy:1.15, promptHue:265, replyHue:320, tintStrength:34, radius:0.6, relief:0.75, space:0.95,
+     s:{bg:'#1e1e2e', surface:'#252538', surfaceAlt:'#1b1b29', recessed:'#11111b', raised:'#313244', hover:'#3b3d54', border:'#45475a', borderSoft:'#313244', fg:'#cdd6f4', fgStrong:'#ffffff', muted:'#a6adc8'}},
+    {id:'rose-pine', name:'Rosé Pine', mode:'dark', hue:350, vibrancy:1.15, promptHue:350, replyHue:280, tintStrength:34, radius:0.55, relief:0.7, space:0.95,
+     s:{bg:'#191724', surface:'#211e30', surfaceAlt:'#1d1a2a', recessed:'#12101c', raised:'#2a273f', hover:'#35314f', border:'#403d52', borderSoft:'#2c283e', fg:'#e0def4', fgStrong:'#ffffff', muted:'#908caa'}},
+    {id:'nord-aurora', name:'Nord Aurora', mode:'dark', hue:210, vibrancy:1.15, promptHue:210, replyHue:295, tintStrength:34, radius:0.45, relief:0.8, space:0.95,
+     s:{bg:'#1e2430', surface:'#252c3b', surfaceAlt:'#212734', recessed:'#171c26', raised:'#2e3648', hover:'#374157', border:'#434c5e', borderSoft:'#31394a', fg:'#e5e9f0', fgStrong:'#ffffff', muted:'#9aa6bc'}},
+    {id:'dracula-pop', name:'Dracula Pop', mode:'dark', hue:310, vibrancy:1.25, promptHue:310, replyHue:255, tintStrength:38, radius:0.5, relief:0.85, space:0.95,
+     s:{bg:'#1c1d2b', surface:'#242638', surfaceAlt:'#202232', recessed:'#13141f', raised:'#2d3047', hover:'#383c59', border:'#44475a', borderSoft:'#32354a', fg:'#f2f2ec', fgStrong:'#ffffff', muted:'#9da5ce'}},
+    {id:'gruvbox', name:'Gruvbox', mode:'dark', hue:65, vibrancy:1.2, promptHue:65, replyHue:150, tintStrength:32, radius:0.35, relief:0.75, space:0.95,
+     s:{bg:'#1d2021', surface:'#282828', surfaceAlt:'#232323', recessed:'#141617', raised:'#32302f', hover:'#3c3836', border:'#504945', borderSoft:'#3c3836', fg:'#ebdbb2', fgStrong:'#fbf1c7', muted:'#bdae93'}},
+    {id:'crisp-light', name:'Crisp Light', mode:'light', hue:255, vibrancy:1.1, promptHue:255, replyHue:300, tintStrength:32, radius:0.5, relief:0.8, space:0.95,
+     s:{bg:'#fbfcff', surface:'#ffffff', surfaceAlt:'#f4f7fc', recessed:'#eef2f8', raised:'#f3f6fb', hover:'#e5ecf6', border:'#cfd8e6', borderSoft:'#e3e9f3', fg:'#181d27', fgStrong:'#0d1117', muted:'#525d70'}},
+    {id:'high-contrast', name:'High Contrast', mode:'dark', hue:225, vibrancy:1.35, promptHue:225, replyHue:305, tintStrength:42, radius:0.35, relief:1.0, space:0.95,
+     s:{bg:'#0a0c12', surface:'#121521', surfaceAlt:'#0e111b', recessed:'#050609', raised:'#1b2033', hover:'#252c45', border:'#4b5578', borderSoft:'#2f3752', fg:'#f5f7ff', fgStrong:'#ffffff', muted:'#b8c3e6'}},
+  ];
+  const SURF_MAP = [['bg','--craft-bg'],['surface','--craft-surface'],['surfaceAlt','--craft-surface-alt'],['recessed','--craft-recessed'],
+    ['raised','--craft-raised'],['hover','--craft-hover'],['border','--craft-border'],['borderSoft','--craft-border-soft'],
+    ['fg','--craft-fg'],['fgStrong','--craft-fg-strong'],['muted','--craft-muted']];
+  const byId = id => PRESETS.find(p => p.id === id) || PRESETS[0];
+  const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const fromPreset = p => ({preset:p.id, mode:p.mode, hue:p.hue, vibrancy:p.vibrancy, promptHue:p.promptHue, replyHue:p.replyHue, tintStrength:p.tintStrength, radius:p.radius, relief:p.relief, space:p.space});
+  const defaults = () => fromPreset(PRESETS[0]);
+  const load = () => {
+    const saved = readSaved();
+    return saved && typeof saved === 'object' ? {...defaults(), ...saved} : defaults();
+  };
+  const apply = (cfg = load()) => {
+    const p = byId(cfg.preset), html = document.documentElement, st = html.style;
+    const isDark = cfg.mode === 'system' ? !!(mq?.matches ?? true) : cfg.mode !== 'light';
+    html.classList.toggle('dark', isDark);
+    st.colorScheme = isDark ? 'dark' : 'light';
+    st.setProperty('--craft-hue', String(cfg.hue));
+    st.setProperty('--craft-vibrancy', String(cfg.vibrancy));
+    st.setProperty('--craft-prompt-hue', String(cfg.promptHue));
+    st.setProperty('--craft-reply-hue', String(cfg.replyHue));
+    st.setProperty('--craft-tint-strength', `${cfg.tintStrength}%`);
+    st.setProperty('--craft-radius', `${cfg.radius}rem`);
+    st.setProperty('--craft-relief', String(cfg.relief));
+    st.setProperty('--craft-space', `${cfg.space}rem`);
+    const useSurfaces = (p.mode === 'dark') === isDark;
+    for (const [k, cssVar] of SURF_MAP) {
+      if (useSurfaces) st.setProperty(cssVar, p.s[k]);
+      else st.removeProperty(cssVar);
+    }
+  };
+  const save = cfg => { writeSaved(cfg); apply(cfg); };
+  const reset = () => { delSaved(); const d = defaults(); apply(d); return d; };
+  const buildCss = (cfg = load()) => {
+    const p = byId(cfg.preset), lines = [':root {'];
+    lines.push(`  --craft-hue: ${cfg.hue};`, `  --craft-vibrancy: ${cfg.vibrancy};`,
+      `  --craft-prompt-hue: ${cfg.promptHue};`, `  --craft-reply-hue: ${cfg.replyHue};`,
+      `  --craft-tint-strength: ${cfg.tintStrength}%;`, `  --craft-radius: ${cfg.radius}rem;`,
+      `  --craft-relief: ${cfg.relief};`, `  --craft-space: ${cfg.space}rem;`);
+    for (const [k, cssVar] of SURF_MAP) lines.push(`  ${cssVar}: ${p.s[k]};`);
+    lines.push('}');
+    return lines.join('\n');
+  };
+  const onMq = () => { const c = load(); if (c.mode === 'system') apply(c); };
+  mq?.addEventListener?.('change', onMq);
+  if (readSaved()) apply(load());
+  window.__craftThemeEngine = {PRESETS, byId, fromPreset, defaults, load, apply, save, reset, buildCss};
+  const wire = () => {
+    const CORE = window.__craftCMCore;
+    if (!CORE || !CORE.features.init('theme-settings', 'Theme Settings', 'Presets, accent hue, vibrancy, and answerui geometry')) return;
+    const {qs, notify} = CORE;
+    const loadModal = () => CORE.loadAsset('craft_theme.js', 'craftTheme');
+    const mountBtn = () => {
+      const host = qs('header.notebook-header .global-actions');
+      if (!host || qs('#craft-theme-toggle')) return;
+      const btn = document.createElement('button');
+      btn.id = 'craft-theme-toggle'; btn.type = 'button'; btn.className = 'craft-nav-icon-btn';
+      btn.title = 'Theme settings (CRAFT + answerui)'; btn.setAttribute('aria-label', 'Theme settings');
+      btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>';
+      btn.addEventListener('click', () => loadModal().then(api => api?.open?.()));
+      host.insertBefore(btn, qs('#craft-mobile-toggle', host) || null);
+    };
+    mountBtn();
+    const obs = !qs('#craft-theme-toggle') ? new MutationObserver(() => { mountBtn(); if (qs('#craft-theme-toggle')) obs.disconnect(); }) : null;
+    obs?.observe(document.body, {childList: true, subtree: true});
+    const cyclePreset = () => {
+      const c = load(), idx = PRESETS.findIndex(p => p.id === c.preset);
+      const next = fromPreset(PRESETS[(idx + 1) % PRESETS.length]);
+      save(next); notify(`Theme: ${byId(next.preset).name}`);
+    };
+    const toggleMode = () => {
+      const c = load(), isDark = document.documentElement.classList.contains('dark');
+      const next = {...c, mode: isDark ? 'light' : 'dark'};
+      if (!isDark && byId(c.preset).mode === 'light') next.preset = 'tokyo-vivid';
+      if (isDark && byId(c.preset).mode === 'dark') next.preset = 'crisp-light';
+      save(next); notify(`Theme mode: ${next.mode}`);
+    };
+    window.__hotkeyRegister?.({id:'craft-theme-settings', label:'Theme settings (presets, colors & answerui)', group:'CRAFT · Appearance', combo:'', handler:() => { loadModal().then(a => a?.open?.()); return true; }});
+    window.__hotkeyRegister?.({id:'craft-theme-cycle', label:'Cycle theme preset', group:'CRAFT · Appearance', combo:'', handler:() => { cyclePreset(); return true; }});
+    window.__hotkeyRegister?.({id:'craft-theme-mode', label:'Toggle light / dark theme', group:'CRAFT · Appearance', combo:'', handler:() => { toggleMode(); return true; }});
+    window.__hotkeyRegister?.({id:'craft-theme-reset', label:'Reset theme to defaults', group:'CRAFT · Appearance', combo:'', handler:() => { reset(); notify('Theme reset to defaults.'); return true; }});
+    window.__craftThemeEngine = {...window.__craftThemeEngine, cyclePreset, toggleMode};
+    window.craftTheme = {
+      open: () => loadModal().then(a => a?.open?.()),
+      preset: id => { const n = fromPreset(byId(id)); save(n); return n; },
+      get: load, apply, reset, snippet: buildCss, presets: () => PRESETS.map(p => p.id),
+      disable() {
+        obs?.disconnect(); mq?.removeEventListener?.('change', onMq);
+        qs('#craft-theme-toggle')?.remove();
+        delete window.__craftThemeEngine; delete window.craftTheme;
+      },
+    };
+  };
+  window.__craftCMCore ? wire() : queueMicrotask(wire);
+})();
+
 /* %% ship/craft/03_hotkey_manager.ipynb #378fda2c */
 /* ── Hotkey manager bootstrap ──────────────────────────────────────
    The shared shortcut registry lives in hotkey_manager.js (served from
@@ -113,7 +233,7 @@ window.__craftCMCore?.disable?.();
       {tag: [t.string, t.special(t.string), t.docString], color: p.str},
       {tag: [t.regexp], color: p.re},
       {tag: [t.self, t.escape, t.number, t.integer, t.float, t.bool, t.null, t.atom, t.constant(t.variableName), t.propertyName, t.attributeName, t.standard(t.variableName), t.special(t.variableName), ...(codeOnly ? [] : [t.link, t.url])], color: p.num},
-      {tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.function(t.variableName)), t.className, t.definition(t.className), t.typeName, t.meta, t.annotation], color: p.fn},
+      {tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.function(t.variableName)), t.className, t.definition(t.className), t.typeName, ...(codeOnly ? [] : [t.meta]), t.annotation], color: p.fn},
       {tag: [t.tagName], color: p.tag},
       {tag: [t.invalid], color: p.inv, fontStyle: 'italic'},
     ];
@@ -450,7 +570,7 @@ const _composerUsers = new Set();
       document.addEventListener('dblclick', e => { if (e.target.closest?.('article.message') && !isInteractive(e)) { e.preventDefault(); e.stopPropagation(); } }, cap);
       document.addEventListener('mousedown', e => {
         if (e.button !== 0 || !(e.shiftKey || e.metaKey || e.ctrlKey) || !e.target.closest?.(SOLVEIT.sel.cellWithId) || isInteractive(e)) return;
-        if (e.shiftKey) e.preventDefault();
+        if (e.shiftKey || e.metaKey || e.ctrlKey) e.preventDefault();
         closeOtherEditors(null);
       }, cap);
       document.addEventListener('click', e => {
@@ -458,7 +578,7 @@ const _composerUsers = new Set();
         const hitCell = e.target.closest?.(SOLVEIT.sel.cellWithId);
         if (!hitCell) return;
         if (!e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) { _rangeAnchorId = cellId(hitCell); if (e.target === hitCell) selectCell(hitCell, {scroll: false}); return; }
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.target === hitCell) {
+        if ((e.metaKey || e.ctrlKey) && !e.shiftKey) {
           e.preventDefault(); e.stopPropagation();
           if (!hitCell.classList.toggle('selected')) hitCell.removeAttribute('aria-current');
           else { qsa('[aria-current="true"]').forEach(c => c.removeAttribute('aria-current')); hitCell.setAttribute('aria-current', 'true'); _rangeAnchorId = cellId(hitCell); }
@@ -1330,25 +1450,45 @@ function createInlineEditor(cfg) {
       if (activeKey === key) activeKey = null;
     }
 
+    const watchRender = (card, active) => {
+      const target = active && card?.querySelector(SOLVEIT.sel.msgBody);
+      if (!target) return {wait: () => Promise.resolve(), stop: () => {}};
+      let seen = false, resolve;
+      const obs = new MutationObserver(recs => {
+        if (recs.some(r => !r.target.closest?.('.craft-cm-host'))) { seen = true; obs.disconnect(); resolve?.(); }
+      });
+      obs.observe(target, {childList: true, subtree: true, characterData: true});
+      return {
+        wait: (ms = 400) => seen ? Promise.resolve() : new Promise(r => {
+          const t = setTimeout(() => { obs.disconnect(); r(); }, ms);
+          resolve = () => { clearTimeout(t); requestAnimationFrame(r); };
+        }),
+        stop: () => obs.disconnect(),
+      };
+    };
+
     async function onCellBlur(key) {
       if (blurringKeys.has(key)) return;
       const rec = views.get(key);
       cfg.beforeBlur?.(key, rec);
       if (!rec) return;
       blurringKeys.add(key);
+      const ref = rec.ref;
+      const el = getCellEl(keyToId(ref.key)), card = cfg.getCard(el, ref.key);
+      const content = rec.view.state.doc.toString();
+      const changed = content !== cfg.getText(el, ref.key);
+      const watch = watchRender(card, changed);
       try {
-        const ref = rec.ref;
-        const el = getCellEl(keyToId(ref.key)), card = cfg.getCard(el, ref.key);
         cfg.setEditing(ref.key, false, el, card);
         if (activeKey === ref.key) activeKey = null;
-        const content = rec.view.state.doc.toString();
         saveState(states, ref.key, rec);
         const saved = await saveCell(ref.key, content);
+        if (saved && changed) await watch.wait();
         const curKey = ref.key, cur = views.get(curKey);
         if (!cur || cur.view.hasFocus || activeKey === curKey) return;
         if (!saved || dirtyIds.has(curKey) || cfg.keepMounted?.(curKey, cur)) return;
         unmountCell(curKey);
-      } finally { blurringKeys.delete(key); }
+      } finally { watch.stop(); blurringKeys.delete(key); }
     }
 
     async function exitCell(key, {keepFocus = false} = {}) {
@@ -1635,7 +1775,7 @@ function createInlineEditor(cfg) {
       if (e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target.closest?.(pe.ignoreSel || DEFAULT_POINTER_IGNORE)) return;
       const cellEl = e.target.closest?.(SOLVEIT.sel.cellWithId);
-      if (!document.documentElement.classList.contains('craft-mobile') && cellEl && e.clientX - cellEl.getBoundingClientRect().left < 20) {
+      if (!document.documentElement.classList.contains('craft-mobile') && cellEl && e.clientX - cellEl.getBoundingClientRect().left < 18) {
         closeOtherEditors(null);
         return;
       }
@@ -2132,6 +2272,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
     anchorCell?.removeAttribute('data-action-host');
     anchorCell = next?.isConnected ? next : null;
     if (anchorCell) anchorCell.setAttribute('data-action-host', '');
+    t.hidden = !anchorCell;
   };
   const syncAnchor = next => {
     if (current || hoverCell === next) return false;
@@ -2166,11 +2307,15 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
   const menuCtl = mountMenu('action_menu', {signal: ac.signal, onClose() { const trigger = current; current = menuCell = null; trigger?.setAttribute('aria-expanded', 'false'); }});
   const menu = menuCtl.root;
   const close = (restore = false) => { const trigger = current; menuCtl.close(); if (restore && trigger?.isConnected) trigger.focus({preventScroll: true}); };
-  const position = trigger => { const r = trigger.getBoundingClientRect(); menuCtl.openAt(r.right - menu.offsetWidth, r.bottom + 4); };
-  const open = trigger => {
+  const position = trigger => {
+    const r = trigger.getBoundingClientRect();
+    const above = r.bottom + 4 + menu.offsetHeight > window.innerHeight - 8;
+    menuCtl.openAt(r.right - menu.offsetWidth, above ? r.top - menu.offsetHeight - 4 : r.bottom + 4);
+  };
+  const open = (trigger, targetCell = null) => {
     if (current === trigger) return close(true);
     close();
-    const cellEl = (hoverCell?.isConnected ? hoverCell : null) || primaryCell();
+    const cellEl = (targetCell?.isConnected ? targetCell : null) || (hoverCell?.isConnected ? hoverCell : null) || primaryCell();
     if (!cellEl) return;
     menuCell = cellEl; selectCell(cellEl, {scroll: false}); menu.replaceChildren();
     const cid = cellId(cellEl), ctx = {cell: cellEl, card: null, id: cid, isOutput: false, close};
@@ -2191,13 +2336,14 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
     }
     current = trigger;
     trigger.setAttribute('aria-expanded', 'true');
-    menu.setAttribute('aria-label', trigger.getAttribute('aria-label'));
+    menu.setAttribute('aria-label', trigger.getAttribute('aria-label') || 'Cell actions');
     menu.showPopover();
     position(trigger);
     requestAnimationFrame(() => menu.querySelector('[role="menuitem"]:not(:disabled)')?.focus({preventScroll: true}));
   };
   const t = mountTpl('action_trigger');
   t.setAttribute('aria-label', 'Cell actions');
+  t.hidden = true;
   on(t, {
     click: e => { e.stopPropagation(); open(t); },
     keydown: e => { if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); open(t); } },
@@ -2226,6 +2372,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
   window.craftActionMenus = {
     sync: () => {},
     close,
+    openFor: (cell, anchor) => open(anchor || t, cell),
     registerProvider(fn) { providers.add(fn); return () => providers.delete(fn); },
     disable() {
       close();
@@ -2603,9 +2750,9 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
       scroller?.classList.add('craft-insert-preview');
       window.craftMobile?.reposition?.();
     }
-    if (scroller && scroller.lastElementChild !== emptyAdd) scroller.append(emptyAdd);
-    else if (!scroller && emptyAdd.isConnected) emptyAdd.remove();
-    if (scroller) emptyAdd.toggleAttribute('data-compact', allCells().some(c => !c.hidden && !c.classList.contains('craft-omitted')));
+    const showEmpty = scroller && !allCells().some(c => !c.hidden && !c.classList.contains('craft-omitted'));
+    if (showEmpty) { if (scroller.lastElementChild !== emptyAdd) scroller.append(emptyAdd); }
+    else if (emptyAdd.isConnected) emptyAdd.remove();
   };
   const choose = name => {
     select(name);
@@ -2769,12 +2916,21 @@ window.__craftCfg = Object.assign(window.__craftCfg || {}, {"cell_types": ["Code
     if (!hostCell?.isConnected || hostCell.matches('[data-c2-editing="true"], [data-md-editing="true"]')) { hAbove.hidden = hBelow.hidden = true; return; }
     const r = hostCell.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) { hAbove.hidden = hBelow.hidden = true; return; }
-    const cx = Math.round(r.left + r.width / 2) + 'px';
-    hBelow.style.left = cx; hBelow.style.top = Math.round(r.bottom) + 'px'; hBelow.dataset.hostHover = 'true'; hBelow.hidden = false;
-    let isFirstVis = false;
-    for (const c of hostCell.parentElement?.children || []) if (c.matches?.(SOLVEIT.sel.cell) && CORE.isCellVisible(c)) { isFirstVis = c === hostCell; break; }
+    let firstVis = null, seenHost = false, nextVis = null;
+    for (const c of hostCell.parentElement?.children || []) {
+      if (!c.matches?.(SOLVEIT.sel.cell) || !CORE.isCellVisible(c)) continue;
+      if (!firstVis) firstVis = c;
+      if (seenHost) { nextVis = c; break; }
+      if (c === hostCell) seenHost = true;
+    }
+    const isFirstVis = firstVis === hostCell;
+    const cx = Math.round(r.left + r.width / 2) + 'px', w = Math.round(r.width) + 'px';
+    const belowY = nextVis ? Math.round((r.bottom + nextVis.getBoundingClientRect().top) / 2) : Math.round(r.bottom + 9);
+    Object.assign(hBelow.style, {left: cx, width: w, top: belowY + 'px'});
+    hBelow.dataset.hostHover = 'true'; hBelow.hidden = false;
     if (isFirstVis) {
-      hAbove.style.left = cx; hAbove.style.top = Math.round(r.top) + 'px'; hAbove.dataset.hostHover = 'true'; hAbove.hidden = false;
+      Object.assign(hAbove.style, {left: cx, width: w, top: Math.round(r.top - 9) + 'px'});
+      hAbove.dataset.hostHover = 'true'; hAbove.hidden = false;
     } else { hAbove.hidden = true; hAbove.removeAttribute('data-host-hover'); }
   };
   const detachHandles = () => { for (const h of [hAbove, hBelow]) { h.hidden = true; h.removeAttribute('data-host-hover'); } hostCell = null; };
@@ -5765,25 +5921,77 @@ window.craftNavRef = {
   const {SOLVEIT, on, notify, notifyErr, fetchJson, isDark, cellId, primaryCell, cellMtype} = CORE;
   const ac = new AbortController(), sig = {signal: ac.signal};
 
-  /* Stale-file check: compare the build stamps the page loaded with the server's (throttled per session). */
-  const assetUrl = name => [...document.querySelectorAll('link[href], script[src]')].map(e => e.href || e.src).find(u => new URL(u).pathname.endsWith('/' + name));
-  const STALE_TS_KEY = 'craft-diag:stale-ts', STALE_TTL_MS = 300_000;
+  /* Stale-file check, CSS self-heal, and automatic cache refresh on new CRAFT deploys. */
+  const isSvelteit = () => location.pathname.startsWith('/svelteit') || !!document.querySelector('main.notebook');
+  const endsWith = (u, name) => { try { return new URL(u).pathname.endsWith('/' + name); } catch { return false; } };
+  const assetUrl = name => [...document.querySelectorAll('link[href], script[src]')].map(e => e.href || e.src).find(u => endsWith(u, name));
+  const cssLinks = () => [...document.querySelectorAll('link[rel="stylesheet"][href]')].filter(el => endsWith(el.href, 'CRAFT.css'));
+  const cssBaseUrl = () => {
+    const el = cssLinks()[0];
+    if (el) { const u = new URL(el.href); u.search = ''; return u.href; }
+    return isSvelteit() ? new URL('/rusty/files/CRAFT.css', location.origin).href : '';
+  };
+  const jsBaseUrl = css => assetUrl('CRAFT.js') || (css ? css.replace(/\/CRAFT\.css$/, '/CRAFT.js') : '');
+  const STALE_TS_KEY = 'craft-diag:stale-ts', RELOAD_KEY = 'craft-diag:reloaded', STALE_TTL_MS = 30_000;
   const build = {js: window.__craftBuild || '', css: '', server: ''};
+  const readCssBuild = () => getComputedStyle(document.documentElement).getPropertyValue('--craft-build').trim().replace(/^"|"$/g, '');
+  const waitLink = (el, ms) => !el || el.sheet ? Promise.resolve() : new Promise(r => { const done = () => { clearTimeout(t); r(); }; const t = setTimeout(done, ms); el.addEventListener('load', done, {once: true}); el.addEventListener('error', done, {once: true}); });
+  let healing = false;
+  const dedupeCss = (keep = null) => {
+    const links = cssLinks();
+    if (links.length <= 1) return;
+    const winner = keep || links.find(el => el.dataset.craftCss === build.js) || links.find(el => el.dataset.craftCss) || links[0];
+    for (const el of links) if (el !== winner) el.remove();
+  };
+  async function healCss(target = build.js) {
+    const css = cssBaseUrl();
+    if (!css) return readCssBuild();
+    if (!readCssBuild()) { await waitLink(cssLinks().find(el => !el.sheet), 1500); await new Promise(r => requestAnimationFrame(r)); }
+    build.css = readCssBuild();
+    if (!target || (build.css === target && cssLinks().length) || healing) { dedupeCss(); return build.css; }
+    healing = true;
+    try {
+      let link = document.head.querySelector(`link[data-craft-css="${target}"]`);
+      if (!link) {
+        link = Object.assign(document.createElement('link'), {rel: 'stylesheet', href: `${css}?v=${encodeURIComponent(target)}`});
+        link.dataset.craftCss = target;
+        document.head.appendChild(link);
+      }
+      await waitLink(link, 3000);
+      await new Promise(r => requestAnimationFrame(r));
+      dedupeCss(link);
+      build.css = readCssBuild();
+    } finally { healing = false; }
+    return build.css;
+  }
+  const headObs = new MutationObserver(() => {
+    if (!isSvelteit() || healing) return;
+    const n = cssLinks().length;
+    if (!n) queueMicrotask(() => healCss());
+    else if (n > 1) dedupeCss();
+  });
+  headObs.observe(document.head, {childList: true});
   async function checkStale({quiet = false, force = false} = {}) {
-    const css = assetUrl('CRAFT.css'), js = assetUrl('CRAFT.js');
-    /* Classic inlines CRAFT.css into each page it serves, so only a linked stylesheet can be stale. */
+    const css = cssBaseUrl(), js = jsBaseUrl(css);
     if (!css) return build;
-    build.css = getComputedStyle(document.documentElement).getPropertyValue('--craft-build').trim().replace(/^"|"$/g, '');
+    build.css = await healCss();
     const now = Date.now(), prev = Number(sessionStorage.getItem(STALE_TS_KEY) || 0);
     if (!force && prev && (now - prev) < STALE_TTL_MS) return build;
     try {
       sessionStorage.setItem(STALE_TS_KEY, String(now));
-      const res = await fetch(css, {cache: 'no-cache', headers: {Range: 'bytes=0-255'}});
+      const res = await fetch(css, {cache: 'no-store', headers: {Range: 'bytes=0-255'}});
       build.server = (await res.text()).match(/--craft-build:\s*"([^"]+)"/)?.[1] || '';
-      if (build.server && (build.server !== build.js || build.server !== build.css)) {
-        if (js) await fetch(js, {cache: 'no-cache'});
-        if (!quiet) notify('CRAFT was updated. Reload the page to use the new version.', {status: 'warning', timeout: 0});
-      }
+      if (build.server && build.js && build.server !== build.js) {
+        if (quiet) return build;
+        if (sessionStorage.getItem(RELOAD_KEY) !== build.server) {
+          sessionStorage.setItem(RELOAD_KEY, build.server);
+          notify('Updating CRAFT to latest version…', {status: 'info', timeout: 3000});
+          await Promise.all([js && fetch(js, {cache: 'reload'}).catch(() => {}), fetch(css, {cache: 'reload'}).catch(() => {})]);
+          location.reload();
+        } else {
+          notify('CRAFT was updated. Hard-reload (Cmd+Shift+R) to use the new version.', {status: 'warning', timeout: 0});
+        }
+      } else if (build.server && build.css !== build.server) await healCss(build.server);
     } catch (err) { console.error('craftDiag: stale-file check failed', err); }
     return build;
   }
@@ -5839,7 +6047,7 @@ window.craftNavRef = {
       view: blocks(view ? [...view.children] : []), editor: blocks([...cell.querySelectorAll('.cm-line')]),
     };
   };
-  const frontendName = () => (location.pathname.startsWith('/svelteit') || !!document.querySelector('main.notebook')) ? 'svelteit' : 'classic';
+  const frontendName = () => isSvelteit() ? 'svelteit' : 'classic';
   const getErrors = () => errors.map(e => `[${e.ts || e.t}] ${e.msg}${e.at ? ` (${e.at})` : ''}`);
   const report = async () => ({
     when: new Date().toISOString(), url: location.href, frontend: frontendName(),
@@ -5863,10 +6071,11 @@ window.craftNavRef = {
 
   window.__hotkeyRegister?.({id: 'craft-debug-report', label: 'Save a debug report', group: 'CRAFT · Diagnostics', combo: '', handler: () => { save(); return true; }});
   if (document.readyState === 'complete') checkStale(); else on(window, 'load', () => checkStale(), {once: true, signal: ac.signal});
+  on(document, 'visibilitychange', () => { if (document.visibilityState === 'visible') checkStale(); }, sig);
   window.craftDiag = {
-    build, checkStale, report, save, getErrors,
+    build, checkStale, healCss, report, save, getErrors,
     disable() {
-      ac.abort(); perfObs?.disconnect();
+      ac.abort(); perfObs?.disconnect(); headObs.disconnect();
       if (console.error === wrappedConsoleError) console.error = origConsoleError;
       delete window.craftDiag;
     },

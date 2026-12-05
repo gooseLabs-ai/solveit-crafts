@@ -67,8 +67,27 @@ const syncVisibility = () => { helpBtn.hidden = !isEnabled(); };
 syncVisibility();
 syncErrorCapture();
 
-/* #0060e99c */
-/* Client-Side DOM Sanitization & Best-Effort Screenshot */
+/* #d2bc51be */
+const MIME_TO_EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif'};
+
+function dataUrlBytes(url) {
+  const idx = String(url || '').indexOf(',');
+  if (idx < 0) return 0;
+  const b64 = url.slice(idx + 1);
+  const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+  return Math.max(0, Math.floor((b64.length * 3) / 4) - pad);
+}
+
+function formatBytes(n) {
+  return n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+function normalizeAttachmentName(name, contentType, idx = 0) {
+  const ext = MIME_TO_EXT[contentType] || 'png';
+  const cleaned = String(name || '').trim().replace(/[^A-Za-z0-9._-]+/g, '_').replace(/\.(?:png|jpe?g|webp|gif)$/i, '');
+  const base = cleaned.replace(/^[._-]+|[._-]+$/g, '') || `image-${idx + 1}`;
+  return `${base.slice(0, 60)}.${ext}`;
+}
 const SECRET_TEXT_RE = /\b(?:Bearer\s+[A-Za-z0-9._~+/=-]{12,}|(?:sk|pk|rk)_(?:live|test)?_[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g;
 const SENSITIVE_ATTR_RE = /token|secret|pass|auth|cookie|session|csrf|jwt|api[_-]?key|bearer/i;
 const URL_ATTR_RE = /^(?:href|src|action|formaction|xlink:href|srcset|ping|background)$/;
@@ -82,6 +101,9 @@ function redactSecretText(text) {
 function isDangerousUrl(val) {
   return /^(?:javascript|vbscript):/i.test(String(val || '').replace(/[\u0000-\u0020]+/g, ''));
 }
+
+/* #0060e99c */
+/* Client-Side DOM Sanitization & Best-Effort Screenshot */
 
 function serializeCleanDom(maxChars = 500000) {
   const clone = document.documentElement.cloneNode(true);
@@ -152,26 +174,6 @@ const MAX_ATTACHMENT_DIM = 1920;
 const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_ATTACHMENT_BYTES = 6 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
-const MIME_TO_EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif'};
-
-function dataUrlBytes(url) {
-  const idx = String(url || '').indexOf(',');
-  if (idx < 0) return 0;
-  const b64 = url.slice(idx + 1);
-  const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
-  return Math.max(0, Math.floor((b64.length * 3) / 4) - pad);
-}
-
-function formatBytes(n) {
-  return n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
-}
-
-function normalizeAttachmentName(name, contentType, idx = 0) {
-  const ext = MIME_TO_EXT[contentType] || 'png';
-  const cleaned = String(name || '').trim().replace(/[^A-Za-z0-9._-]+/g, '_').replace(/\.(?:png|jpe?g|webp|gif)$/i, '');
-  const base = cleaned.replace(/^[._-]+|[._-]+$/g, '') || `image-${idx + 1}`;
-  return `${base.slice(0, 60)}.${ext}`;
-}
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {

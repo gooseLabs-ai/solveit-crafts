@@ -1,54 +1,9 @@
 /* %% ship/craft/18_tts_reader.ipynb #eaf85955 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"tts_bar": "<div id=\"craft-tts-bar\" class=\"craft-ui\" role=\"region\" aria-label=\"Text-to-speech player\"><button type=\"button\" aria-label=\"Previous cell\" data-ref=\"prev\" class=\"craft-tts-btn\" title=\"Previous cell\">⏮</button><button type=\"button\" aria-label=\"Play or pause\" data-ref=\"play\" class=\"craft-tts-btn\" title=\"Play / Pause\">⏸</button><button type=\"button\" aria-label=\"Next cell\" data-ref=\"next\" class=\"craft-tts-btn\" title=\"Next cell\">⏭</button><select aria-label=\"Reading speed\" data-ref=\"rate\" class=\"craft-tts-rate\"><option value=\"1\">1.0×</option><option value=\"1.25\">1.25×</option><option value=\"1.5\">1.5×</option><option value=\"1.75\">1.75×</option><option value=\"2\">2.0×</option></select><span class=\"craft-tts-status\" data-ref=\"status\"></span><button type=\"button\" aria-label=\"Stop reading\" data-ref=\"stop\" class=\"craft-tts-btn\" title=\"Stop\">×</button></div>"});
 
-/* %% ship/craft/18_tts_reader.ipynb #ffd7c180 */
+/* %% ship/craft/18_tts_reader.ipynb #331f7995 */
 (() => { /* iife:craftTTS */
-/* #ffd7c180 */
-window.craftTTS?.disable?.();
-const CORE = window.__craftCMCore;
-if (!CORE || !CORE.qs(CORE.SOLVEIT.sel.dialog) || !CORE.features.isEnabled('tts-reader')) return;
-const {SOLVEIT, qs, qsa, on, store, mountBar, notifyErr, cellId, getCellEl, allCells, primaryCell, cellMtype, getCellInputText, kernelLang} = CORE;
-const ac = new AbortController(), sig = {signal: ac.signal};
-const RATE_KEY = 'craft-tts-rate';
-
-/* Clean rendered DOM or text into speakable prose */
-function extractSpeakableText(cell, preferOutput = false) {
-  if (!cell) return '';
-  const mtype = cellMtype(cell);
-  if (mtype === 'code' && !preferOutput) {
-    const code = getCellInputText?.(cell) || cell.querySelector(`${SOLVEIT.sel.cardIn} :is(${SOLVEIT.sel.msgContent} pre, pre.code)`)?.textContent || '';
-    const lines = code.trim() ? code.trim().split('\n').length : 0;
-    const kl = (kernelLang?.() || 'Code').replace(/^./, c => c.toUpperCase());
-    return lines ? `${kl} code block, ${lines} ${lines === 1 ? 'line' : 'lines'}.` : '';
-  }
-  const paneContent = p => p && (p.querySelector(`${SOLVEIT.sel.msgContent}, [prose]`) || p.querySelector(SOLVEIT.sel.msgBody) || p);
-  const outPane = cell.querySelector(SOLVEIT.sel.cardOut), inPane = cell.querySelector(SOLVEIT.sel.cardIn);
-  const targetCard = ((preferOutput || mtype === 'prompt') && paneContent(outPane)) || paneContent(inPane);
-  if (!targetCard) return '';
-  const clone = targetCard.cloneNode(true);
-  for (const pre of qsa('pre', clone)) {
-    const cls = pre.querySelector('code')?.className || '';
-    const langM = cls.match(/language-(\w+)/);
-    const lang = langM ? langM[1] : 'Code';
-    const lines = (pre.textContent || '').trim().split('\n').length;
-    pre.replaceWith(document.createTextNode(` ${lang} code block, ${lines} ${lines === 1 ? 'line' : 'lines'}. `));
-  }
-  for (const tbl of qsa('table', clone)) {
-    const cols = tbl.querySelector('tr')?.children?.length || 0;
-    tbl.replaceWith(document.createTextNode(` Table, ${cols} ${cols === 1 ? 'column' : 'columns'}. `));
-  }
-  let text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
-  // Strip bare URLs, inline hex hashes, and long filesystem paths
-  text = text
-    .replace(/https?:\/\/\S+/g, 'link')
-    .replace(/\b0x[0-9a-f]{6,}\b/gi, '')
-    .replace(/(?:^|\s)(?:~\/|\.\.?\/|\/(?:Users|home|var|tmp|etc|opt|app|usr)\/)[\w./-]+/g, ' file path')
-    .replace(/[#*_`~>\[\]]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return text;
-}
-
+/* #331f7995 */
 /* Chunk long text by sentence to avoid Chrome's ~15s speechSynthesis stall bug */
 function splitLongSegment(seg, maxLen) {
   const s = seg.trim();
@@ -101,6 +56,52 @@ function chunkSentences(text, maxLen = 220) {
   }
   if (cur) chunks.push(cur);
   return chunks;
+}
+
+/* #ffd7c180 */
+window.craftTTS?.disable?.();
+const CORE = window.__craftCMCore;
+if (!CORE || !CORE.qs(CORE.SOLVEIT.sel.dialog) || !CORE.features.isEnabled('tts-reader')) return;
+const {SOLVEIT, qs, qsa, on, store, mountBar, notifyErr, cellId, getCellEl, allCells, primaryCell, cellMtype, getCellInputText, kernelLang} = CORE;
+const ac = new AbortController(), sig = {signal: ac.signal};
+const RATE_KEY = 'craft-tts-rate';
+
+/* Clean rendered DOM or text into speakable prose */
+function extractSpeakableText(cell, preferOutput = false) {
+  if (!cell) return '';
+  const mtype = cellMtype(cell);
+  if (mtype === 'code' && !preferOutput) {
+    const code = getCellInputText?.(cell) || cell.querySelector(`${SOLVEIT.sel.cardIn} :is(${SOLVEIT.sel.msgContent} pre, pre.code)`)?.textContent || '';
+    const lines = code.trim() ? code.trim().split('\n').length : 0;
+    const kl = (kernelLang?.() || 'Code').replace(/^./, c => c.toUpperCase());
+    return lines ? `${kl} code block, ${lines} ${lines === 1 ? 'line' : 'lines'}.` : '';
+  }
+  const paneContent = p => p && (p.querySelector(`${SOLVEIT.sel.msgContent}, [prose]`) || p.querySelector(SOLVEIT.sel.msgBody) || p);
+  const outPane = cell.querySelector(SOLVEIT.sel.cardOut), inPane = cell.querySelector(SOLVEIT.sel.cardIn);
+  const targetCard = ((preferOutput || mtype === 'prompt') && paneContent(outPane)) || paneContent(inPane);
+  if (!targetCard) return '';
+  const clone = targetCard.cloneNode(true);
+  for (const pre of qsa('pre', clone)) {
+    const cls = pre.querySelector('code')?.className || '';
+    const langM = cls.match(/language-(\w+)/);
+    const lang = langM ? langM[1] : 'Code';
+    const lines = (pre.textContent || '').trim().split('\n').length;
+    pre.replaceWith(document.createTextNode(` ${lang} code block, ${lines} ${lines === 1 ? 'line' : 'lines'}. `));
+  }
+  for (const tbl of qsa('table', clone)) {
+    const cols = tbl.querySelector('tr')?.children?.length || 0;
+    tbl.replaceWith(document.createTextNode(` Table, ${cols} ${cols === 1 ? 'column' : 'columns'}. `));
+  }
+  let text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+  // Strip bare URLs, inline hex hashes, and long filesystem paths
+  text = text
+    .replace(/https?:\/\/\S+/g, 'link')
+    .replace(/\b0x[0-9a-f]{6,}\b/gi, '')
+    .replace(/(?:^|\s)(?:~\/|\.\.?\/|\/(?:Users|home|var|tmp|etc|opt|app|usr)\/)[\w./-]+/g, ' file path')
+    .replace(/[#*_`~>\[\]]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text;
 }
 
 /* #e1492c9d */

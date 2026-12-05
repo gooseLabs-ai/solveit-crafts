@@ -1,4 +1,4 @@
-window.__craftBuild = 'c7479dc0544e';
+window.__craftBuild = 'd935777417f6';
 /* %% ship/craft/01_theme_and_tokens.ipynb #94c76f33 */
 (() => {
   window.craftTheme?.disable?.();
@@ -4353,8 +4353,20 @@ async function openCell(id, selSpec = null) {
 /* %% ship/craft/13_context_control.ipynb #1dc6810b */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"ctx_staging_bar": "<div id=\"craft-ab-bar\" class=\"craft-ui\" role=\"region\" aria-label=\"All-But context staging\"><span class=\"craft-ab-summary\" data-ref=\"summary\"></span><select aria-label=\"Context presets\" data-ref=\"preset\" class=\"craft-ab-preset\"><option value=\"\">Presets…</option></select><button data-ref=\"save\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-save\">Save preset</button><button data-ref=\"perm\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-perm\">Apply perm</button><button data-ref=\"run\" type=\"button\" data-size=\"xs\" class=\"craft-ab-run\">Run prompt</button><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\" class=\"craft-ab-cancel\">Cancel</button></div>", "ctx_recover_bar": "<div id=\"craft-ab-recover\" class=\"craft-ui\" role=\"alert\"><span class=\"craft-ab-rec-msg\" data-ref=\"msg\">Pre-All-But cell visibility snapshot detected.</span><button data-ref=\"restore\" type=\"button\" data-size=\"xs\">Restore pre-All-But visibility</button><button data-ref=\"dismiss\" type=\"button\" secondary data-size=\"xs\">Dismiss</button></div>", "ctx_meter": "<button type=\"button\" aria-label=\"Active AI context budget\" id=\"craft-ctx-meter\" class=\"craft-ctx-meter\" title=\"Active AI context budget (click to preview what the AI sees)\" name=\"craft-ctx-meter\"><span class=\"craft-ctx-meter-val\" data-ref=\"val\">0 tok</span></button>", "ctx_preview_modal": "<dialog aria-label=\"What the AI Sees preview\" id=\"craft-ai-preview\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-ctx-prev-card\"><div class=\"craft-modal-head\"><strong>What the AI Sees</strong><span class=\"craft-ctx-prev-total\" data-ref=\"total\"></span><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><div class=\"craft-ctx-prev-note\">Approximation of dialog cells sent to the AI. Server-side system prompts, tool schemas, and CRAFT.ipynb injections are not inspectable from the client.</div><div class=\"craft-ctx-prev-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"heat\" type=\"button\" secondary data-size=\"xs\">Toggle heat strip</button><button data-ref=\"savePreset\" type=\"button\" secondary data-size=\"xs\">Save as preset</button><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "ctx_tb_fix_btn": "<button type=\"button\" class=\"craft-tb-fix-btn\" title=\"Insert a prompt below and run All-But scoped to this failing cell and traceback\">Ask AI about this error</button>", "ctx_prompt_modal": "<dialog aria-label=\"Context preset prompt\" id=\"craft-ctx-prompt\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-ctx-prompt-card\"><div class=\"craft-modal-head\"><strong data-ref=\"title\">Context Preset</strong><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><form data-ref=\"form\"><div class=\"craft-ctx-prompt-body\"><input placeholder=\"Preset name\" data-ref=\"input\" type=\"text\"><select data-ref=\"select\" class=\"craft-ab-preset\"></select></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button><button type=\"submit\" data-ref=\"ok\" data-size=\"xs\">OK</button></div></form></div></dialog>"});
 
-/* %% ship/craft/13_context_control.ipynb #8e750387 */
+/* %% ship/craft/13_context_control.ipynb #ac60963d */
 (() => { /* iife:craftContext */
+/* #ac60963d */
+const parseTokenNum = raw => {
+  const s = String(raw || '').replace(/,/g, '').trim();
+  const m = s.match(/(\d+(?:\.\d+)?)\s*([kKmM])?/);
+  if (!m) return 0;
+  let n = parseFloat(m[1]);
+  if (m[2]?.toLowerCase() === 'k') n *= 1000;
+  else if (m[2]?.toLowerCase() === 'm') n *= 1e6;
+  return Math.round(n);
+};
+const fmtTok = n => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+
 /* #8e750387 */
 window.craftContext?.disable?.();
 if (!document.querySelector('main.notebook')) return;
@@ -4382,15 +4394,6 @@ const hasTraceback = cell => {
   return /Traceback \(most recent call last\)/i.test(out.textContent || '');
 };
 
-const parseTokenNum = raw => {
-  const s = String(raw || '').replace(/,/g, '').trim();
-  const m = s.match(/(\d+(?:\.\d+)?)\s*([kKmM])?/);
-  if (!m) return 0;
-  let n = parseFloat(m[1]);
-  if (m[2]?.toLowerCase() === 'k') n *= 1000;
-  else if (m[2]?.toLowerCase() === 'm') n *= 1e6;
-  return Math.round(n);
-};
 
 const cellTokens = cell => {
   if (!cell) return 0;
@@ -4401,7 +4404,6 @@ const cellTokens = cell => {
   return Math.ceil((inp.length + out.length) / 4);
 };
 
-const fmtTok = n => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
 
 async function setHiddenFromAI(cell, wantHidden) {
   if (!cell || !cell.isConnected) return false;
@@ -5004,8 +5006,19 @@ window.craftContext = {
 /* %% ship/craft/15_structural_ops.ipynb #c190c6dc */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"struct_batch_bar": "<div id=\"craft-batch-bar\" class=\"craft-ui\" role=\"toolbar\" aria-label=\"Multi-cell batch actions\"><span class=\"craft-batch-count\" data-ref=\"count\">0 selected</span><button data-act=\"run\" type=\"button\" secondary data-size=\"xs\">Run</button><button data-act=\"copy\" type=\"button\" secondary data-size=\"xs\">Copy</button><select aria-label=\"Change selected cell types\" data-ref=\"typeSel\" class=\"craft-ab-preset craft-batch-type\"><option value=\"\">Type…</option><option value=\"code\">Code</option><option value=\"note\">Note</option><option value=\"prompt\">Prompt</option><option value=\"raw\">Raw</option></select><button data-act=\"allbut\" type=\"button\" secondary data-size=\"xs\">All-But</button><button data-act=\"omit\" type=\"button\" secondary data-size=\"xs\">Omit</button><button data-act=\"hide\" type=\"button\" secondary data-size=\"xs\">Hide AI</button><button data-act=\"partition\" type=\"button\" secondary data-size=\"xs\">Partition</button><button data-act=\"merge\" data-ref=\"mergeBtn\" type=\"button\" secondary data-size=\"xs\">Merge</button><button data-act=\"up\" aria-label=\"Move selection up\" type=\"button\" secondary data-size=\"xs\" title=\"Move up (Alt+Up)\">↑</button><button data-act=\"down\" aria-label=\"Move selection down\" type=\"button\" secondary data-size=\"xs\" title=\"Move down (Alt+Down)\">↓</button><button data-act=\"send\" type=\"button\" secondary data-size=\"xs\">Send to…</button><button data-act=\"delete\" data-ref=\"delBtn\" type=\"button\" danger data-size=\"xs\">Delete</button><button type=\"button\" data-act=\"clear\" aria-label=\"Clear selection\" class=\"craft-modal-x craft-batch-x\" title=\"Clear selection\">×</button></div>", "struct_partition_modal": "<dialog aria-label=\"Partition Dialog\" id=\"craft-partition-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Partition Dialog</strong><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><div class=\"craft-ctx-prev-note\">Note: Each Solveit dialog owns its own kernel (kid). The newly created dialog will start with a fresh kernel state.</div><div class=\"craft-part-modes\" data-ref=\"modes\"><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"split\" checked><span> Split here — keep cells above, move cut &amp; below to new dialog</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"fork\"><span> Fork from here — duplicate dialog and drop everything below cut</span></label><label class=\"craft-part-opt\"><input type=\"radio\" name=\"craft-part-mode\" value=\"extract\"><span> Extract selection — copy or move selected cells to new dialog</span></label></div><div class=\"craft-part-field\"><label class=\"craft-part-lbl\">New dialog name</label><input placeholder=\"new_dialog.ipynb\" data-ref=\"name\" type=\"text\"></div><div class=\"craft-part-extra\" data-ref=\"extractOpts\"><label class=\"craft-part-opt craft-part-move-opt\"><input type=\"checkbox\" data-ref=\"moveSel\"><span> Remove extracted cells from current dialog (move)</span></label><label class=\"craft-part-opt craft-part-link-opt\"><input type=\"checkbox\" data-ref=\"leaveLink\" checked><span> Leave a note with a link to the new dialog</span></label></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button><button data-ref=\"go\" type=\"button\" data-size=\"xs\">Create dialog</button></div></div></dialog>", "struct_send_modal": "<dialog aria-label=\"Send cells to another dialog\" id=\"craft-send-dialog-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-part-card\"><div class=\"craft-modal-head\"><strong>Send Cell(s) to Another Dialog</strong><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><div class=\"craft-part-body\"><input placeholder=\"Filter dialogs…\" data-ref=\"filter\" type=\"text\"><label class=\"craft-part-opt\"><input type=\"checkbox\" data-ref=\"moveFlag\"><span> Move (delete from current dialog after copying)</span></label><div class=\"craft-send-list\" data-ref=\"list\"></div></div><div class=\"craft-modal-foot\"><button data-ref=\"cancel\" type=\"button\" secondary data-size=\"xs\">Cancel</button></div></div></dialog>"});
 
-/* %% ship/craft/15_structural_ops.ipynb #f52d5c1c */
+/* %% ship/craft/15_structural_ops.ipynb #bec07fa5 */
 (() => { /* iife:craftStruct */
+/* #bec07fa5 */
+/* ── 2.2 Merge Cells ───────────────────────────────────────────────── */
+function canMerge(cells = selectedCells(), all = allCells(), typeOf = cellMtype) {
+  if (cells.length < 2) return false;
+  const idxs = cells.map(c => all.indexOf(c));
+  if (idxs.some(i => i < 0)) return false;
+  for (let i = 1; i < idxs.length; i++) if (idxs[i] !== idxs[i - 1] + 1) return false;
+  const t0 = typeOf(cells[0]);
+  return cells.every(c => typeOf(c) === t0);
+}
+
 /* #f52d5c1c */
 window.craftStruct?.disable?.();
 if (!document.querySelector('main.notebook')) return;
@@ -5026,16 +5039,6 @@ async function commitEditors() {
   if (window.craftMd?.active?.()) await window.craftMd.exit();
 }
 
-/* ── 2.2 Merge Cells ───────────────────────────────────────────────── */
-function canMerge(cells = selectedCells()) {
-  if (cells.length < 2) return false;
-  const all = allCells();
-  const idxs = cells.map(c => all.indexOf(c));
-  if (idxs.some(i => i < 0)) return false;
-  for (let i = 1; i < idxs.length; i++) if (idxs[i] !== idxs[i - 1] + 1) return false;
-  const t0 = cellMtype(cells[0]);
-  return cells.every(c => cellMtype(c) === t0);
-}
 
 async function loadDialogRawSources() {
   const nb = await fetchDialogNb(currentDlgPath());
@@ -5918,7 +5921,7 @@ window.craftNavRef = {
   window.craftDiag?.disable?.();
   const CORE = window.__craftCMCore;
   if (!CORE?.features.init('diagnostics', 'Diagnostics', 'Stale-file check and a debug report saved to the instance')) return;
-  const {SOLVEIT, on, notify, notifyErr, fetchJson, isDark, cellId, primaryCell, cellMtype} = CORE;
+  const {SOLVEIT, on, notify, notifyErr, fetchJson, isDark, allCells, cellId, primaryCell, cellMtype} = CORE;
   const ac = new AbortController(), sig = {signal: ac.signal};
 
   /* Stale-file check, CSS self-heal, and automatic cache refresh on new CRAFT deploys. */
@@ -6049,6 +6052,34 @@ window.craftNavRef = {
   };
   const frontendName = () => isSvelteit() ? 'svelteit' : 'classic';
   const getErrors = () => errors.map(e => `[${e.ts || e.t}] ${e.msg}${e.at ? ` (${e.at})` : ''}`);
+  const HEALTH_GLOBALS = [
+    'craftC2', 'craftMd', 'craftOmit', 'craftParts', 'craftActionMenus', 'craftCellChains',
+    'craftInsertPreview', 'craftDesktopUX', 'craftImageDrop',
+    'craftMobile', 'craftMobileBar', 'craftContext', 'craftFonts', 'craftStruct', 'craftNavRef',
+    'craftHistory', 'craftTTS', 'craftBugCapture', 'craftDiag', 'solveitHotkeys', 'solveitFileTree', '__hotkeyRegister',
+  ];
+  const health = () => {
+    const cells = allCells(), cellCounts = {};
+    for (const c of cells) { const t = cellMtype(c) || 'unknown'; cellCounts[t] = (cellCounts[t] || 0) + 1; }
+    const cs = getComputedStyle(document.documentElement);
+    const cssVars = Object.fromEntries(['--craft-prose', '--craft-code', '--craft-prose-family', '--craft-code-family']
+      .map(k => [k, cs.getPropertyValue(k).trim()]));
+    const craftTags = [...document.querySelectorAll('script[src], link[href]')]
+      .map(el => el.getAttribute('src') || el.getAttribute('href'))
+      .filter(u => u && (/CRAFT\.(js|css)/i.test(u) || u.includes('.craft-assets')));
+    return {
+      hasDialogContainer: !!document.querySelector(SOLVEIT.sel.dialog),
+      hasFileTreePanel: Boolean(document.getElementById('solveit-file-tree-panel') || window.solveitFileTree),
+      hasLauncher: Boolean(document.getElementById('solveit-launcher') || window.craftLauncher),
+      build: {js: build.js, css: readCssBuild()},
+      domSubs: CORE.domSubCounts?.() ?? null,
+      isMobile: document.documentElement.classList.contains('craft-mobile'),
+      totalCells: cells.length, cellCounts,
+      hotkeyCount: window.solveitHotkeys?.list?.()?.length ?? null,
+      globals: Object.fromEntries(HEALTH_GLOBALS.map(k => [k, window[k] == null ? null : typeof window[k]])),
+      cssVars, craftTags,
+    };
+  };
   const report = async () => ({
     when: new Date().toISOString(), url: location.href, frontend: frontendName(),
     build: await checkStale({quiet: true, force: true}),
@@ -6073,7 +6104,7 @@ window.craftNavRef = {
   if (document.readyState === 'complete') checkStale(); else on(window, 'load', () => checkStale(), {once: true, signal: ac.signal});
   on(document, 'visibilitychange', () => { if (document.visibilityState === 'visible') checkStale(); }, sig);
   window.craftDiag = {
-    build, checkStale, healCss, report, save, getErrors,
+    build, checkStale, healCss, health, report, save, getErrors,
     disable() {
       ac.abort(); perfObs?.disconnect(); headObs.disconnect();
       if (console.error === wrappedConsoleError) console.error = origConsoleError;

@@ -23,8 +23,10 @@ jobs:
         with:
           node-version: "lts/*"
 
-      - name: Run build notebook tests
-        run: uv run --frozen ship-test --file-re '^03_build\.ipynb$' 
+      - uses: denoland/setup-deno@v2
+
+      - name: Run offline notebook tests
+        run: uv run --frozen ship-test --skip-file-re '^([_.]|01_cdp|02_cli)'
 
       - name: Build and stage CRAFT dist assets
         run: >-

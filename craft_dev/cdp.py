@@ -47,45 +47,17 @@ class InspectReport:
 
 # %% #dd687ec9
 HEALTH_PROBE_JS = r"""(() => {
-  const globals = [
-    'craftC2', 'craftMd', 'craftOmit', 'craftParts', 'craftActionMenus', 'craftCellChains',
-    'craftInsertPreview', 'craftDesktopUX', 'craftImageDrop',
-    'craftMobile', 'craftMobileBar', 'craftContext', 'craftFonts', 'craftStruct', 'craftNavRef',
-    'craftHistory', 'craftTTS', 'craftBugCapture', 'craftDiag', 'solveitHotkeys', 'solveitFileTree', '__hotkeyRegister',
-  ];
-  const globalStatus = {};
-  for (const name of globals) {
-    const val = window[name];
-    globalStatus[name] = val == null ? null : typeof val;
-  }
-  /* Vanilla mode runs without CRAFT, so this repeats CORE's Svelteit test and selectors. */
+  if (window.craftDiag?.health) return window.craftDiag.health();
   const sv = location.pathname.startsWith('/svelteit') || !!document.querySelector('main.notebook');
   const cells = [...document.querySelectorAll(sv ? 'section.messages > article.message' : '#dialog-container > .editable')];
   const cellCounts = {};
   for (const c of cells) {
-    const mtype = (sv ? c.dataset.type : c.querySelector('.card-in')?.dataset?.mtype || c.dataset?.mtype) || 'unknown';
-    cellCounts[mtype] = (cellCounts[mtype] || 0) + 1;
+    const t = (sv ? c.dataset.type : c.querySelector('.card-in')?.dataset?.mtype || c.dataset?.mtype) || 'unknown';
+    cellCounts[t] = (cellCounts[t] || 0) + 1;
   }
-  const cs = getComputedStyle(document.documentElement);
-  const cssVars = {
-    '--craft-prose': cs.getPropertyValue('--craft-prose').trim(),
-    '--craft-code': cs.getPropertyValue('--craft-code').trim(),
-    '--craft-prose-family': cs.getPropertyValue('--craft-prose-family').trim(),
-    '--craft-code-family': cs.getPropertyValue('--craft-code-family').trim(),
-  };
-  const craftTags = [...document.querySelectorAll('script[src], link[href]')]
-    .map(el => el.getAttribute('src') || el.getAttribute('href'))
-    .filter(u => u && (/CRAFT\.(js|css)/i.test(u) || u.includes('.craft-assets')));
   return {
     hasDialogContainer: !!document.querySelector(sv ? 'section.messages' : '#dialog-container'),
-    hasFileTreePanel: Boolean(document.getElementById('solveit-file-tree-panel') || window.solveitFileTree),
-    hasLauncher: Boolean(document.getElementById('solveit-launcher') || window.craftLauncher),
-    build: {js: window.__craftBuild || '', css: cs.getPropertyValue('--craft-build').trim().replace(/^"|"$/g, '')},
-    domSubs: window.__craftCMCore?.domSubCounts?.() ?? null,
-    isMobile: document.documentElement.classList.contains('craft-mobile'),
-    totalCells: cells.length, cellCounts,
-    hotkeyCount: window.solveitHotkeys?.list?.()?.length ?? null,
-    globals: globalStatus, cssVars, craftTags,
+    totalCells: cells.length, cellCounts, globals: {}, cssVars: {}, craftTags: [],
   };
 })()"""
 
@@ -422,6 +394,113 @@ async def _smoke_edit_parity(page, kind):
     if 'fail' in r: return False, r['fail']
     return not r['diffs'], f"id={r['id']}, {r['words']} words" + (f", diffs={r['diffs'][:6]}" if r['diffs'] else '')
 
+# %% #951a665a
+_SEL_FIRST_CELL_JS = "(() => { const C = window.__craftCMCore, c = C?.allCells()[0]; if (!c) return null; C.selectCell(c, {scroll: false}); return C.cellId(c); })()"
+async def _smoke_hotkeys(page):
+    try:
+        ids = await page.eval("window.solveitHotkeys?.list?.().map(h => h.id) || []")
+        core_ok = len(ids) >= 80 and {'si-j', 'si-k', 'cell-omit', 'c2-new-code'}.issubset(ids)
+        await page.eval("window.solveitHotkeys.openMenu()")
+        await page.wait_for_selector('.hk-overlay[open]', timeout=3)
+        await page.press('Escape')
+        await page.wait_for_selector('.hk-overlay[open]', present=False, timeout=3)
+        return core_ok, f"{len(ids)} hotkeys"
+    except Exception as exc: return False, str(exc)
+
+async def _smoke_action_menu(page):
+    try:
+        if not await page.eval(_SEL_FIRST_CELL_JS):
+            return True, 'skipped (no cells)'
+        await page.wait_for_selector('.craft-action-trigger', timeout=3)
+        await page.eval("document.querySelector('.craft-action-trigger').click()")
+        await page.wait_for_selector(':popover-open', timeout=3)
+        await page.press('Escape')
+        await page.wait_for_selector(':popover-open', present=False, timeout=3)
+        return True, 'opened and closed'
+    except Exception as exc: return False, str(exc)
+
+async def _smoke_omit_restore(page):
+    try:
+        cid = await page.eval(_SEL_FIRST_CELL_JS)
+        if not cid: return True, 'skipped (no cells)'
+        if await page.eval("window.craftOmit.toggle()") is not True: return False, 'toggle() returned non-true'
+        await page.wait_for_selector('.craft-omit-marker', timeout=3)
+        omitted = bool(await page.eval(f"window.__craftCMCore.getCellEl({json.dumps(cid)})?.classList.contains('craft-omitted')"))
+        await page.eval("document.querySelector('.craft-omit-marker').click()")
+        await page.wait_for_selector('.craft-omit-marker', present=False, timeout=3)
+        restored = bool(await page.eval(f"!window.__craftCMCore.getCellEl({json.dumps(cid)})?.classList.contains('craft-omitted')"))
+        return bool(omitted and restored), f"id={cid}"
+    except Exception as exc: return False, str(exc)
+
+async def _smoke_insert_preview(page):
+    try:
+        in_bounds = bool(await page.eval(r"""(() => {
+          const t = document.getElementById('craft-insert-preview'), sc = document.querySelector('section.messages');
+          return !!(t && sc && t.getBoundingClientRect().right <= sc.getBoundingClientRect().right);
+        })()"""))
+        prev = await page.eval("window.craftInsertPreview.type()")
+        try:
+            await page.press('K', mod=True, shift=True)
+            await page.wait_for("window.craftInsertPreview.type() === 'Note'", timeout=3)
+        finally:
+            if prev: await page.eval(f"window.craftInsertPreview.choose({json.dumps(prev)})")
+        return in_bounds, f"in_bounds={in_bounds}, prev={prev}"
+    except Exception as exc: return False, str(exc)
+
+# %% #2ae0bbde
+async def _smoke_mobile_checks(page):
+    res = []
+    try:
+        idle_ok = bool(await page.eval("window.craftMobile?.active() === true && document.documentElement.classList.contains('craft-mobile')"))
+        idle_ok = idle_ok and await page.sel_exists('#craft-mbar[data-mode="idle"]')
+        idle_ok = idle_ok and await page.sel_count('#craft-mbar .craft-mbar-row[data-row="idle"] button') == 6
+        await page.sel_click('#craft-mbar button[data-act="nav"]')
+        nav_open = bool(await page.eval("document.documentElement.classList.contains('craft-nav-open')"))
+        await page.sel_click('#craft-mbar button[data-act="nav"]')
+        nav_closed = bool(await page.eval("!document.documentElement.classList.contains('craft-nav-open')"))
+        res.append(('mobile-toolbar-nav', bool(idle_ok and nav_open and nav_closed), f"idle={idle_ok}, nav={nav_open}/{nav_closed}"))
+    except Exception as exc: res.append(('mobile-toolbar-nav', False, str(exc)))
+
+    try:
+        if await page.eval(_SEL_FIRST_CELL_JS):
+            await page.wait_for_selector('.craft-edge-bulge[data-edge="below"]', timeout=3)
+            await page.sel_click('.craft-edge-bulge[data-edge="below"]')
+            await page.wait_for_selector('#craft-edge-picker:popover-open', timeout=3)
+            n_btns = await page.sel_count('#craft-edge-picker button[data-type]')
+            await page.press('Escape')
+            await page.wait_for_selector('#craft-edge-picker:popover-open', present=False, timeout=3)
+            res.append(('mobile-edge-picker', n_btns == 4, f"{n_btns} types"))
+        else: res.append(('mobile-edge-picker', True, 'skipped (no cells)'))
+    except Exception as exc: res.append(('mobile-edge-picker', False, str(exc)))
+
+    try:
+        await page.sel_click('#craft-mbar button[data-act="files"]')
+        await page.wait_for_selector('#solveit-file-tree-panel.open', timeout=3)
+        await page.wait_for_selector('#solveit-file-tree-panel .solveit-tree-row-more', timeout=5)
+        await page.dom_click(await page.sel_backend_id('#craft-mobile-backdrop'))
+        await page.wait_for_selector('#solveit-file-tree-panel.open', present=False, timeout=3)
+        res.append(('mobile-file-tree-drawer', True, 'opened and dismissed'))
+    except Exception as exc: res.append(('mobile-file-tree-drawer', False, str(exc)))
+
+    try:
+        note_id = await page.eval("const C = window.__craftCMCore, el = C.allCells().find(e => C.cellMtype(e) === 'note'); el ? C.cellId(el) : null;")
+        if note_id:
+            await page.eval(f"window.craftMd.edit({json.dumps(note_id)})")
+            try:
+                sel = f'article.message[data-id="{note_id}"]'
+                await page.wait_for_selector(f'{sel} .cm-editor .cm-content', timeout=15)
+                await page.sel_click(f'{sel} .cm-editor .cm-content')
+                await page.wait_for_selector('#craft-mbar[data-mode="edit"]', timeout=3)
+                await page.sel_click('#craft-mbar button[data-act="done"]')
+                await page.wait_for_selector(f'{sel} .cm-editor', present=False, timeout=5)
+                await page.wait_for_selector('#craft-mbar[data-mode="idle"]', timeout=3)
+            finally:
+                if await page.eval("!!window.craftMd?.active?.()"): await page.eval("window.craftMd.exit()")
+            res.append(('mobile-note-edit-done', True, f"id={note_id}"))
+        else: res.append(('mobile-note-edit-done', True, 'skipped (no note cell)'))
+    except Exception as exc: res.append(('mobile-note-edit-done', False, str(exc)))
+    return res
+
 # %% #24aa049c
 async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='local', assets_dir=None, wait_ms=2000,
     screenshot_dir=None, headed=False, mobile=False):
@@ -442,27 +521,40 @@ async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='lo
             if mode == 'local':
                 served = [r for r in intercepted if r.action == 'served-local']
                 record('local-assets-intercepted', bool(served), f"{len(served)} files")
-            if mode != 'vanilla':
+            if mode == 'vanilla':
+                absent = bool(await page.eval("window.craftC2 === undefined && window.craftMd === undefined && window.craftMobile === undefined"))
+                record('craft-absent-in-vanilla', absent)
+            else:
                 missing = [g for g in _CORE_GLOBALS if health['globals'].get(g) is None]
                 record('core-craft-globals', not missing, f"missing={missing}" if missing else 'all present')
-                full_ed_ok = bool(await page.eval(_FULL_EDITOR_HIDDEN_JS))
+                if mobile:
+                    for name, ok, det in await _smoke_mobile_checks(page): record(name, ok, det)
+                else:
+                    full_ed_ok = bool(await page.eval(_FULL_EDITOR_HIDDEN_JS))
+                    for kind, gname in (('code', 'craftC2'), ('note', 'craftMd')):
+                        ok, det, hid = await _smoke_click_editor(page, kind, gname)
+                        full_ed_ok = full_ed_ok and hid
+                        if det.startswith('skipped') and counts.get(kind, 0) > 0: ok = False
+                        record(f'{kind}-cell-click-edit', ok, det)
 
-                for kind, gname in (('code', 'craftC2'), ('note', 'craftMd')):
-                    ok, det, hid = await _smoke_click_editor(page, kind, gname)
-                    full_ed_ok = full_ed_ok and hid
-                    if det.startswith('skipped') and counts.get(kind, 0) > 0: ok = False
-                    record(f'{kind}-cell-click-edit', ok, det)
+                    for kind in ('note', 'prompt', 'code'):
+                        ok, det = await _smoke_edit_parity(page, kind)
+                        if det.startswith('skipped') and counts.get(kind, 0) > 0: ok = False
+                        record(f'{kind}-view-edit-parity', ok, det)
 
-                for kind in ('note', 'prompt', 'code'):
-                    ok, det = await _smoke_edit_parity(page, kind)
-                    if det.startswith('skipped') and counts.get(kind, 0) > 0: ok = False
-                    record(f'{kind}-view-edit-parity', ok, det)
+                    for name, fn in (
+                        ('native-dialog-modal', _smoke_native_dialog),
+                        ('hotkey-menu-modal', _smoke_hotkeys),
+                        ('file-tree-expand-filter', _smoke_file_tree),
+                        ('action-menu-popover', _smoke_action_menu),
+                        ('omit-toggle-restore', _smoke_omit_restore),
+                        ('insert-preview-toggle', _smoke_insert_preview),
+                    ):
+                        ok, det = await fn(page)
+                        record(name, ok, det)
 
-                ok, det = await _smoke_native_dialog(page)
-                record('native-dialog-modal', ok, det)
-
-                ok, det = await _smoke_file_tree(page)
-                record('file-tree-expand-filter', ok, det)
+                    full_ed_ok = full_ed_ok and bool(await page.eval(_FULL_EDITOR_HIDDEN_JS))
+                    record('full-editor-hidden', full_ed_ok, '' if full_ed_ok else 'Svelteit composer still visible')
 
                 c_res = await page.eval(f"{_SOLVEIT_CONTRACT_JS}({json.dumps(sorted(_OPTIONAL_SOLVEIT_SELS))})")
                 if 'reason' in c_res: record('solveit-dom-contracts', False, c_res['reason'])
@@ -471,11 +563,8 @@ async def asmoke_dialog(*, url=None, session_file=None, auth_file=None, mode='lo
                     if c_res['missingRequired']: det += f", missing={c_res['missingRequired']}"
                     if c_res['invalid']: det += f", invalid={c_res['invalid']}"
                     record('solveit-dom-contracts', bool(c_res['ok']), det)
-
-                full_ed_ok = full_ed_ok and bool(await page.eval(_FULL_EDITOR_HIDDEN_JS))
-                record('full-editor-hidden', full_ed_ok, '' if full_ed_ok else 'Svelteit composer still visible')
             record('no-uncaught-page-errors', not page_errors, '; '.join(page_errors[:3]))
-            if screenshot_dir: _write_shot(Path(screenshot_dir)/f'smoke-{mode}.png', await page.screenshot())
+            if screenshot_dir: _write_shot(Path(screenshot_dir)/f'smoke-{mode}{"-mobile" if mobile else ""}.png', await page.screenshot())
     except PermissionError as exc: record('authenticated', False, str(exc))
     return checks
 

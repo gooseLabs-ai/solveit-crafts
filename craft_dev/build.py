@@ -7,7 +7,7 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/build.md"""
 # %% auto #0
 __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'CRAFT_ROOT_ASSETS', 'CRAFT_SUB_ASSETS', 'CRAFT_ASSET_FILES',
            'svg_icon', 'craft_overlay', 'craft_modal', 'craft_card', 'craft_menu', 'craft_btn', 'craft_input',
-           'answerui_scoped_css', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'build_dist',
+           'answerui_scoped_css', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'run_js_test', 'build_dist',
            'sync_dist_to_root', 'dist_deploy_files', 'stage_dist', 'deploy_dist']
 
 # %% #29e848b3
@@ -196,11 +196,14 @@ def _check_js_syntax(js_path):
 _AMBIENT_DTS = "interface Window { [key: string]: any; }\ndeclare const htmx: any, UIkit: any;\n"
 _UNDEF_RE = re.compile(r'TS(?:2304|2552)\b[^\n]*(?:\n\s+.*){0,2}')
 
-def _check_js_types(js_paths):
+def _check_js_types(js_paths, require=None):
     paths = L(js_paths).map(str)
     if not paths: return False
+    if require is None: require = bool(os.environ.get('CI'))
     tsc, deno = shutil.which('tsc'), shutil.which('deno')
-    if not (tsc or deno): return False
+    if not (tsc or deno):
+        if require: raise RuntimeError("JS typecheck requires 'tsc' or 'deno' on PATH")
+        return False
     with tempfile.TemporaryDirectory() as td:
         dts = Path(td)/'craft_env.d.ts'
         dts.mk_write(_AMBIENT_DTS)
@@ -222,6 +225,18 @@ def _check_unique_prefixes(nb_paths, nbs_dir):
     if dups:
         msg = '; '.join(f"{k}_: {', '.join(v)}" for k, v in sorted(dups.items()))
         raise ValueError(f"Duplicate numeric notebook prefixes in {nbs_dir}: {msg}")
+
+# %% #c0d72f38
+def run_js_test(nb_path, cell_id, test_js, env=None):
+    "Run pure JS from `nb_path` cell `cell_id` followed by `test_js` in Node."
+    nb = read_nb(nb_path)
+    cell = next((c for c in nb.cells if (c.get('id') or '').startswith(cell_id)), None)
+    if cell is None: raise KeyError(f"Cell {cell_id!r} not found in {nb_path}")
+    src = '\n'.join(ln for ln in cell.source.splitlines() if not ln.lstrip().startswith('#|'))
+    run_env = {**os.environ, **(env or {})} if env else None
+    res = subprocess.run(['node', '-e', src + '\n' + test_js], env=run_env, capture_output=True, text=True)
+    if res.returncode: raise RuntimeError(f"Node test failed for {Path(nb_path).name}:{cell_id}:\n{res.stderr or res.stdout}")
+    return res.stdout
 
 # %% #213c5582
 def build_dist(

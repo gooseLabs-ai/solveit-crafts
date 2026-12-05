@@ -75,7 +75,7 @@ window.solveitFileTree?.disable?.();
     if (el) el.textContent = msg || '';
   }
 
-/* #18757c3f */
+/* #c4b5814f */
 /* ── Minimal ZIP builders (for mkdir & renamed recursive folder copy) ── */
   function makeEmptyDirZip(dirName) {
     const nameBytes = new TextEncoder().encode(dirName.replace(/\/+$/, '') + '/');
@@ -148,7 +148,8 @@ window.solveitFileTree?.disable?.();
     return new Blob([...localParts, ...cdParts, newEocd], {type: 'application/zip'});
   }
 
-  /* ── Backend requests ──────────────────────────────────────────────── */
+/* #18757c3f */
+/* ── Backend requests ──────────────────────────────────────────────── */
   async function getRows(dirPath) {
     const cleanDir = normPath(dirPath);
     const q = cleanDir === '.' ? '' : `?path=${encodeURIComponent(cleanDir)}`;

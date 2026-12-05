@@ -1,4 +1,4 @@
-"""Command-line entry point installed as `craft-cdp` (and `craft-pw`, shimmed by `dev/craft_pw.py`).
+"""Command-line entry point installed as `craft-cdp` (and `craft-pw`).
 
 Docs: https://gooseLabs-ai.github.io/solveit-crafts/cli.md"""
 

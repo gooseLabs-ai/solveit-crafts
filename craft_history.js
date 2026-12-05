@@ -1,8 +1,43 @@
 /* %% ship/craft/17_cell_history.ipynb #b2c07f30 */
 window.__craftTpl = Object.assign(window.__craftTpl || {}, {"hist_modal": "<dialog aria-label=\"Cell Version History\" id=\"craft-history-modal\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card craft-hist-card\"><div class=\"craft-modal-head\"><strong>Cell History (Session)</strong><span class=\"craft-ctx-prev-total\" data-ref=\"cellLabel\"></span><button aria-label=\"Close\" data-ref=\"close\" type=\"button\" quiet class=\"craft-modal-x\">×</button></div><div class=\"craft-hist-list\" data-ref=\"list\"></div><div class=\"craft-modal-foot\"><button data-ref=\"done\" type=\"button\" data-size=\"xs\">Close</button></div></div></dialog>", "hist_diff_bar": "<div class=\"craft-ui craft-diff-bar\"><span class=\"craft-diff-tag\" data-ref=\"tag\"></span><button data-ref=\"accept\" type=\"button\" data-size=\"xs\">Accept</button><button data-ref=\"revert\" type=\"button\" danger data-size=\"xs\">Revert</button><details class=\"craft-diff-details\" data-ref=\"details\"><summary class=\"craft-diff-sum\" button secondary data-size=\"xs\">Toggle diff</summary><div class=\"craft-diff-box\" data-ref=\"diffBox\"></div></details></div>"});
 
-/* %% ship/craft/17_cell_history.ipynb #4625dbf6 */
+/* %% ship/craft/17_cell_history.ipynb #ffd990bf */
 (() => { /* iife:craftHistory */
+/* #ffd990bf */
+/* Pure line-level diff for inline AI Edit Review */
+function diffLines(oldText, newText) {
+  const a = String(oldText || '').split('\n');
+  const b = String(newText || '').split('\n');
+  const ops = [];
+  if (a.length * b.length <= 160000) {
+    const m = a.length, n = b.length;
+    const dp = Array.from({length: m + 1}, () => new Uint32Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (a[i] === b[j]) { ops.push(['eq', a[i++]]); j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) ops.push(['del', a[i++]]);
+      else ops.push(['add', b[j++]]);
+    }
+    while (i < m) ops.push(['del', a[i++]]);
+    while (j < n) ops.push(['add', b[j++]]);
+  } else {
+    let p = 0;
+    while (p < a.length && p < b.length && a[p] === b[p]) ops.push(['eq', a[p++]]);
+    let ea = a.length - 1, eb = b.length - 1;
+    const tail = [];
+    while (ea >= p && eb >= p && a[ea] === b[eb]) { tail.push(['eq', a[ea--]]); eb--; }
+    for (let i = p; i <= ea; i++) ops.push(['del', a[i]]);
+    for (let j = p; j <= eb; j++) ops.push(['add', b[j]]);
+    ops.push(...tail.reverse());
+  }
+  return ops;
+}
+
 /* #4625dbf6 */
 window.craftHistory?.disable?.();
 const CORE = window.__craftCMCore;
@@ -48,39 +83,9 @@ function snapshotAll(source = 'baseline') {
   }
 }
 
-/* Pure line-level diff for inline AI Edit Review */
 function renderLineDiff(oldText, newText) {
-  const a = String(oldText || '').split('\n');
-  const b = String(newText || '').split('\n');
-  const ops = [];
-  if (a.length * b.length <= 160000) {
-    const m = a.length, n = b.length;
-    const dp = Array.from({length: m + 1}, () => new Uint32Array(n + 1));
-    for (let i = m - 1; i >= 0; i--) {
-      for (let j = n - 1; j >= 0; j--) {
-        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-      }
-    }
-    let i = 0, j = 0;
-    while (i < m && j < n) {
-      if (a[i] === b[j]) { ops.push(['eq', a[i++]]); j++; }
-      else if (dp[i + 1][j] >= dp[i][j + 1]) ops.push(['del', a[i++]]);
-      else ops.push(['add', b[j++]]);
-    }
-    while (i < m) ops.push(['del', a[i++]]);
-    while (j < n) ops.push(['add', b[j++]]);
-  } else {
-    let p = 0;
-    while (p < a.length && p < b.length && a[p] === b[p]) ops.push(['eq', a[p++]]);
-    let ea = a.length - 1, eb = b.length - 1;
-    const tail = [];
-    while (ea >= p && eb >= p && a[ea] === b[eb]) { tail.push(['eq', a[ea--]]); eb--; }
-    for (let i = p; i <= ea; i++) ops.push(['del', a[i]]);
-    for (let j = p; j <= eb; j++) ops.push(['add', b[j]]);
-    ops.push(...tail.reverse());
-  }
   const prefix = {eq: '  ', del: '- ', add: '+ '};
-  return el('pre', {cls: 'craft-diff-pre'}, ...ops.map(([k, line]) => el('div', {cls: `craft-diff-${k}`}, prefix[k] + line)));
+  return el('pre', {cls: 'craft-diff-pre'}, ...diffLines(oldText, newText).map(([k, line]) => el('div', {cls: `craft-diff-${k}`}, prefix[k] + line)));
 }
 
 async function restoreText(id, text) {

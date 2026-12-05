@@ -1,4 +1,4 @@
-window.__craftBuild = 'c7479dc0544e';
+window.__craftBuild = '7e643cd10c6f';
 /* %% ship/craft/01_theme_and_tokens.ipynb #94c76f33 */
 (() => {
   window.craftTheme?.disable?.();
@@ -1167,6 +1167,11 @@ const _composerUsers = new Set();
         if (!closeOnEscape) e.preventDefault();
         else e.stopPropagation();
       }, sig);
+      if (closeOnEscape) {
+        on(document, 'keydown', e => {
+          if (e.key === 'Escape' && isOpen()) { e.preventDefault(); e.stopPropagation(); close(); }
+        }, {capture: true, signal: localAc.signal});
+      }
     } else if (closeOnEscape) {
       on(document, 'keydown', e => {
         if (e.key === 'Escape' && isOpen()) { e.preventDefault(); e.stopPropagation(); close(); }
@@ -1964,7 +1969,7 @@ function createInlineEditor(cfg) {
 })();
 
 /* %% ship/craft/05_dialog_chrome.ipynb #6efd82c1 */
-window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn": "<button class=\"craft-nav-icon-btn\" type=\"button\" id=\"craft-mobile-toggle\" name=\"craft-mobile-toggle\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"craft-icon-phone\"><rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"2\"></rect><path d=\"M11 18h2\"></path></svg><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"craft-icon-desk\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"></rect><path d=\"M8 21h8M12 17v4\"></path></svg></button>", "launcher_root": "<dialog aria-label=\"Command palette\" id=\"solveit-launcher\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card solveit-launcher-card\"><input type=\"text\" placeholder=\"Run a command or open a dialog/file…\" autocomplete=\"off\" spellcheck=\"false\" aria-label=\"Search commands and files\" data-ref=\"input\"><ul role=\"listbox\" data-ref=\"list\"></ul></div></dialog>"});
+window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn": "<button class=\"craft-nav-icon-btn\" type=\"button\" id=\"craft-mobile-toggle\" name=\"craft-mobile-toggle\"><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"craft-icon-phone\"><rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"2\"></rect><path d=\"M11 18h2\"></path></svg><svg aria-hidden=\"true\" viewbox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"craft-icon-desk\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"></rect><path d=\"M8 21h8M12 17v4\"></path></svg></button>", "launcher_root": "<dialog aria-label=\"Command palette\" id=\"solveit-launcher\" class=\"craft-ui craft-overlay\"><div stack card class=\"craft-card solveit-launcher-card\"><div class=\"solveit-launcher-head\"><input type=\"text\" placeholder=\"Run a command or open a dialog/file…\" autocomplete=\"off\" spellcheck=\"false\" aria-label=\"Search commands and files\" data-ref=\"input\"><button type=\"button\" aria-label=\"Close launcher\" data-ref=\"close\" class=\"craft-launcher-close\">×</button></div><ul role=\"listbox\" data-ref=\"list\"></ul></div></dialog>"});
 
 /* %% ship/craft/05_dialog_chrome.ipynb #c87b8aba */
 /* ── Mobile mode detection & view toggle ───────────────────────────────
@@ -1979,7 +1984,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn":
   const {mountTpl, qs, on, store, patch} = window.__craftCMCore;
   const ac = new AbortController(), sig = {signal: ac.signal};
   const PREF_KEY = 'craft-mobile-mode';
-  const mq = matchMedia('(hover: none) and (pointer: coarse)');
+  const mq = matchMedia('(hover: none) and (pointer: coarse), (max-width: 640px)');
   const root = document.documentElement, listeners = new Set();
   let meta = qs('meta[name="viewport"]'), addedMeta = false, prevMeta = meta?.content;
   const VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content';
@@ -2009,8 +2014,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"mobile_toggle_btn":
   };
 
   const mountToggleBtn = () => {
-    const isMob = root.classList.contains('craft-mobile');
-    const host = (!isMob && qs('header.notebook-header .global-actions')) || document.body;
+    const host = qs('header.notebook-header .global-actions') || document.body;
     if (host && toggleBtn.parentElement !== host) host.append(toggleBtn);
     syncToggleBtn();
   };
@@ -2317,17 +2321,31 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
     close();
     const cellEl = (targetCell?.isConnected ? targetCell : null) || (hoverCell?.isConnected ? hoverCell : null) || primaryCell();
     if (!cellEl) return;
-    menuCell = cellEl; selectCell(cellEl, {scroll: false}); menu.replaceChildren();
+    const isMob = document.documentElement.classList.contains('craft-mobile');
+    menuCell = cellEl;
+    if (!isMob) selectCell(cellEl, {scroll: false});
+    menu.replaceChildren();
     const cid = cellId(cellEl), ctx = {cell: cellEl, card: null, id: cid, isOutput: false, close};
+    if (isMob) {
+      const hdr = mkEl('div', {cls: 'craft-action-sheet-hdr'},
+        mkEl('span', {cls: 'craft-action-hdr'}, `${cellMtype(cellEl).toUpperCase()} CELL`),
+        mkEl('button', {type: 'button', cls: 'craft-action-sheet-x', ariaLabel: 'Close', onClick: e => { e.stopPropagation(); close(false); }}, '×'),
+      );
+      menu.append(hdr);
+    }
     for (const fn of [coreActions, ...providers]) {
       let items = null;
       try { items = fn(ctx); } catch (err) { console.error('craftActionMenus provider', err); }
       if (!Array.isArray(items) || !items.length) continue;
-      if (menu.children.length) menu.append(mkEl('hr', {cls: 'craft-action-sep'}));
+      if (menu.children.length > (isMob ? 1 : 0)) menu.append(mkEl('hr', {cls: 'craft-action-sep'}));
       for (const it of items) {
         if (!it) continue;
         if (it.sep) { menu.append(mkEl('hr', {cls: 'craft-action-sep'})); continue; }
-        if (it.header) { menu.append(mkEl('div', {cls: 'craft-action-hdr'}, it.header)); continue; }
+        if (it.header) {
+          if (isMob && fn === coreActions) continue;
+          menu.append(mkEl('div', {cls: 'craft-action-hdr'}, it.header));
+          continue;
+        }
         menu.append(mkEl('button', {
           type: 'button', role: 'menuitem', disabled: !!it.disabled, dataset: it.danger ? {danger: ''} : {},
           onClick: e => { e.stopPropagation(); close(); try { it.onClick?.(ctx, e); } catch (err) { console.error('craftActionMenus item', err); } },
@@ -2338,8 +2356,12 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
     trigger.setAttribute('aria-expanded', 'true');
     menu.setAttribute('aria-label', trigger.getAttribute('aria-label') || 'Cell actions');
     menu.showPopover();
-    position(trigger);
-    requestAnimationFrame(() => menu.querySelector('[role="menuitem"]:not(:disabled)')?.focus({preventScroll: true}));
+    if (isMob) {
+      menu.style.left = ''; menu.style.top = '';
+    } else {
+      position(trigger);
+      requestAnimationFrame(() => menu.querySelector('[role="menuitem"]:not(:disabled)')?.focus({preventScroll: true}));
+    }
   };
   const t = mountTpl('action_trigger');
   t.setAttribute('aria-label', 'Cell actions');
@@ -2372,6 +2394,7 @@ window.__craftTpl = Object.assign(window.__craftTpl || {}, {"action_menu": "<div
   window.craftActionMenus = {
     sync: () => {},
     close,
+    isOpen: () => menuCtl.isOpen(),
     openFor: (cell, anchor) => open(anchor || t, cell),
     registerProvider(fn) { providers.add(fn); return () => providers.delete(fn); },
     disable() {
@@ -5429,24 +5452,56 @@ async function runWithBatchLock(b, fn) {
   finally { batchBusy = false; b.root.removeAttribute('data-busy'); syncBatchBar(); }
 }
 
+async function runBatchAction(act, {mtyp = ''} = {}) {
+  const cur = selectedCells();
+  if (!cur.length) return;
+  if (act === 'clear') return clearGroupSelection();
+  if (act === 'allbut') return window.craftContext?.stageScope?.(cur.map(cellId), 'All-But');
+  if (act === 'omit') return window.craftOmit?.toggle?.();
+  if (act === 'partition') return openPartitionModal(cur);
+  if (act === 'send') return openSendModal(cur);
+  const b = batchBar.current;
+  if (batchBusy) return;
+  batchBusy = true;
+  b?.root?.toggleAttribute('data-busy', true);
+  try {
+    if (act === 'type' && mtyp) {
+      await commitEditors();
+      const msgs = cur.map(c => ({id: cellId(c), msg: {content: getSource(cellId(c)) ?? '', msg_type: mtyp}}));
+      await sv.messages({op: 'update', msgs});
+      for (const m of msgs) sv.putCell({id: m.id, ...m.msg});
+    } else if (act === 'run') {
+      for (const c of cur) if (['code', 'prompt'].includes(cellMtype(c))) await CORE.runCellCmd({id: cellId(c), cmd: 'run', tag: 'craftStruct'});
+    } else if (act === 'copy') {
+      await navigator.clipboard.writeText(cur.map(c => getSource(cellId(c)) ?? '').join('\n\n'));
+      notify(`Copied ${cur.length} cells.`, 'success');
+    } else if (act === 'hide') {
+      const anyVisible = cur.some(c => !window.craftContext?.isHiddenFromAI?.(c));
+      await window.craftContext?.setHidden?.(cur, () => anyVisible);
+      window.craftContext?.updateMeter?.();
+    } else if (act === 'merge') await mergeSelectedCells(cur);
+    else if (act === 'up') await moveCells(cur, -1);
+    else if (act === 'down') await moveCells(cur, 1);
+    else if (act === 'delete') { disarmDelete(b); await deleteCells(cur); }
+  } finally {
+    batchBusy = false;
+    b?.root?.removeAttribute('data-busy');
+    syncBatchBar();
+  }
+}
+
 function syncBatchBar() {
-  const sel = selectedCells();
-  const show = sel.length >= 2 && !typingBlocked() && !document.documentElement.classList.contains('craft-ab-staging');
+  const sel = selectedCells(), isMob = document.documentElement.classList.contains('craft-mobile');
+  const show = !isMob && sel.length >= 2 && !typingBlocked() && !document.documentElement.classList.contains('craft-ab-staging');
   document.documentElement.classList.toggle('craft-batch-open', show);
   if (!show) { disarmDelete(batchBar.current); batchBar.hide(); return; }
   const b = batchBar.show();
   if (!batchWired) {
     batchWired = true;
     on(b.typeSel, 'change', async () => {
-      const mtyp = b.typeSel.value, cur = selectedCells();
+      const mtyp = b.typeSel.value;
       b.typeSel.value = '';
-      if (!mtyp || !cur.length) return;
-      await runWithBatchLock(b, async () => {
-        await commitEditors();
-        const msgs = cur.map(c => ({id: cellId(c), msg: {content: getSource(cellId(c)) ?? '', msg_type: mtyp}}));
-        await sv.messages({op: 'update', msgs});
-        for (const m of msgs) sv.putCell({id: m.id, ...m.msg});
-      });
+      if (mtyp) await runBatchAction('type', {mtyp});
     }, sig);
     on(b.root, 'click', async e => {
       const btn = e.target.closest('button[data-act]');
@@ -5454,31 +5509,12 @@ function syncBatchBar() {
       e.preventDefault(); e.stopPropagation();
       const cur = selectedCells(), act = btn.dataset.act;
       if (act !== 'delete') disarmDelete(b);
-      if (act === 'clear') return clearGroupSelection();
-      if (act === 'allbut') return window.craftContext?.stageScope?.(cur.map(cellId), 'All-But');
-      if (act === 'omit') return window.craftOmit?.toggle?.();
-      if (act === 'partition') return openPartitionModal(cur);
-      if (act === 'send') return openSendModal(cur);
       if (act === 'delete' && btn.dataset.armed !== '1') {
         btn.dataset.armed = '1'; btn.textContent = `Confirm (${cur.length})?`;
         delArmTimer = setTimeout(() => disarmDelete(b), 3000);
         return;
       }
-      await runWithBatchLock(b, async () => {
-        if (act === 'run') {
-          for (const c of cur) if (['code', 'prompt'].includes(cellMtype(c))) await CORE.runCellCmd({id: cellId(c), cmd: 'run', tag: 'craftStruct'});
-        } else if (act === 'copy') {
-          await navigator.clipboard.writeText(cur.map(c => getSource(cellId(c)) ?? '').join('\n\n'));
-          notify(`Copied ${cur.length} cells.`, 'success');
-        } else if (act === 'hide') {
-          const anyVisible = cur.some(c => !window.craftContext?.isHiddenFromAI?.(c));
-          await window.craftContext?.setHidden?.(cur, () => anyVisible);
-          window.craftContext?.updateMeter?.();
-        } else if (act === 'merge') await mergeSelectedCells(cur);
-        else if (act === 'up') await moveCells(cur, -1);
-        else if (act === 'down') await moveCells(cur, 1);
-        else if (act === 'delete') { disarmDelete(b); await deleteCells(cur); }
-      });
+      await runBatchAction(act);
     }, sig);
   }
   b.count.textContent = `${sel.length} selected`;
@@ -5521,7 +5557,7 @@ on(document, 'focusin focusout', () => setTimeout(syncBatchBar, 30), sig);
 syncBatchBar();
 
 window.craftStruct = {
-  canMerge, mergeSelectedCells, openPartitionModal, openSendModal, moveCells, syncBatchBar,
+  canMerge, mergeSelectedCells, openPartitionModal, openSendModal, moveCells, syncBatchBar, runBatchAction,
   disable() {
     ac.abort(); offCells?.(); offMenu?.(); clearTimeout(delArmTimer); document.documentElement.classList.remove('craft-batch-open');
     batchBar.destroy(); partModal?.destroy?.(); sendModal?.destroy?.();

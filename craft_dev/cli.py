@@ -18,7 +18,7 @@ from warmpy import warm_parse
 
 from solveit_connect.auth import DEFAULT_SOLVEIT_URL, default_session_file, default_target_url, login
 from solveit_connect.dashboard import verify_session
-from .build import DEFAULT_CRAFT_NBS_DIR, DEFAULT_DIST_DIR, REPO_ROOT, build_dist, deploy_dist, provision_review_app, sync_dist_to_root
+from .build import DEFAULT_CRAFT_NBS_DIR, DEFAULT_DIST_DIR, DEFAULT_REVIEW_APP, REPO_ROOT, build_dist, deploy_dist, provision_review_app, sync_dist_to_root
 
 Mode = Annotated[str, "CRAFT override mode", dict(choices=['local', 'live', 'vanilla'])]
 
@@ -185,7 +185,7 @@ def cmd_deploy(
     return 0
 
 def cmd_review_app(
-    name:str, # Fresh Solveit instance name
+    name:str=DEFAULT_REVIEW_APP, # Solveit review-app instance name (defaults to glabs-ui-staging)
     fixture:Path=None, # Local fixture `.ipynb` to upload (uses built-in demo fixture if omitted)
     dialog_name:str='mobile_demo', # Remote dialog name
     dist_dir:Path=DEFAULT_DIST_DIR, # Built assets directory
@@ -203,7 +203,7 @@ def cmd_review_app(
     return 0
 
 def cmd_stop(
-    name:str, # Solveit instance name or numeric ID to power off
+    name:str=DEFAULT_REVIEW_APP, # Solveit instance name or numeric ID to power off
     session_file:Path=None, # Path to saved Solveit session file
 ):
     "Power off a Solveit review-app instance."

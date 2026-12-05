@@ -56,13 +56,14 @@ uv run ship-test --file-re '0[123]_'                                            
 
 `inspect`, `smoke`, `verify`, and `deploy` auto-wake stopped instances when `--name` is passed (use `--no-wake` to disable).
 
-3. **Outer loop (ephemeral review apps and release):** Provision a fresh review-app instance (`connect=False`, leaving `~/.config/clikernel/gateways.toml` and `~/.ssh/config` untouched), deploy `dist/`, upload a fixture dialog, and verify unintercepted live assets:
+3. **Outer loop (canonical UI staging review app and release):** `glabs-ui-staging` is our canonical UI staging review app (created on demand with `connect=False`, leaving `~/.config/clikernel/gateways.toml` and `~/.ssh/config` untouched, and reused on subsequent runs). Running `review-app --verify` builds `dist/`, deploys the current working tree and fixture dialog to `glabs-ui-staging`, and verifies unintercepted live assets:
 
 ```bash
-uv run craft-cdp review-app <name> --verify       # create instance, deploy dist/, upload fixture, verify live
-uv run craft-cdp stop <name>                      # power off review app when finished
-uv run craft-cdp deploy --name <instance>         # deploy dist/ to an existing instance
-uv run craft-cdp build --sync                     # build dist/ and sync shipped assets to repo root
+uv run craft-cdp review-app --verify                 # deploy current branch + fixture to glabs-ui-staging and verify live
+uv run craft-cdp review-app --name <other> --verify  # provision or update a separate named review app
+uv run craft-cdp stop                                # power off glabs-ui-staging when finished (pass --name <other> for another)
+uv run craft-cdp deploy --name <instance>            # deploy dist/ to an existing instance
+uv run craft-cdp build --sync                        # build dist/ and sync shipped assets to repo root
 ```
 
 Because `solve-it-crafts` is browser-side CSS and JavaScript, test UI layout with `craft-cdp` (`fastcdp`), not a remote Solveit Python kernel. Use `clikernel` (`list_kernels` then `use_kernel`) only when debugging Python code or FastHTML servers running inside a Solveit dialog.

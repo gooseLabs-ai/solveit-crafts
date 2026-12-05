@@ -1,4 +1,4 @@
-:root { --craft-build: "d935777417f6"; }
+:root { --craft-build: "9feaf9723232"; }
 /* ── answerui (scoped to .craft-ui) ───────────────────────────── */
 @layer craft-theme, craft-components, craft-mobile;
 @layer craft-components {
@@ -434,7 +434,7 @@ html:not(.dark) { color-scheme: light; }
     --craft-code: 13.5px;
   }
 }
-@media (max-width: 640px) { html.craft-svelteit #craft-bug-help-btn { display: none !important; } }
+html.craft-mobile #craft-bug-help-btn { display: none !important; }
 html.craft-svelteit main.notebook {
   background: var(--craft-bg);
   color: var(--craft-fg);
@@ -486,6 +486,7 @@ main.notebook article.message .pane.output > .message-body > .craft-md-host { ma
 main.notebook article.message .message-id { color: var(--craft-muted); top: 2px !important; right: 34px !important; font-size: 11px; line-height: 1; }
 /* CRAFT's notices on Svelteit (see `notify` in 04_cm_core): answerui alerts stacked at the bottom right. */
 #craft-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1300; display: flex; flex-direction: column; gap: 8px; max-width: min(420px, 90vw); }
+html.craft-mobile #craft-toasts { left: 12px; right: 12px; bottom: calc(var(--craft-mbar-space, 60px) + 12px); z-index: 1050; max-width: none; }
 #craft-toasts > [alert] { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
 /* Svelteit's corner buttons are hidden, and inputs and outputs take the full width. */
 main.notebook article.message .message-pane > .message-controls { display: none; }
@@ -505,6 +506,7 @@ main.notebook section.messages > article.message { margin-block-end: var(--space
 main.notebook article.message [prose] ::marker { color: oklch(from var(--v1) l c var(--message-hue)); }
 main.notebook article.message > button.heading-toggle { top: 6px !important; left: -22px !important; width: 20px !important; height: 20px !important; color: var(--craft-muted); }
 @media (max-width: 1120px) { main.notebook article.message > button.heading-toggle { left: 2px !important; } }
+html.craft-mobile main.notebook article.message:has(> button.heading-toggle) { padding-left: 40px; }
 
 /* ── 1. Canvas and scroller ─────────────────────────────────────────── */
 html, body { background-color: var(--craft-bg) !important; }
@@ -550,7 +552,7 @@ main.notebook article.message [prose] ul.task-list > li::marker { content: none 
 main.notebook article.message [prose] li > input[type="checkbox"] { accent-color: var(--craft-accent); margin-right: 0.4em; }
 /* Traceback output: compact quick-fix button & readable multi-tone hierarchy */
 main.notebook article.message .pane.output > .craft-tb-fix-btn { width: fit-content !important; justify-self: start; }
-main.notebook article.message .pane.output pre.error { color: var(--craft-fg) !important; border-inline-start: 2px solid var(--craft-red); padding-inline-start: 10px; }
+main.notebook article.message .pane.output pre.error { color: var(--craft-fg) !important; border-inline-start: 2px solid var(--craft-red); padding-inline-start: 10px; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box; }
 main.notebook article.message .pane.output pre.error > span:first-child { color: var(--craft-muted); }
 main.notebook article.message .pane.output pre.error > span:last-of-type { color: var(--craft-red) !important; font-weight: 600; }
 /* ── Shared CRAFT UI primitives (used by #| export_ft helpers) ─────── */
@@ -560,6 +562,7 @@ dialog.craft-overlay { margin: 0; padding: 12vh 0 0; width: 100vw; max-width: no
 dialog.craft-overlay[open] { display: flex; justify-content: center; align-items: flex-start; }
 dialog.craft-overlay:not([open]).open { display: flex; background: rgba(0,0,0,.55); }
 dialog.craft-overlay::backdrop { background: rgba(0,0,0,.55); }
+html.craft-mobile dialog.craft-overlay { padding: calc(12px + env(safe-area-inset-top, 0px)) 8px calc(12px + var(--craft-kb, 0px)); box-sizing: border-box; }
 .craft-card { background: var(--craft-surface); color: var(--craft-fg); border: 1px solid var(--craft-border); border-radius: 10px; box-shadow: 0 18px 48px rgba(0,0,0,.55); }
 .craft-menu { position: fixed; inset: auto; margin: 0; z-index: 1100; padding: 5px; background: var(--craft-surface); color: var(--craft-fg); border: 1px solid var(--craft-border); border-radius: 6px; box-shadow: var(--craft-shadow); font-size: 12px; }
 .craft-ui.craft-menu button,
@@ -576,8 +579,8 @@ dialog.craft-overlay::backdrop { background: rgba(0,0,0,.55); }
 
 html.craft-mobile .craft-menu {
   position: fixed;
-  left: 0 !important; right: 0; bottom: 0; top: auto !important;
-  width: 100%; min-width: 0; max-width: 100%; max-height: 70dvh; overflow-y: auto;
+  left: 0 !important; right: 0; bottom: var(--craft-kb, 0px); top: auto !important; z-index: 1220;
+  width: 100%; min-width: 0; max-width: 100%; max-height: calc(70dvh - var(--craft-kb, 0px)); overflow-y: auto;
   margin: 0;
   padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
   border: 0; border-top: 1px solid var(--craft-border);
@@ -671,6 +674,10 @@ header.notebook-header .global-actions #craft-theme-toggle { position: static; f
 .craft-theme-prev-reply { padding: 8px 10px; border-radius: var(--radius, 8px); font-size: 12.5px; background: color-mix(in oklab, var(--craft-surface) 92%, oklch(from var(--v-2) l c var(--craft-reply-hue))); border: 1px solid var(--craft-border-soft); color: color-mix(in oklab, var(--craft-fg) calc(100% - var(--craft-tint-strength)), oklch(from var(--v1) l c var(--craft-reply-hue))); }
 .craft-theme-prev-reply code { font-family: var(--craft-code-family); font-size: 11.5px; padding: 1px 5px; border-radius: 4px; background: var(--craft-recessed); color: var(--craft-cyan); }
 @media (max-width: 560px) { .craft-theme-row { grid-template-columns: 1fr; gap: 4px; } }
+html.craft-mobile .craft-theme-row { grid-template-columns: 1fr; gap: 4px; }
+html.craft-mobile .craft-theme-card { max-height: calc(100dvh - var(--craft-kb, 0px) - 24px); }
+html.craft-mobile .craft-theme-card .craft-modal-foot { flex-wrap: wrap; gap: 6px; }
+html.craft-mobile .craft-theme-card .craft-modal-foot button { flex: 1 1 auto; white-space: nowrap; }
 
 /* %% ship/craft/03_hotkey_manager.ipynb #4ae55718 */
 /* ── Hotkey manager modal (overlay/card/header/body/footer/buttons via answerui + primitives) ── */
@@ -695,6 +702,9 @@ header.notebook-header .global-actions #craft-theme-toggle { position: static; f
 .hk-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--craft-border); font-size: 11.5px; opacity: .85; }
 
 html.craft-mobile .hk-overlay { padding: 8px; }
+html.craft-mobile .hk-modal { width: 100%; max-height: calc(100dvh - var(--craft-kb, 0px) - 24px); }
+html.craft-mobile .hk-row { flex-wrap: wrap; gap: 6px; }
+html.craft-mobile .hk-msg { max-width: 100%; }
 
 /* %% ship/craft/04_cm_core.ipynb #cm6_shared_css */
 /* ── Shared CodeMirror 6 editor base (.craft-cm-host on C2 & Markdown/Raw) ── */
@@ -762,12 +772,12 @@ html:not(.craft-mobile) body > #craft-mobile-toggle { left: auto; right: 10px; t
 html.craft-mobile #craft-mobile-toggle .craft-icon-phone,
 html:not(.craft-mobile) #craft-mobile-toggle .craft-icon-desk { display: none !important; }
 
-/* ── Mobile top nav: hidden until Menu, then a solid wrapping bar housing the view toggle ── */
+/* ── Mobile top nav: hidden until Menu, then a structured 2-row bar ── */
 html.craft-mobile header.notebook-header {
   position: fixed !important; top: 0; left: 0; right: 0; z-index: 960; width: 100% !important; max-width: 100vw !important; margin: 0 !important; box-sizing: border-box !important;
   height: auto !important; min-height: 48px !important;
-  flex-wrap: wrap !important; align-items: center; gap: 6px 10px;
-  padding: calc(6px + env(safe-area-inset-top, 0px)) 54px 6px 12px !important;
+  display: flex !important; flex-wrap: wrap !important; align-items: center; gap: 6px 8px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px 10px !important;
   background: var(--craft-recessed) !important; border-bottom: 1px solid var(--craft-border) !important;
   box-shadow: var(--craft-shadow);
   opacity: 0; pointer-events: none; transform: translateY(-100%);
@@ -776,10 +786,30 @@ html.craft-mobile header.notebook-header {
 html.craft-mobile.craft-nav-open header.notebook-header,
 html.craft-mobile header.notebook-header:focus-within { opacity: 1; pointer-events: auto; transform: none; }
 html.craft-mobile.craft-nav-open header.notebook-header > * { pointer-events: auto; }
+html.craft-mobile header.notebook-header .global-actions {
+  flex: 1 0 100%; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px;
+  overflow-x: auto; scrollbar-width: none; padding: 2px 0; min-width: 0;
+}
+html.craft-mobile header.notebook-header .global-actions::-webkit-scrollbar { display: none; }
+html.craft-mobile header.notebook-header .global-actions :is(#craft-theme-toggle, #craft-mobile-toggle) {
+  position: static; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 8px;
+  background: var(--craft-raised); border: 1px solid var(--craft-border); color: var(--craft-fg);
+  opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+}
+html.craft-mobile :is(header.notebook-header [popover], header.notebook-header [role="menu"], [popover]:not(.craft-menu):not(#craft-edge-picker)) {
+  max-height: calc(100dvh - 110px - var(--craft-mbar-space, 60px)) !important;
+  overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+}
 
 /* ── Launcher (⌘⇧P) ─────────────────────────────────────────────────── */
 #solveit-launcher .solveit-launcher-card { width: min(640px, 92vw); background: var(--craft-bg); border-radius: 8px; overflow: hidden; }
-#solveit-launcher input { box-sizing: border-box; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--craft-border); outline: 0; background: transparent; color: var(--craft-fg); font-size: 14px; }
+#solveit-launcher .solveit-launcher-head { display: flex; align-items: center; border-bottom: 1px solid var(--craft-border); }
+#solveit-launcher input { box-sizing: border-box; flex: 1 1 0%; min-width: 0; width: 100%; padding: 10px 14px; border: 0; outline: 0; background: transparent; color: var(--craft-fg); font-size: 14px; }
+#solveit-launcher .craft-launcher-close {
+  display: none; flex: 0 0 auto; width: 40px; height: 40px; border: 0; background: transparent;
+  color: var(--craft-muted); font-size: 22px; line-height: 1; cursor: pointer; align-items: center; justify-content: center;
+}
+#solveit-launcher .craft-launcher-close:active { color: var(--craft-fg-strong); }
 #solveit-launcher ul { max-height: 50vh; overflow-y: auto; margin: 0; padding: 4px; list-style: none; }
 #solveit-launcher li { display: flex; align-items: baseline; gap: 10px; padding: 5px 10px; border-radius: 4px; color: var(--craft-fg); font-size: 12.5px; cursor: pointer; }
 #solveit-launcher li[aria-selected="true"] { background: var(--craft-hover); }
@@ -800,8 +830,8 @@ header.notebook-header:is(:hover, :focus-within, .nav-shown) .craft-nav-icon-btn
 .craft-nav-icon-btn:hover { background: var(--craft-hover); }
 .craft-nav-icon-btn:focus-visible { outline: 1px solid var(--craft-accent); outline-offset: 2px; }
 
-/* Move the desktop/mobile toggle into the revealed top nav instead of floating over cells. */
-html.craft-mobile #craft-mobile-toggle {
+/* Fallback fixed positioning on mobile only if header .global-actions is absent. */
+html.craft-mobile body > #craft-mobile-toggle {
   top: calc(8px + env(safe-area-inset-top, 0px));
   left: auto; right: 10px; z-index: 970;
   width: 36px; height: 36px; border-radius: 8px;
@@ -810,13 +840,14 @@ html.craft-mobile #craft-mobile-toggle {
   opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(calc(-100% - 16px - env(safe-area-inset-top, 0px)));
   transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
 }
-html.craft-mobile.craft-nav-open #craft-mobile-toggle {
+html.craft-mobile.craft-nav-open body > #craft-mobile-toggle {
   opacity: 1; visibility: visible; pointer-events: auto; transform: none;
 }
-html.craft-mobile #solveit-launcher { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
-html.craft-mobile #solveit-launcher .solveit-launcher-card { width: calc(100vw - 16px); }
-html.craft-mobile #solveit-launcher input { font-size: 16px; padding: 14px; }
-html.craft-mobile #solveit-launcher ul { max-height: 60dvh; }
+html.craft-mobile #solveit-launcher { padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(12px + var(--craft-kb, 0px)); box-sizing: border-box; }
+html.craft-mobile #solveit-launcher .solveit-launcher-card { width: 100%; max-height: calc(100dvh - var(--craft-kb, 0px) - 24px); display: flex; flex-direction: column; }
+html.craft-mobile #solveit-launcher .craft-launcher-close { display: inline-flex; }
+html.craft-mobile #solveit-launcher input { font-size: 16px; padding: 12px 14px; }
+html.craft-mobile #solveit-launcher ul { flex: 1 1 auto; max-height: none; }
 html.craft-mobile #solveit-launcher li { padding: 11px 12px; font-size: 14px; }
 html.craft-mobile #solveit-launcher li .hint { display: none; }
 
@@ -920,9 +951,9 @@ html.craft-temp-editor-open #solveit-file-tree-panel.open { position: fixed; ins
 
 /* ── File tree mobile drawer & temp editor ───────────────────────────── */
 html.craft-mobile #solveit-file-tree-panel {
-  position: fixed; top: 0; left: 0; bottom: 0; z-index: 980; flex: none; height: auto;
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 1010; flex: none; height: auto;
   width: min(86vw, 380px); min-width: 0; max-width: none;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(72px + env(safe-area-inset-bottom, 0px)) 10px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(16px + env(safe-area-inset-bottom, 0px)) 10px;
   resize: none; overflow-y: auto; overscroll-behavior: contain;
   transform: translateX(-105%); transition: transform .2s ease, visibility .2s; box-shadow: none;
 }
@@ -1079,18 +1110,18 @@ section.messages > article.message { position: relative; border-radius: var(--ra
   html:not(.craft-mobile) section.messages > article.message:not(.selected, [aria-current="true"], [data-c2-editing="true"], [data-md-editing="true"], .edited):hover { box-shadow: inset 0 0 0 1px var(--craft-hover-ring); }
   html:not(.craft-mobile) section.messages > article.message:is(.selected, [aria-current="true"]) + article.message:not(.selected, [aria-current="true"]):hover { box-shadow: none; background-color: var(--craft-row-hover); }
 }
-section.messages > article.message[aria-current="true"]:not(.selected)::after {
+html:not(.craft-mobile-select) section.messages > article.message[aria-current="true"]:not(.selected)::after {
   content: ""; position: absolute; inset: 0; border: 1.5px solid color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 65%, transparent); border-radius: inherit;
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 14%, transparent); pointer-events: none; z-index: 4;
 }
 section.messages > article.message.selected {
   background-color: color-mix(in oklab, var(--v-3, var(--craft-accent)) 32%, transparent) !important;
 }
-section.messages > article.message.selected::after {
+html:not(.craft-mobile-select) section.messages > article.message.selected::after {
   content: ""; position: absolute; inset: 0; border: 1.5px solid var(--v1, var(--craft-sel-ring)); border-radius: inherit;
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 22%, transparent); pointer-events: none; z-index: 4;
 }
-section.messages > article.message.selected[aria-current="true"]::after {
+html:not(.craft-mobile-select) section.messages > article.message.selected[aria-current="true"]::after {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 30%, transparent);
 }
 section.messages > article.message:is([data-c2-editing="true"], [data-md-editing="true"], .edited) { z-index: 3; }
@@ -1156,6 +1187,17 @@ main.notebook article.message :is(h1, h2, h3, h4, h5, h6) code { font-size: 0.85
 /* Mobile touch targets */
 html.craft-mobile .craft-action-menu::backdrop { background: #0009; }
 html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { padding: 6px 10px; font-size: 13px; }
+html.craft-mobile .craft-action-sheet-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 2px 4px 6px 8px; border-bottom: 1px solid var(--craft-border); margin-bottom: 4px;
+}
+html.craft-mobile .craft-action-sheet-hdr .craft-action-hdr { padding: 0; white-space: nowrap; flex: 1 1 auto; }
+html.craft-mobile .craft-action-sheet-x {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; color: var(--craft-muted); font-size: 20px; line-height: 1; cursor: pointer;
+}
+html.craft-mobile .craft-action-sheet-x:active { background: var(--craft-hover); color: var(--craft-fg-strong); }
 
 /* %% ship/craft/08_tables.ipynb #e0f93c6f */
 /* ── 16. Tables (typrose prose layer + answerstyle code-output layer) ── */
@@ -1203,6 +1245,7 @@ html.craft-mobile .craft-omit-marker, html.craft-mobile .craft-part-restore { pa
 html.craft-mobile :is(main.notebook article.message[data-type="code"] .pane.output, #craft-ref-pane [data-mtype="code"]) table { max-height: 60dvh; }
 main.notebook article.message :is(.message-pane, .message-body, [prose]) { min-width: 0; max-width: 100%; }
 html.craft-mobile main.notebook article.message .message-body table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box; }
+html.craft-mobile main.notebook article.message :is(.pane.output, .output_html, [table-frame], pre) { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box; }
 
 /* %% ship/craft/09_cell_insertion.ipynb #fc377b4a */
 .craft-desk-edge { display: none; }
@@ -1264,7 +1307,8 @@ html:not(.craft-mobile) .craft-desk-seam[data-cancel="true"] { background: var(-
 #craft-desk-picker button:is(:hover, [data-hot], :active) kbd { background: #0000002e; color: currentColor; }
 #craft-insert-preview { left: auto; right: 10px; top: 36px; }
 #craft-insert-preview[hidden] { display: none; }
-html.craft-cm6-svelteit header.notebook-header [aria-label^="Default new messages"] { anchor-name: --craft-default-type; visibility: hidden; }
+html.craft-cm6-svelteit:not(.craft-mobile) header.notebook-header [aria-label^="Default new messages"] { anchor-name: --craft-default-type; visibility: hidden; }
+html.craft-mobile header.notebook-header [aria-label^="Default new messages"] { display: none !important; }
 html.craft-cm6-svelteit #craft-insert-preview { position-anchor: --craft-default-type; top: anchor(top); left: anchor(left); right: auto; width: anchor-size(width); height: anchor-size(height); position-visibility: anchors-visible; opacity: 1; color: var(--craft-fg); }
 html.craft-svelteit:not(.craft-cm6-svelteit) #craft-insert-preview { display: none; }
 html.craft-cm6-svelteit section.messages > p.empty { display: none !important; }
@@ -1535,13 +1579,12 @@ html:not(.craft-mobile) :is(#craft-mbar, #craft-scroll-bottom, .craft-edge-bulge
     --craft-prose-lh: 1.45;
     --craft-code: 13.5px;
     --craft-code-lh: 1.4;
-    --craft-mbar-h: 50px;
-    --craft-mbar-space: calc(var(--craft-mbar-h) + env(safe-area-inset-bottom, 0px));
+    --craft-mbar-h: 52px;
+    --craft-mbar-space: calc(var(--craft-mbar-h) + env(safe-area-inset-bottom, 0px) + var(--craft-kb, 0px));
     -webkit-text-size-adjust: 100%;
   }
 }
-html.craft-mobile.craft-tree-open #craft-mobile-backdrop { display: block; z-index: 970; background: #0009; }
-
+html.craft-mobile:is(.craft-tree-open, .craft-minimap-open, .craft-ref-open) #craft-mobile-backdrop { display: block; z-index: 1000; background: #0009; }
 /* Nothing may widen the layout viewport (Android would zoom the whole page out to fit it). */
 html.craft-mobile, html.craft-mobile body { overflow-x: clip; max-width: 100%; }
 html.craft-mobile main.notebook { padding-bottom: env(safe-area-inset-bottom, 0px) !important; box-sizing: border-box; }
@@ -1570,20 +1613,22 @@ html.craft-mobile main.notebook article.message:is([data-c2-editing="true"], [da
   box-shadow: inset 3px 0 0 var(--craft-edit-ring, var(--craft-accent));
   background: color-mix(in srgb, var(--craft-edit-ring, var(--craft-accent)) 8%, transparent);
 }
+html.craft-mobile.craft-mobile-select main.notebook section.messages { padding-bottom: calc(var(--craft-mbar-space) + 56px) !important; }
+html.craft-mobile.craft-mobile-select main.notebook article.message[data-id] { padding-right: 36px; }
 html.craft-mobile.craft-mobile-select main.notebook article.message[data-id]::after {
-  content: ""; position: absolute; top: 8px; right: 8px; z-index: 4;
+  content: ""; position: absolute; inset: auto; top: 8px; right: 8px; left: auto; bottom: auto; z-index: 4;
   width: 22px; height: 22px; border-radius: 999px; box-sizing: border-box;
-  border: 2px solid var(--craft-muted); background: var(--craft-bg);
+  border: 2px solid var(--craft-muted); background: var(--craft-bg); box-shadow: none;
   display: grid; place-items: center; font: 700 13px/1 var(--craft-prose-family); color: #fff;
   pointer-events: none;
 }
 html.craft-mobile.craft-mobile-select main.notebook article.message[data-id]:is(.selected, [aria-current="true"])::after {
-  content: "✓"; border-color: var(--craft-accent); background: var(--craft-accent);
+  content: "✓"; border-color: var(--craft-accent); background: var(--craft-accent); box-shadow: none;
 }
 
 /* ── Mobile touch targets (>= 36px) ── */
 html.craft-mobile main.notebook button.heading-toggle { min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
-html.craft-mobile header.notebook-header :is(button, a) { min-width: 36px; min-height: 36px; }
+html.craft-mobile header.notebook-header :is(button, a):not(.connection) { min-width: 36px; min-height: 36px; }
 html.craft-mobile header.notebook-header button.connection::before { inset: -15px; }
 
 /* %% ship/craft/12_mobile.ipynb #dcf12f8d */
@@ -1608,9 +1653,11 @@ html.craft-mobile .craft-edge-bulge[data-edge="above"] { top: -18px; align-items
 html.craft-mobile .craft-edge-bulge[data-edge="below"] { bottom: -18px; align-items: flex-start; padding-top: 0; }
 /* Svelteit: the bulges stay on <body> and anchor to the cell that JS marks with data-craft-bulge. */
 html.craft-mobile article.message[data-craft-bulge] { anchor-name: --craft-bulge-cell; }
+html.craft-mobile:is(.craft-nav-open, .craft-mobile-editing, .craft-mobile-select) .craft-edge-bulge { display: none !important; }
+html.craft-mobile main.notebook section.messages > article.message:first-child { margin-top: 16px; }
 html.craft-mobile body > .craft-edge-bulge { position: fixed; position-anchor: --craft-bulge-cell; left: clamp(28px, anchor(center), calc(100vw - 28px)); bottom: auto; position-visibility: anchors-visible; }
-html.craft-mobile body > .craft-edge-bulge[data-edge="above"] { top: clamp(2px, calc(anchor(top) - 18px), calc(100dvh - 26px)); }
-html.craft-mobile body > .craft-edge-bulge[data-edge="below"] { top: clamp(2px, calc(anchor(bottom) - 2px), calc(100dvh - 26px)); }
+html.craft-mobile body > .craft-edge-bulge[data-edge="above"] { top: clamp(0px, calc(anchor(top) - 16px), calc(100dvh - 26px)); }
+html.craft-mobile body > .craft-edge-bulge[data-edge="below"] { top: clamp(4px, calc(anchor(bottom) - 2px), calc(100dvh - 26px)); }
 html.craft-mobile .craft-edge-bulge svg { display: block; overflow: visible; transition: transform .12s ease; }
 html.craft-mobile .craft-edge-bulge {
   --craft-bulge-stroke: color-mix(in oklab, var(--v1, var(--craft-sel-ring)) 65%, transparent);
@@ -1646,56 +1693,62 @@ html.craft-mobile #craft-mbar {
   touch-action: manipulation;
 }
 html.craft-mobile #craft-mbar[data-mode="idle"] {
-  left: 50%; right: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  width: fit-content; max-width: calc(100vw - 16px); height: auto; padding: 4px 6px;
-  border-radius: 999px;
-  background: #16161ee6; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border: 1px solid #ffffff1c; box-shadow: 0 8px 28px #000a;
-  transform: translateX(-50%);
+  left: 0; right: 0; bottom: 0;
+  width: 100%; max-width: 100%; height: calc(var(--craft-mbar-h) + env(safe-area-inset-bottom, 0px));
+  padding: 0 4px env(safe-area-inset-bottom, 0px);
+  border-radius: 0;
+  background: var(--craft-recessed); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid #ffffff1c; box-shadow: 0 -4px 18px #0006;
+  transform: translateY(0);
   transition: transform .2s ease, opacity .18s ease;
 }
 html.craft-mobile #craft-mbar[data-mode="idle"][data-hidden] {
-  transform: translate(-50%, calc(100% + 28px));
+  transform: translateY(100%);
   opacity: 0; pointer-events: none;
 }
 html.craft-mobile #craft-mbar:is([data-mode="edit"], [data-mode="select"]) {
   left: 0; right: 0; bottom: 0;
-  height: var(--craft-mbar-space);
   padding: 0 4px env(safe-area-inset-bottom, 0px);
   background: var(--craft-recessed); border-top: 1px solid #ffffff14;
   transform: translateY(calc(-1 * var(--craft-kb, 0px)));
 }
-html.craft-mobile #craft-mbar .craft-mbar-row { display: none; align-items: stretch; gap: 4px; }
-html.craft-mobile #craft-mbar[data-mode="idle"] .craft-mbar-row[data-row="idle"] { display: flex; }
+html.craft-mobile #craft-mbar[data-mode="edit"] { height: calc(var(--craft-mbar-h) + env(safe-area-inset-bottom, 0px)); }
+html.craft-mobile #craft-mbar[data-mode="select"] { height: auto; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+html.craft-mobile #craft-mbar .craft-mbar-row { display: none; align-items: stretch; gap: 2px; }
+html.craft-mobile #craft-mbar[data-mode="idle"] .craft-mbar-row[data-row="idle"] { display: flex; height: var(--craft-mbar-h); }
 html.craft-mobile #craft-mbar[data-mode="edit"] .craft-mbar-row[data-row="edit"] { display: flex; height: var(--craft-mbar-h); gap: 2px; }
-html.craft-mobile #craft-mbar[data-mode="select"] .craft-mbar-row[data-row="select"] { display: flex; align-items: center; height: var(--craft-mbar-h); gap: 4px; padding-inline: 6px; }
+html.craft-mobile #craft-mbar[data-mode="select"] .craft-mbar-row[data-row="select"] { display: flex; flex-direction: column; gap: 6px; }
+html.craft-mobile #craft-mbar .craft-mbar-sel-top,
+html.craft-mobile #craft-mbar .craft-mbar-sel-acts { display: flex; align-items: center; gap: 3px; width: 100%; }
 html.craft-mobile #craft-mbar .craft-mbar-spacer { flex: 1 1 auto; }
-html.craft-mobile #craft-mbar .craft-mbar-count { font: 600 12px/1 var(--craft-prose-family); color: var(--craft-accent); padding: 0 6px; white-space: nowrap; }
+html.craft-mobile #craft-mbar .craft-mbar-count { font: 600 12px/1 var(--craft-prose-family); color: var(--craft-accent); padding: 0 4px; white-space: nowrap; }
 html.craft-mobile #craft-mbar button {
   display: flex; align-items: center; justify-content: center;
   border: 0; background: transparent; color: #a9b1d6;
-  font: 500 11.5px/1 var(--craft-prose-family); letter-spacing: .01em;
+  font: 500 11px/1 var(--craft-prose-family); letter-spacing: .01em;
   -webkit-tap-highlight-color: transparent; cursor: pointer;
 }
-html.craft-mobile #craft-mbar .craft-mbar-row[data-row="idle"] button {
-  flex: 0 0 auto; flex-direction: row; gap: 5px;
-  height: 38px; padding: 0 11px; border-radius: 999px;
-}
-html.craft-mobile #craft-mbar .craft-mbar-row[data-row="idle"] button.craft-mbar-icon { width: 38px; padding: 0; }
-html.craft-mobile #craft-mbar .craft-mbar-row[data-row="edit"] button {
+html.craft-mobile #craft-mbar button:disabled { opacity: .4; pointer-events: none; }
+html.craft-mobile #craft-mbar .craft-mbar-row:is([data-row="idle"], [data-row="edit"]) button {
   flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px;
-  margin: 4px 0; padding: 0; border-radius: 8px; font-size: 10.5px;
+  margin: 4px 0; padding: 0 2px; border-radius: 8px; font-size: 10.5px;
 }
-html.craft-mobile #craft-mbar .craft-mbar-row[data-row="select"] button {
-  flex: 0 0 auto; flex-direction: row; gap: 4px;
-  height: 36px; padding: 0 12px; border-radius: 8px; background: var(--craft-raised);
+html.craft-mobile #craft-mbar .craft-mbar-sel-top button {
+  flex: 0 0 auto; flex-direction: row; gap: 3px;
+  height: 34px; padding: 0 8px; border-radius: 8px; background: var(--craft-raised); font-size: 11.5px;
 }
+html.craft-mobile #craft-mbar .craft-mbar-sel-acts button {
+  flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px;
+  height: 44px; padding: 0 2px; border-radius: 8px; background: var(--craft-raised); font-size: 10.5px;
+}
+html.craft-mobile #craft-mbar button[data-act="sel-delete"] { color: var(--craft-red, #f7768e); }
+html.craft-mobile #craft-mbar button[data-act="sel-delete"][data-armed="1"] { background: color-mix(in srgb, var(--craft-red, #f7768e) 22%, transparent); }
 html.craft-mobile #craft-mbar [hidden] { display: none !important; }
 html.craft-mobile #craft-mbar button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 html.craft-mobile #craft-mbar button:active { background: var(--craft-hover); color: var(--craft-fg-strong); }
 html.craft-mobile #craft-mbar button[aria-pressed="true"],
 html.craft-mobile.craft-tree-open #craft-mbar button[data-act="files"] { color: var(--craft-accent); background: #7aa2f71c; }
-html.craft-mobile #craft-mbar button[data-act="run"] { background: #7aa2f726; color: var(--craft-accent); }
+html.craft-mobile #craft-mbar button:is([data-act="run"], [data-act="sel-run"]) { background: #7aa2f726; color: var(--craft-accent); }
 html.craft-mobile #craft-mbar button[data-act="stop"] { color: var(--craft-muted); }
 html.craft-mobile #craft-mbar button[data-act="stop"][data-active] { background: color-mix(in srgb, var(--craft-red, #f7768e) 20%, transparent); color: var(--craft-red, #f7768e); }
 html.craft-mobile #craft-mbar button:is([data-act="done"], [data-act="select-done"]) { color: var(--craft-green); }
@@ -1703,14 +1756,16 @@ html.craft-mobile #craft-mbar button:is([data-act="done"], [data-act="select-don
 /* ── Jump-to-bottom floating button ── */
 html.craft-mobile #craft-scroll-bottom {
   display: grid; place-items: center;
-  position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 985;
+  position: fixed; right: 12px; bottom: calc(var(--craft-mbar-space) + 12px); z-index: 980;
   width: 40px; height: 40px; padding: 0; border-radius: 999px;
   background: #16161ee6; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   border: 1px solid #ffffff22; color: var(--craft-fg); box-shadow: 0 6px 20px #000a;
   opacity: 0; pointer-events: none; transform: translateY(12px) scale(.92);
-  transition: opacity .18s ease, transform .18s ease;
+  transition: opacity .18s ease, transform .18s ease, bottom .18s ease;
   -webkit-tap-highlight-color: transparent; cursor: pointer;
 }
+html.craft-mobile #craft-scroll-bottom[data-dock-hidden] { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+html.craft-mobile.craft-mobile-select #craft-scroll-bottom { bottom: calc(var(--craft-mbar-space) + 58px); }
 html.craft-mobile #craft-scroll-bottom.visible { opacity: 1; pointer-events: auto; transform: none; }
 html.craft-mobile #craft-scroll-bottom:active { background: var(--craft-hover); color: var(--craft-accent); }
 
@@ -1731,7 +1786,7 @@ html.craft-ab-staging section.messages > article.message[data-craft-ab] {
   box-shadow: 0 12px 32px rgba(0,0,0,.55); color: var(--craft-fg); font-size: 11.5px;
 }
 #craft-ab-bar[hidden], #craft-ab-recover[hidden] { display: none; }
-html.craft-mobile #craft-ab-bar, html.craft-mobile #craft-ab-recover { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); border-radius: 12px; }
+html.craft-mobile #craft-ab-bar, html.craft-mobile #craft-ab-recover { bottom: calc(var(--craft-mbar-space, 60px) + 8px); z-index: 1020; border-radius: 12px; }
 #craft-ab-recover { border-color: var(--craft-amber); }
 .craft-ab-summary { font-weight: 500; color: var(--craft-fg-strong); }
 .craft-ab-preset { width: auto !important; height: 24px !important; padding: 0 22px 0 8px !important; font-size: 11px !important; }
@@ -1756,6 +1811,7 @@ html.craft-ctx-heat-on section.messages > article.message.craft-ctx-heat-cell > 
 
 /* "What the AI Sees" Preview Modal */
 .craft-ctx-prev-card { width: min(720px, 92vw); max-height: 76vh; display: flex; flex-direction: column; overflow: hidden; }
+html.craft-mobile .craft-ctx-prev-card { max-height: calc(100dvh - var(--craft-kb, 0px) - 24px); }
 .craft-modal-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--craft-border); font-size: 13px; }
 .craft-modal-x { margin-left: auto; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--craft-muted) !important; font-size: 18px !important; line-height: 1 !important; min-height: 0 !important; width: auto !important; cursor: pointer; padding: 2px 6px !important; border-radius: 4px !important; }
 .craft-modal-x:hover { color: var(--craft-fg-strong) !important; background: var(--craft-hover) !important; }
@@ -1801,7 +1857,7 @@ html.craft-ctx-heat-on section.messages > article.message.craft-ctx-heat-cell > 
 .craft-ctx-prompt-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .craft-ctx-prompt-body .craft-ab-preset { width: 100% !important; height: 30px !important; }
 html:is(.craft-batch-open, .craft-ab-staging, .craft-ab-recover-open) section.messages { padding-bottom: 76px !important; }
-html.craft-batch-open #craft-ab-recover { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+html:not(.craft-mobile).craft-batch-open #craft-ab-recover { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
 
 /* %% ship/craft/14_font_settings.ipynb #e80018f9 */
 /* ── Font Settings Modal (14_font_settings) ────────────────────────── */
@@ -1828,6 +1884,8 @@ html.craft-batch-open #craft-ab-recover { bottom: calc(62px + env(safe-area-inse
 .craft-font-preview.is-note     { font-family: var(--craft-font-note-family);     font-size: var(--craft-font-note-size);     line-height: var(--craft-font-note-lh);     font-weight: var(--craft-font-note-weight); }
 .craft-font-preview.is-code     { font-family: var(--craft-font-code-family);     font-size: var(--craft-font-code-size);     line-height: var(--craft-font-code-lh);     font-weight: var(--craft-font-code-weight);     background: var(--craft-recessed); padding: 8px 10px; border-radius: 4px; }
 .craft-font-preview.is-raw      { font-family: var(--craft-font-raw-family);      font-size: var(--craft-font-raw-size);      line-height: var(--craft-font-raw-lh);      font-weight: var(--craft-font-raw-weight);      background: var(--craft-recessed); padding: 8px 10px; border-radius: 4px; }
+html.craft-mobile .craft-font-card { width: 100%; max-height: calc(100dvh - var(--craft-kb, 0px) - 24px); }
+html.craft-mobile .craft-font-row { grid-template-columns: 1fr; gap: 4px; }
 
 /* %% ship/craft/15_structural_ops.ipynb #60d73213 */
 /* ── Structural Ops: Batch Bar, Partition, Send, Reorder (15_structural_ops) ── */
@@ -1841,7 +1899,7 @@ html.craft-batch-open #craft-ab-recover { bottom: calc(62px + env(safe-area-inse
 }
 #craft-batch-bar[hidden] { display: none; }
 #craft-batch-bar[data-busy] { opacity: 0.65; pointer-events: none; }
-html.craft-mobile #craft-batch-bar { flex-wrap: wrap; justify-content: center; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 16px); border-radius: 12px; }
+html.craft-mobile #craft-batch-bar { display: none !important; }
 html.craft-batch-open section.messages { padding-bottom: 84px !important; }
 html.craft-batch-open #craft-empty-add { visibility: hidden; pointer-events: none; }
 #craft-batch-bar :is(button, select) { white-space: nowrap; flex: none; }
@@ -1894,8 +1952,9 @@ html:not(.craft-mobile):is(.craft-minimap-open, .craft-ref-open) main.notebook {
 html:not(.craft-mobile):is(.craft-minimap-open, .craft-ref-open) header.notebook-header { margin-right: calc(-1 * var(--craft-right-rail-w, 0px)); }
 html.craft-autohide-header:is(#craft-minimap, #craft-ref-pane), html.craft-autohide-header :is(#craft-minimap, #craft-ref-pane) { top: 0; }
 #craft-minimap.open, #craft-ref-pane.open { display: flex; }
-html.craft-mobile #craft-minimap { width: min(82vw, 280px); right: 0; z-index: 1240; }
-html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; z-index: 1240; }
+html.craft-mobile :is(#craft-minimap, #craft-ref-pane) { top: env(safe-area-inset-top, 0px); bottom: 0; z-index: 1010; padding-bottom: env(safe-area-inset-bottom, 0px); }
+html.craft-mobile #craft-minimap { width: min(82vw, 280px); right: 0; }
+html.craft-mobile #craft-ref-pane { width: min(90vw, 360px) !important; }
 
 .craft-rail-head {
   display: flex; align-items: center; padding: 8px 10px;
@@ -2033,10 +2092,7 @@ html:is(.craft-batch-open, .craft-ab-staging, .craft-ab-recover-open) #craft-tts
 }
 html.craft-mobile #craft-tts-bar {
   left: 50%; right: auto; transform: translateX(-50%);
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-}
-@media (max-width: 640px) {
-  html.craft-svelteit #craft-tts-bar { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  bottom: calc(var(--craft-mbar-space, 60px) + 8px); z-index: 1020;
 }
 .craft-tts-btn {
   border: 0; background: transparent; color: var(--craft-fg);
@@ -2068,7 +2124,8 @@ html.craft-mobile #craft-tts-bar {
 }
 .craft-bug-help-btn:hover { opacity: 1; transform: translateY(-1px); color: var(--craft-accent, #7aa2f7); }
 .craft-bug-help-btn[hidden] { display: none !important; }
-html.craft-svelteit .craft-bug-help-btn { bottom: 68px; }
+html.craft-svelteit:not(.craft-mobile) .craft-bug-help-btn { bottom: 68px; }
+html.craft-mobile .craft-bug-help-btn { display: none !important; }
 #craft-bug-overlay { align-items: center; justify-content: center; z-index: 1100; }
 .craft-bug-card { width: min(520px, 92vw); max-height: min(88dvh, 88vh); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 16px 18px !important; border-radius: 10px !important; }
 html.craft-mobile #craft-bug-overlay { align-items: flex-start; padding: 12px 0 calc(var(--craft-kb, 0px) + 12px); box-sizing: border-box; overflow-y: auto; }

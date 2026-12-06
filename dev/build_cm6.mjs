@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Maintainer script: build split ESM CodeMirror 6 bundle into cm6/ (single shared @codemirror/state).
+// Maintainer script: build split ESM CodeMirror 6 bundle into static/cm6/ (single shared @codemirror/state).
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -7,7 +7,7 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = join(root, 'cm6');
+const outDir = join(root, 'static', 'cm6');
 const deps = {
   '@codemirror/state': '6.5.2',
   '@codemirror/view': '6.36.5',
@@ -89,7 +89,7 @@ try {
     total += sz;
     console.log(`  ${f.padEnd(28)} ${(sz / 1024).toFixed(1).padStart(7)} KB`);
   }
-  console.log(`Built ${files.length} cm6/ ESM files (${(total / 1024).toFixed(1)} KB total)`);
+  console.log(`Built ${files.length} static/cm6/ ESM files (${(total / 1024).toFixed(1)} KB total)`);
 } finally {
   rmSync(tmp, {recursive: true, force: true});
 }

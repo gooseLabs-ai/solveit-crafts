@@ -12,6 +12,8 @@ on:
 jobs:
   build-dist:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -25,16 +27,20 @@ jobs:
 
       - uses: denoland/setup-deno@v2
 
+      - name: Install project and dev dependencies
+        run: uv venv && uv pip install --no-sources -e . --group dev
+
       - name: Run offline notebook tests
-        run: uv run --frozen ship-test --skip-file-re '^([_.]|01_cdp|02_cli)'
+        run: .venv/bin/ship-test --skip-file-re '^([_.]|01_cdp|02_cli)'
 
       - name: Build and stage CRAFT dist assets
         run: >-
-          uv run --frozen python -c
+          .venv/bin/python -c
           "from craft_dev.build import build_dist, stage_dist;
           build_dist(check_js=True);
           staged = stage_dist(out_dir='dist-stage');
           print(f'Staged {len(staged)} files:', staged)"
+          && tar -czf craft-dist.tar.gz -C dist-stage .
 
       - name: Upload craft-dist artifact
         uses: actions/upload-artifact@v4
@@ -43,3 +49,14 @@ jobs:
           path: dist-stage
           include-hidden-files: true
           if-no-files-found: error
+
+      - name: Publish latest GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest craft-dist.tar.gz --clobber
+          else
+            gh release create latest craft-dist.tar.gz --title "CRAFT Latest" --notes "Latest built CRAFT runtime assets." --latest
+          fi

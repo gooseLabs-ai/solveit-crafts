@@ -16,7 +16,6 @@ dependencies = [
 ]
 
 [project.scripts]
-craft-pw = "craft_dev.cli:main"
 craft-cdp = "craft_dev.cli:main"
 
 [project.entry-points.fastship]

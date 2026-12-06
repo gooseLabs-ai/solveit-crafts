@@ -2,10 +2,14 @@ version = 1
 revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
     "(python_full_version >= '3.11.5' and python_full_version < '3.13' and sys_platform != 'emscripten') or (python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'emscripten')",
     "python_full_version < '3.11.5'",
@@ -13,11 +17,11 @@ resolution-markers = [
 
 [[package]]
 name = "aai-coding"
-version = "0.1.3"
+version = "0.1.5"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/24/33/4f30754df12437ebf4b80a25857b5c5cb1a4b7e1fc732201769e1b896dfd/aai_coding-0.1.3.tar.gz", hash = "sha256:f7aad63a8e4edc3173ce803fc020560e960ac0ed93e430ec103d84b381b0bb8a", size = 26545, upload-time = "2026-12-02T20:14:21.269Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f8/46/e1c1ceebdaf8566c4f1c629f37600ce7710c1d43939cffab09773be83209/aai_coding-0.1.5.tar.gz", hash = "sha256:61d47057f04d7fcf46fb19a772e23e32a5d7fc45d74237ccc54f7aede6bbc4f1", size = 25980, upload-time = "2026-12-04T20:35:58.72Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0c/d2/cf3914f78a0eb79660b1ddb71558cca07a81f103fe9abeba098bfd7a5958/aai_coding-0.1.3-py3-none-any.whl", hash = "sha256:12363710a129e6277e108868021ca4f3eb7c6d4c1955d62ddd242dd13d0b04e5", size = 24416, upload-time = "2026-12-02T20:14:20.244Z" },
+    { url = "https://files.pythonhosted.org/packages/20/16/b3c31e60378dbf685150cacf54a6b13131c89ee4734f859c33eabaccc59e/aai_coding-0.1.5-py3-none-any.whl", hash = "sha256:aa9299243d531c6ff74242db40d43ff4b3419b605f1ef1fee059ac197c634c67", size = 24197, upload-time = "2026-12-04T20:35:57.573Z" },
 ]
 
 [[package]]
@@ -116,8 +120,7 @@ wheels = [
 
 [[package]]
 name = "clikernel"
-version = "0.2.22"
-source = { registry = "https://pypi.org/simple" }
+source = { editable = "../../../aai-ws/clikernel" }
 dependencies = [
     { name = "execnb" },
     { name = "fastcore" },
@@ -127,10 +130,20 @@ dependencies = [
     { name = "jupygate" },
     { name = "mcpmini" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/79/c8/cb6f327a0313ae5886015dd7ad444cb8743583f81a86f6c80062951b4b3e/clikernel-0.2.22.tar.gz", hash = "sha256:877f849f684d4fa2a23c2b67711f1677f9f80b75f8c8dc4ddfcf04910c4e65e4", size = 35508, upload-time = "2026-12-01T20:20:21.43Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/8f/03/91ffe6b634836f8971b5ac5d3ebca6aba65e44990eaddf27072edb8b858d/clikernel-0.2.22-py3-none-any.whl", hash = "sha256:45b3e6db34e87b1b11011e2a924001a3323c67a76fcfa3d33fd6be5975def2f9", size = 27698, upload-time = "2026-12-01T20:20:19.973Z" },
+
+[package.metadata]
+requires-dist = [
+    { name = "execnb", specifier = ">=0.3.5" },
+    { name = "fastcore", editable = "../../../aai-ws/fastcore" },
+    { name = "fastship", marker = "extra == 'dev'", editable = "../../../aai-ws/fastship" },
+    { name = "httpx" },
+    { name = "ipymini", specifier = ">=0.1.28" },
+    { name = "jupyasyncclient", specifier = ">=0.2.32" },
+    { name = "jupygate", specifier = ">=0.1.0" },
+    { name = "mcpmini", specifier = ">=0.0.5" },
+    { name = "pytest", marker = "extra == 'dev'" },
 ]
+provides-extras = ["dev"]
 
 [[package]]
 name = "colorama"
@@ -236,17 +249,17 @@ wheels = [
 
 [[package]]
 name = "fastaistyle"
-version = "0.0.21"
+version = "0.0.23"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "execnb" },
     { name = "fastcore" },
-    { name = "ipython" },
     { name = "pyflakes" },
     { name = "rgapi" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f8/16/77d3c7777e381e68b4648c62bc584c792db0fcb12b2d587ced5d03ca96bf/fastaistyle-0.0.21.tar.gz", hash = "sha256:2cbd3b7f04e7bd665e05e066240e642e000d3036de3f3d776ba23ec9de63ff10", size = 40447, upload-time = "2026-11-29T05:24:19.462Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/40/e4/7c62adebfc349628f1dddbf333d33ee91de35fa85584aa24ea3cee89c717/fastaistyle-0.0.23.tar.gz", hash = "sha256:44456ffb7531a57359fbbd1ffa2b55e6a851331a41135f2c9b43a8aea759548b", size = 43946, upload-time = "2026-12-02T21:23:29.167Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e5/48/92b7dec63b6aeefcb9a20f7b6c2a167c11e9fcf2d226494cba9083a0f0c0/fastaistyle-0.0.21-py3-none-any.whl", hash = "sha256:048b1bf6c71cba6cf0e9e106afbb6b9bb9a363eea1c82d64a4726bba87fe9b69", size = 29125, upload-time = "2026-11-29T05:24:18.137Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/ca/bbe50dd0e1bbfc102586c41353aa5666741c32543b9c48677e3c290f55f7/fastaistyle-0.0.23-py3-none-any.whl", hash = "sha256:a5e2ffb2e5792140816decf961cc25905f4dcd5485472aa88065155c1b447fbf", size = 31566, upload-time = "2026-12-02T21:23:28.021Z" },
 ]
 
 [[package]]
@@ -277,23 +290,59 @@ wheels = [
 
 [[package]]
 name = "fastcore"
-version = "2.3.14"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a8/a1/41e547ebe7b834e4f059a01577f5c5a7782964cace4e5a2614da0da9804b/fastcore-2.3.14.tar.gz", hash = "sha256:6d3f8d938b483df30e17767ec5879a28fc6c29755e0be3c08973b614655add09", size = 158145, upload-time = "2026-12-02T20:14:06.18Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/29/1d/f68830caaa31f430d391e776194268ff4e4ab6d6931d5147b4378f526851/fastcore-2.3.14-py3-none-any.whl", hash = "sha256:0605141500b47173b0a2c61dde2914dd430a02544bc71a7aa813d0ddb2e5ff8a", size = 166575, upload-time = "2026-12-02T20:14:04.208Z" },
+source = { editable = "../../../aai-ws/fastcore" }
+
+[package.metadata]
+requires-dist = [
+    { name = "fastship", marker = "extra == 'dev'", editable = "../../../aai-ws/fastship" },
+    { name = "matplotlib", marker = "extra == 'dev'" },
+    { name = "nbclassic", marker = "extra == 'dev'" },
+    { name = "numpy", marker = "extra == 'dev'" },
+    { name = "pandas", marker = "extra == 'dev'" },
+    { name = "pillow", marker = "extra == 'dev'" },
+    { name = "plum-dispatch", marker = "extra == 'dev'" },
+    { name = "remold", marker = "extra == 'dev'" },
+    { name = "torch", marker = "extra == 'dev'" },
 ]
+provides-extras = ["dev"]
 
 [[package]]
 name = "fastgit"
 version = "0.1.5"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
+    "(python_full_version >= '3.11.5' and python_full_version < '3.13' and sys_platform != 'emscripten') or (python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'emscripten')",
+    "python_full_version < '3.11.5'",
+]
 dependencies = [
-    { name = "fastcore" },
+    { name = "fastcore", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/40/4e/d898a6a01e00daf66d675321616720e1b55939389585b98c7e9411dc36e7/fastgit-0.1.5.tar.gz", hash = "sha256:8728e6dfb70de57a8f58758d4e66192f3450a3177a7a56ee0c532fcd24d13d9e", size = 9963, upload-time = "2026-11-07T06:24:03.669Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/62/38/e16a28317852ae806172b831766a44a59d8dd6686e7448b024aa06bbf47a/fastgit-0.1.5-py3-none-any.whl", hash = "sha256:afdf5db61deff69d5267b74be8ce90a0645a2772f32da9d1e02e5432842a836f", size = 10777, upload-time = "2026-11-07T06:24:02.248Z" },
+]
+
+[[package]]
+name = "fastgit"
+version = "0.1.6"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
+]
+dependencies = [
+    { name = "fastcore", marker = "python_full_version >= '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/34/6e/d60a7c5d9de93c481a8ae494b5b6b78f6bf9fc6f0e8defc453f81d7d16f0/fastgit-0.1.6.tar.gz", hash = "sha256:c568b7cdffab5d1a8675f9defd7273f70d4b8ed2e8e8eed3f30bb5c1d3518074", size = 10031, upload-time = "2026-11-28T19:05:14.337Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/38/da/dc5305afcb3f04d121a1d2166d2d26b41284d6f9f11531b00ae6a80e9222/fastgit-0.1.6-py3-none-any.whl", hash = "sha256:0b227754658fdf34c9b3820454f5f0169bd7143cd2b9ce25b7e87e2ddfa53c6e", size = 10810, upload-time = "2026-11-28T19:05:13.361Z" },
 ]
 
 [[package]]
@@ -325,7 +374,7 @@ wheels = [
 
 [[package]]
 name = "fastship"
-version = "0.1.24"
+version = "0.1.28"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aidialog" },
@@ -333,8 +382,10 @@ dependencies = [
     { name = "execnb" },
     { name = "fast5ever" },
     { name = "fastcore" },
-    { name = "fastgit" },
-    { name = "ghapi" },
+    { name = "fastgit", version = "0.1.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "fastgit", version = "0.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "ghapi", version = "2.1.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "ghapi", version = "2.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
     { name = "mdhtml", extra = ["fill", "hl"] },
     { name = "packaging" },
     { name = "pagefind", extra = ["bin"] },
@@ -343,9 +394,9 @@ dependencies = [
     { name = "tomlkit" },
     { name = "watchdog" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/99/0e/c9140ee08d4a5f56473c49b4065f83aa11dde61810a35eceac863df411e4/fastship-0.1.24.tar.gz", hash = "sha256:a3aa53405a47cfef6ea4b50cdddc9fee2594fe82bbe23dedaf24ab60faa9777b", size = 158803, upload-time = "2026-12-02T20:28:40.843Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/82/60/02da08c3b804e3aa0358e27ab0801c863290b1680740dbdb72ca510efd70/fastship-0.1.28.tar.gz", hash = "sha256:3cff57ffff615fa168fa9209c51f82bb731b395270695daa1d00939776e3f160", size = 160275, upload-time = "2026-12-04T01:54:52.618Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/5d/1454a4f781f1d77538e4ece90edb0c188619a3b1c058203bd75ab1f62c76/fastship-0.1.24-py3-none-any.whl", hash = "sha256:33be1efec474b360de6d4d9e3ea6b7199344a8c1bd206d5e7427b0f1de327c1e", size = 167148, upload-time = "2026-12-02T20:28:39.34Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/86/2f8b42a67d75208d8ed29e69ed401a86e1e31af44467d857c5c0d1903ca4/fastship-0.1.28-py3-none-any.whl", hash = "sha256:d5d15157f9ab2c2b60d5b21ea79ab03d8c544e470ff5f464ba5fd6c2bf0eb469", size = 167698, upload-time = "2026-12-04T01:54:51.085Z" },
 ]
 
 [[package]]
@@ -371,9 +422,13 @@ name = "fastspec"
 version = "0.2.12"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
 ]
 dependencies = [
@@ -402,15 +457,43 @@ wheels = [
 name = "ghapi"
 version = "2.1.5"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
+    "(python_full_version >= '3.11.5' and python_full_version < '3.13' and sys_platform != 'emscripten') or (python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'emscripten')",
+    "python_full_version < '3.11.5'",
+]
 dependencies = [
-    { name = "fastcore" },
+    { name = "fastcore", marker = "python_full_version < '3.13'" },
     { name = "fastspec", version = "0.2.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "fastspec", version = "0.2.12", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "fasttransport" },
+    { name = "fasttransport", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d7/00/b41ae1a973f41f116f0b4df20d783a70c89534932d1d8eb21b86cb895733/ghapi-2.1.5.tar.gz", hash = "sha256:39f8828d632da6604797a564d8397dce721b5030b10c201c2d22256c0c58e484", size = 392944, upload-time = "2026-10-27T19:00:26.893Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/38/bd/c15f1d894bf05d0ec7c52dc82efc202c301e1470b14bf5a4983dd2d99ab0/ghapi-2.1.5-py3-none-any.whl", hash = "sha256:26f4a05c2f52ee699388d0c6979a7a6b0583c9f428b6549a79deb7115d7f4c7d", size = 393803, upload-time = "2026-10-27T19:00:25.046Z" },
+]
+
+[[package]]
+name = "ghapi"
+version = "2.1.6"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
+]
+dependencies = [
+    { name = "fastcore", marker = "python_full_version >= '3.13'" },
+    { name = "fastspec", version = "0.2.12", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "fasttransport", marker = "python_full_version >= '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/26/bc/7db69aad62f4d0461973c971f6b87a085f702215289e4f883dc423a4b294/ghapi-2.1.6.tar.gz", hash = "sha256:93ed92f2b0811694b030b4294fdd2ca671c07b6862426a6d2a057744dc618152", size = 408413, upload-time = "2026-11-29T18:56:59.096Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/06/e3/62c84b1191b9281fda63030b4dcef61d1b284a104e31fc5bffa88c5be990/ghapi-2.1.6-py3-none-any.whl", hash = "sha256:aec39b93986cd57dacf8ec28036c815023ceebab9f6af6e8b4fc1b6c0dd00edb", size = 409685, upload-time = "2026-11-29T18:56:57.616Z" },
 ]
 
 [[package]]
@@ -756,7 +839,7 @@ wheels = [
 
 [[package]]
 name = "mdhtml"
-version = "0.1.57"
+version = "0.1.59"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aidialog" },
@@ -765,11 +848,11 @@ dependencies = [
     { name = "fastcore" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/94/49/d14e289264872cd53cd84a44ec7bc9907b2b1da04812ca3f6da16b64c798/mdhtml-0.1.57.tar.gz", hash = "sha256:394b2d2154e1e300034795b6ad24cc458cbac3ac5066124169decb2f303a0f26", size = 568764, upload-time = "2026-12-02T20:13:48.925Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/08/fc/a9b07a2ed47196bddf2bede198f90f21ae6ec3ff22814e4f84c7b78982ed/mdhtml-0.1.59.tar.gz", hash = "sha256:ca55519b619ff2339ae3e7904c58f05a90cedbd1174398d07e4bb60ebe004080", size = 570016, upload-time = "2026-12-03T04:40:10.212Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/97/18/454473c1247d6eed8ba0b7e3b150bc049361b04548b11d6510d3c053413e/mdhtml-0.1.57-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:0f9ec91330fc444aee1396980465bc40c8827a25c20930b5ce6cc0572b785301", size = 1365734, upload-time = "2026-12-02T20:13:43.658Z" },
-    { url = "https://files.pythonhosted.org/packages/bf/3a/46d57d054fcd97549c63039019b907433085e1c0e6b8dcc4191d373b9f29/mdhtml-0.1.57-cp311-abi3-manylinux_2_31_aarch64.whl", hash = "sha256:00fb6c0ae0f6499167483d3a4155be92d29eb7d0df3f9db77a541c4ff2228392", size = 1238382, upload-time = "2026-12-02T20:13:45.319Z" },
-    { url = "https://files.pythonhosted.org/packages/73/5f/65ce53bec32038e1e4e1e49136b58eb86b0af82ada2c74a4835b31a46c19/mdhtml-0.1.57-cp311-abi3-manylinux_2_31_x86_64.whl", hash = "sha256:2658a4bd56ce64b6b4da129e5c58fcd6d4f433a6ed2b885891377316ae632fd5", size = 1299302, upload-time = "2026-12-02T20:13:46.747Z" },
+    { url = "https://files.pythonhosted.org/packages/98/5b/648e0285d18ecc244f715ce2112998e5605c928f37835078dcfd12d1c3b8/mdhtml-0.1.59-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:199c402b240d3255abbc57ec537bd9b29fc88b592bbbf86e15c606deb3fe1fc9", size = 1366135, upload-time = "2026-12-03T04:40:05.409Z" },
+    { url = "https://files.pythonhosted.org/packages/bd/a1/bbba711ff92353afc307957127bfebded3cf25abccac128c1d1b690dc0dd/mdhtml-0.1.59-cp311-abi3-manylinux_2_31_aarch64.whl", hash = "sha256:f5582fd80bd438b7f9d5d9478fb85e66c8252579541a9f371f26f69d7064e092", size = 1238728, upload-time = "2026-12-03T04:40:07.208Z" },
+    { url = "https://files.pythonhosted.org/packages/95/90/eea37f666dc944d97650001c3aa4b9d5c5ab820a817ea39eee8bd06514e0/mdhtml-0.1.59-cp311-abi3-manylinux_2_31_x86_64.whl", hash = "sha256:ed628d4e5d7d466a8c2b21edb9d4e6ba051417718315d205646aa07a21d72af5", size = 1300195, upload-time = "2026-12-03T04:40:08.81Z" },
 ]
 
 [package.optional-dependencies]
@@ -1099,7 +1182,7 @@ dependencies = [
 requires-dist = [
     { name = "fast5ever", specifier = ">=0.1.7" },
     { name = "fastcdp", specifier = ">=0.0.32" },
-    { name = "fastcore", specifier = ">=2.3.1" },
+    { name = "fastcore", editable = "../../../aai-ws/fastcore" },
     { name = "fastspec" },
     { name = "fasttransport", specifier = ">=0.0.4" },
     { name = "httpx2", specifier = ">=2.16.2" },
@@ -1110,31 +1193,88 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 aai = [
+    { name = "aai-coding", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/aai-coding" },
     { name = "aai-ecosystem", marker = "python_full_version >= '3.13'", editable = "../../aai_ecosystem" },
     { name = "aai-proj", marker = "python_full_version >= '3.13'", editable = "../../aai_proj" },
-    { name = "aai-pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.1.0" },
+    { name = "aai-pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.1.2" },
+    { name = "aidialog", marker = "python_full_version >= '3.13'", specifier = ">=0.0.45" },
+    { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
     { name = "answerui", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "dialoghelper", marker = "python_full_version >= '3.13'", specifier = ">=0.2.52" },
-    { name = "fastaistyle", marker = "python_full_version >= '3.13'", specifier = ">=0.0.20" },
+    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'" },
+    { name = "clikernel", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/clikernel" },
+    { name = "codesigs", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
+    { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
+    { name = "contextkit", marker = "python_full_version >= '3.13'" },
+    { name = "contextpack", marker = "python_full_version >= '3.13'" },
+    { name = "craft-support", marker = "python_full_version >= '3.13'", editable = "../craft-tickets/support" },
+    { name = "detox", marker = "python_full_version >= '3.13'", editable = "../../experimentation/detox" },
+    { name = "dialoghelper", marker = "python_full_version >= '3.13'", specifier = ">=0.2.54" },
+    { name = "docxlite", marker = "python_full_version >= '3.13'" },
+    { name = "epub-explorer", marker = "python_full_version >= '3.13'" },
+    { name = "execnb", marker = "python_full_version >= '3.13'", specifier = ">=0.4.0" },
+    { name = "exhash", marker = "python_full_version >= '3.13'" },
     { name = "fastanki", marker = "python_full_version >= '3.13'", specifier = ">=0.0.6" },
+    { name = "fastaudit", marker = "python_full_version >= '3.13'", specifier = ">=0.2.10" },
+    { name = "fastclaude", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
+    { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
     { name = "fastgpui", marker = "python_full_version >= '3.13'", git = "https://github.com/AnswerDotAI/fastgpui" },
-    { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.12" },
+    { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.13" },
     { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
+    { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
+    { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
     { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "fastship", marker = "python_full_version >= '3.13'", specifier = ">=0.1.23" },
-    { name = "ghapi", marker = "python_full_version >= '3.13'", specifier = ">=2.1.5" },
+    { name = "fastpylight", marker = "python_full_version >= '3.13'", specifier = ">=0.1.19" },
+    { name = "fastslides", marker = "python_full_version >= '3.13'" },
+    { name = "fastws-cli", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastws" },
+    { name = "ghapi", marker = "python_full_version >= '3.13'", specifier = ">=2.1.6" },
+    { name = "ipyfuncs", marker = "python_full_version >= '3.13'" },
+    { name = "ipyk-unlock", marker = "python_full_version >= '3.13'" },
+    { name = "ipykernel", marker = "python_full_version >= '3.13'", specifier = ">=7.4.0" },
+    { name = "ipykernel-helper", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/ipykernel-helper" },
+    { name = "jupygate", marker = "python_full_version >= '3.13'", specifier = ">=0.1.7" },
+    { name = "jupyter-client", marker = "python_full_version >= '3.13'" },
+    { name = "jupywire", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
+    { name = "llm-ctx", marker = "python_full_version >= '3.13'" },
+    { name = "llms-txt", marker = "python_full_version >= '3.13'" },
+    { name = "llmsurgery", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/llmsurgery" },
+    { name = "loopmini", marker = "python_full_version >= '3.13'" },
+    { name = "mcpmini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.5" },
+    { name = "mdhtml", marker = "python_full_version >= '3.13'", specifier = ">=0.1.59" },
+    { name = "mdhtml2docx", marker = "python_full_version >= '3.13'" },
+    { name = "mdhtml2term", marker = "python_full_version >= '3.13'" },
+    { name = "microio", marker = "python_full_version >= '3.13'" },
     { name = "monsterui", marker = "python_full_version >= '3.13'", specifier = ">=1.0.48" },
+    { name = "nbs2ctx", marker = "python_full_version >= '3.13'" },
+    { name = "oxml", marker = "python_full_version >= '3.13'" },
     { name = "pandas", marker = "python_full_version >= '3.13'", specifier = ">=3.1.0" },
     { name = "plash-cli", marker = "python_full_version >= '3.13'", specifier = ">=0.3.15" },
-    { name = "ptymini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.8" },
+    { name = "pshnb", marker = "python_full_version >= '3.13'" },
+    { name = "ptymini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.10" },
+    { name = "pycachy", marker = "python_full_version >= '3.13'" },
+    { name = "pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.0.44" },
+    { name = "pysym2md", marker = "python_full_version >= '3.13'" },
     { name = "pytest", marker = "python_full_version >= '3.13'", specifier = ">=9.2.0" },
-    { name = "python-fasthtml", marker = "python_full_version >= '3.13'", specifier = ">=0.14.30" },
+    { name = "python-fasthtml", marker = "python_full_version >= '3.13'", specifier = ">=0.15.1" },
+    { name = "python-fastllm", marker = "python_full_version >= '3.13'", specifier = ">=0.0.86" },
+    { name = "pyzmq", marker = "python_full_version >= '3.13'" },
+    { name = "remold", marker = "python_full_version >= '3.13'", specifier = ">=0.1.1" },
+    { name = "rgapi", marker = "python_full_version >= '3.13'" },
+    { name = "safecmd", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/safecmd" },
+    { name = "safepyrun", marker = "python_full_version >= '3.13'", specifier = ">=0.2.11" },
+    { name = "sbrun", marker = "python_full_version >= '3.13'" },
+    { name = "slopometer", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/slopometer" },
+    { name = "solveblog", marker = "python_full_version >= '3.13'" },
+    { name = "solveit-tktui", marker = "python_full_version >= '3.13'", editable = "../solveit-tktui" },
+    { name = "solvemcp", marker = "python_full_version >= '3.13'" },
+    { name = "toolslm", marker = "python_full_version >= '3.13'", specifier = ">=0.3.49" },
     { name = "tracefunc", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
+    { name = "unicodemath", marker = "python_full_version >= '3.13'" },
+    { name = "watchpid", marker = "python_full_version >= '3.13'" },
 ]
 dev = [
-    { name = "fastaistyle" },
-    { name = "fastship", specifier = ">=0.1.23" },
+    { name = "fastaistyle", editable = "../../fastaistyle" },
+    { name = "fastship", editable = "../../../aai-ws/fastship" },
 ]
 
 [[package]]
@@ -1152,9 +1292,9 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "clikernel", specifier = ">=0.2.21" },
+    { name = "clikernel", editable = "../../../aai-ws/clikernel" },
     { name = "fast5ever", specifier = ">=0.1.7" },
-    { name = "fastcore", specifier = ">=2.3.1" },
+    { name = "fastcore", editable = "../../../aai-ws/fastcore" },
     { name = "fasttransport", specifier = ">=0.0.4" },
     { name = "httpx2", specifier = ">=2.16.2" },
     { name = "jupyasyncclient", specifier = ">=0.2.32" },
@@ -1163,32 +1303,89 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 aai = [
+    { name = "aai-coding", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/aai-coding" },
     { name = "aai-ecosystem", marker = "python_full_version >= '3.13'", editable = "../../aai_ecosystem" },
     { name = "aai-proj", marker = "python_full_version >= '3.13'", editable = "../../aai_proj" },
-    { name = "aai-pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.1.0" },
+    { name = "aai-pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.1.2" },
+    { name = "aidialog", marker = "python_full_version >= '3.13'", specifier = ">=0.0.45" },
+    { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
     { name = "answerui", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "dialoghelper", marker = "python_full_version >= '3.13'", specifier = ">=0.2.52" },
-    { name = "fastaistyle", marker = "python_full_version >= '3.13'", specifier = ">=0.0.20" },
+    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'" },
+    { name = "codesigs", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
+    { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
+    { name = "contextkit", marker = "python_full_version >= '3.13'" },
+    { name = "contextpack", marker = "python_full_version >= '3.13'" },
+    { name = "craft-support", marker = "python_full_version >= '3.13'", editable = "../craft-tickets/support" },
+    { name = "detox", marker = "python_full_version >= '3.13'", editable = "../../experimentation/detox" },
+    { name = "dialoghelper", marker = "python_full_version >= '3.13'", specifier = ">=0.2.54" },
+    { name = "docxlite", marker = "python_full_version >= '3.13'" },
+    { name = "epub-explorer", marker = "python_full_version >= '3.13'" },
+    { name = "execnb", marker = "python_full_version >= '3.13'", specifier = ">=0.4.0" },
+    { name = "exhash", marker = "python_full_version >= '3.13'" },
     { name = "fastanki", marker = "python_full_version >= '3.13'", specifier = ">=0.0.6" },
-    { name = "fastcdp", marker = "python_full_version >= '3.13'", specifier = ">=0.0.28" },
+    { name = "fastaudit", marker = "python_full_version >= '3.13'", specifier = ">=0.2.10" },
+    { name = "fastcdp", marker = "python_full_version >= '3.13'", specifier = ">=0.0.32" },
+    { name = "fastclaude", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
+    { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
     { name = "fastgpui", marker = "python_full_version >= '3.13'", git = "https://github.com/AnswerDotAI/fastgpui" },
-    { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.12" },
+    { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.13" },
     { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
+    { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
+    { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
     { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "fastship", marker = "python_full_version >= '3.13'", specifier = ">=0.1.23" },
-    { name = "ghapi", marker = "python_full_version >= '3.13'", specifier = ">=2.1.5" },
+    { name = "fastpylight", marker = "python_full_version >= '3.13'", specifier = ">=0.1.19" },
+    { name = "fastslides", marker = "python_full_version >= '3.13'" },
+    { name = "fastws-cli", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastws" },
+    { name = "ghapi", marker = "python_full_version >= '3.13'", specifier = ">=2.1.6" },
+    { name = "ipyfuncs", marker = "python_full_version >= '3.13'" },
+    { name = "ipyk-unlock", marker = "python_full_version >= '3.13'" },
+    { name = "ipykernel", marker = "python_full_version >= '3.13'", specifier = ">=7.4.0" },
+    { name = "ipykernel-helper", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/ipykernel-helper" },
+    { name = "jupygate", marker = "python_full_version >= '3.13'", specifier = ">=0.1.7" },
+    { name = "jupyter-client", marker = "python_full_version >= '3.13'" },
+    { name = "jupywire", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
+    { name = "llm-ctx", marker = "python_full_version >= '3.13'" },
+    { name = "llms-txt", marker = "python_full_version >= '3.13'" },
+    { name = "llmsurgery", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/llmsurgery" },
+    { name = "loopmini", marker = "python_full_version >= '3.13'" },
+    { name = "mcpmini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.5" },
+    { name = "mdhtml", marker = "python_full_version >= '3.13'", specifier = ">=0.1.59" },
+    { name = "mdhtml2docx", marker = "python_full_version >= '3.13'" },
+    { name = "mdhtml2term", marker = "python_full_version >= '3.13'" },
+    { name = "microio", marker = "python_full_version >= '3.13'" },
     { name = "monsterui", marker = "python_full_version >= '3.13'", specifier = ">=1.0.48" },
+    { name = "nbs2ctx", marker = "python_full_version >= '3.13'" },
+    { name = "oxml", marker = "python_full_version >= '3.13'" },
     { name = "pandas", marker = "python_full_version >= '3.13'", specifier = ">=3.1.0" },
     { name = "plash-cli", marker = "python_full_version >= '3.13'", specifier = ">=0.3.15" },
-    { name = "ptymini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.8" },
+    { name = "pshnb", marker = "python_full_version >= '3.13'" },
+    { name = "ptymini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.10" },
+    { name = "pycachy", marker = "python_full_version >= '3.13'" },
+    { name = "pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.0.44" },
+    { name = "pysym2md", marker = "python_full_version >= '3.13'" },
     { name = "pytest", marker = "python_full_version >= '3.13'", specifier = ">=9.2.0" },
-    { name = "python-fasthtml", marker = "python_full_version >= '3.13'", specifier = ">=0.14.30" },
+    { name = "python-fasthtml", marker = "python_full_version >= '3.13'", specifier = ">=0.15.1" },
+    { name = "python-fastllm", marker = "python_full_version >= '3.13'", specifier = ">=0.0.86" },
+    { name = "pyzmq", marker = "python_full_version >= '3.13'" },
+    { name = "remold", marker = "python_full_version >= '3.13'", specifier = ">=0.1.1" },
+    { name = "rgapi", marker = "python_full_version >= '3.13'" },
+    { name = "safecmd", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/safecmd" },
+    { name = "safepyrun", marker = "python_full_version >= '3.13'", specifier = ">=0.2.11" },
+    { name = "sbrun", marker = "python_full_version >= '3.13'" },
+    { name = "slopometer", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/slopometer" },
+    { name = "solveblog", marker = "python_full_version >= '3.13'" },
+    { name = "solveit-actions", marker = "python_full_version >= '3.13'", editable = "../solveit-actions" },
+    { name = "solveit-tktui", marker = "python_full_version >= '3.13'", editable = "../solveit-tktui" },
+    { name = "solvemcp", marker = "python_full_version >= '3.13'" },
+    { name = "toolslm", marker = "python_full_version >= '3.13'", specifier = ">=0.3.49" },
     { name = "tracefunc", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
+    { name = "unicodemath", marker = "python_full_version >= '3.13'" },
+    { name = "watchpid", marker = "python_full_version >= '3.13'" },
 ]
 dev = [
-    { name = "fastaistyle", specifier = ">=0.0.20" },
-    { name = "fastship", specifier = ">=0.1.23" },
+    { name = "fastaistyle", editable = "../../fastaistyle" },
+    { name = "fastship", editable = "../../../aai-ws/fastship" },
 ]
 
 [[package]]
@@ -1208,10 +1405,14 @@ name = "soupsieve"
 version = "4.1.3"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
     "(python_full_version >= '3.11.5' and python_full_version < '3.13' and sys_platform != 'emscripten') or (python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'emscripten')",
 ]

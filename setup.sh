@@ -1,41 +1,52 @@
 #!/bin/bash
 set -euo pipefail
-repo_dir=$(dirname "$(realpath "$0")")
 replace=false
 target=$HOME
+src_dir=
+release_url=${CRAFT_RELEASE_URL:-https://github.com/gooseLabs-ai/solveit-crafts/releases/latest/download/craft-dist.tar.gz}
 while (($#)); do
   case "$1" in
     --replace) replace=true; shift ;;
-    --dest)
-      if (($# < 2)) || [[ -z "$2" ]]; then echo "--dest requires a directory" >&2; exit 2; fi
-      target=$2; shift 2 ;;
+    --dest) [[ $# -ge 2 && -n "$2" ]] || { echo "--dest requires a directory" >&2; exit 2; }; target=$2; shift 2 ;;
+    --from) [[ $# -ge 2 && -n "$2" ]] || { echo "--from requires a directory" >&2; exit 2; }; src_dir=$2; shift 2 ;;
+    --url)  [[ $# -ge 2 && -n "$2" ]] || { echo "--url requires a URL" >&2; exit 2; }; release_url=$2; shift 2 ;;
     --help|-h)
-      echo "Usage: bash setup.sh [--replace] [--dest DIR]"
-      echo "Default: preserve local files; save different repo versions under numbered names."
-      echo "--replace: back up different installed files, then activate the repo versions."
+      echo "Usage: bash setup.sh [--replace] [--dest DIR] [--from DIR] [--url URL]"
+      echo "Default: download the latest GitHub Release bundle; preserve local files under numbered names."
+      echo "--replace: back up different installed files, then activate the new versions."
       echo "--dest DIR: install into DIR instead of HOME (normally /app/data)."
+      echo "--from DIR: install from a local staged dist directory instead of downloading."
+      echo "--url URL: override the release tarball URL."
       exit 0 ;;
     *) echo "Unknown option: $1 (use --help)" >&2; exit 2 ;;
   esac
 done
 target=$(realpath -m "$target" 2>/dev/null || { mkdir -p "$target" && cd "$target" && pwd -P; })
-cd "$repo_dir"
-if [[ "$target" == "$PWD" ]]; then echo "Destination must not be the source checkout." >&2; exit 2; fi
-files=(CRAFT.css CRAFT.js hotkey_manager.js hotkey_builtins.js craft_md.js craft_file_tree.js craft_mobile.js craft_fonts.js craft_theme.js craft_history.js craft_tts.js craft_bug_capture.js vscode-icons/* cm6/*)
-for f in "${files[@]}"; do
-  if [[ -L "$f" || ! -f "$f" ]]; then echo "$PWD/$f is not a regular file. Stopping." >&2; exit 1; fi
+tmp_dir=
+trap '[[ -n "$tmp_dir" ]] && rm -rf "$tmp_dir"' EXIT
+if [[ -n "$src_dir" ]]; then
+  src_dir=$(realpath "$src_dir")
+else
+  tmp_dir=$(mktemp -d)
+  echo "Downloading CRAFT assets from $release_url..."
+  curl -fsSL "$release_url" | tar -xz -C "$tmp_dir"
+  src_dir=$tmp_dir
+fi
+[[ "$target" != "$src_dir" ]] || { echo "Destination must not be the source directory." >&2; exit 2; }
+cd "$src_dir"
+for req in CRAFT.css CRAFT.js; do
+  [[ ! -L "$req" && -f "$req" ]] || { echo "$src_dir/$req is missing or not a regular file. Stopping." >&2; exit 1; }
 done
-mkdir -p "$target/.craft-assets/vscode-icons" "$target/.craft-assets/cm6"
+files=()
+while IFS= read -r rel; do files+=("${rel#./}"); done < <(find . -type f | sort)
 backup_dir=
-for f in "${files[@]}"; do
-  case "$f" in
-    CRAFT.css|CRAFT.js) rel=$f ;;
-    *) rel=.craft-assets/$f ;;
-  esac
+for rel in "${files[@]}"; do
+  [[ ! -L "$rel" && -f "$rel" ]] || { echo "$src_dir/$rel is not a regular file. Stopping." >&2; exit 1; }
   dest=$target/$rel
-  if [[ -d "$dest" ]]; then echo "$dest is a directory. Stopping." >&2; exit 1; fi
-  if [[ -e "$dest" ]] && cmp -s "$f" "$dest"; then echo "$dest already matches the repo version"; continue; fi
-  if [[ ! -e "$dest" && ! -L "$dest" ]]; then cp "$f" "$dest"; echo "Copied $f to $dest"; continue; fi
+  [[ ! -d "$dest" ]] || { echo "$dest is a directory. Stopping." >&2; exit 1; }
+  mkdir -p "$(dirname "$dest")"
+  if [[ -e "$dest" ]] && cmp -s "$rel" "$dest"; then echo "$dest already matches the release version"; continue; fi
+  if [[ ! -e "$dest" && ! -L "$dest" ]]; then cp "$rel" "$dest"; echo "Copied $rel to $dest"; continue; fi
   if $replace; then
     if [[ -z "$backup_dir" ]]; then
       mkdir -p "$target/.craft-backups"
@@ -43,7 +54,7 @@ for f in "${files[@]}"; do
     fi
     mkdir -p "$(dirname "$backup_dir/$rel")"
     cp -Pp "$dest" "$backup_dir/$rel"
-    cp --remove-destination "$f" "$dest"
+    rm -f "$dest" && cp "$rel" "$dest"
     echo "Updated $dest (previous copy: $backup_dir/$rel)"
     continue
   fi
@@ -51,19 +62,17 @@ for f in "${files[@]}"; do
   if [[ "$name" == *.* ]]; then base=${rel%.*}; ext=.${rel##*.}; else base=$rel; ext=; fi
   n=0; out=$dest
   while [[ -e "$out" || -L "$out" ]]; do
-    if [[ -f "$out" ]] && cmp -s "$f" "$out"; then break; fi
+    if [[ -f "$out" ]] && cmp -s "$rel" "$out"; then break; fi
     n=$((n+1)); out=$target/$base-$n$ext
   done
-  if [[ -e "$out" ]]; then echo "$out already matches the repo version"; continue; fi
-  cp "$f" "$out"
-  echo "Preserved $dest; copied the repo version to $out. Merge manually or use --replace."
+  if [[ -e "$out" ]]; then echo "$out already matches the release version"; continue; fi
+  cp "$rel" "$out"
+  echo "Preserved $dest; copied the release version to $out. Merge manually or use --replace."
 done
-if [[ -n "$backup_dir" ]]; then echo "Backups kept in $backup_dir"; fi
+[[ -n "$backup_dir" ]] && echo "Backups kept in $backup_dir"
 legacy=()
 for old in quercus-treeview.css quercus-treeview.js hotkey_manager.js hotkey_builtins.js vscode-icons; do
-  if [[ -e "$target/$old" || -L "$target/$old" ]]; then legacy+=("$old"); fi
+  [[ -e "$target/$old" || -L "$target/$old" ]] && legacy+=("$old")
 done
-if ((${#legacy[@]})); then
-  echo "Note: old root-level copies remain in $target (now served from $target/.craft-assets/): ${legacy[*]}"
-fi
+((${#legacy[@]})) && echo "Note: old root-level copies remain in $target (now served from $target/.craft-assets/): ${legacy[*]}"
 echo "Reload the page to apply CSS/JS. Existing pages keep their currently loaded code."

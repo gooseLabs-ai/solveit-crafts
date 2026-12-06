@@ -1,4 +1,4 @@
-"""Command-line entry point installed as `craft-cdp` (and `craft-pw`).
+"""Command-line entry point installed as `craft-cdp`.
 
 Docs: https://gooseLabs-ai.github.io/solveit-crafts/cli.md"""
 
@@ -12,13 +12,14 @@ __all__ = ['Mode', 'COMMANDS', 'cmd_auth', 'cmd_auth_status', 'cmd_inspect', 'cm
 import argparse
 from dataclasses import asdict
 from typing import Annotated
+from fastcore.meta import delegates
 from fastcore.script import CliError, parse_cli
 from fastcore.utils import *
 from warmpy import warm_parse
 
 from solveit_connect.auth import DEFAULT_SOLVEIT_URL, default_session_file, default_target_url, login
 from solveit_connect.dashboard import verify_session
-from .build import DEFAULT_CRAFT_NBS_DIR, DEFAULT_DIST_DIR, DEFAULT_REVIEW_APP, REPO_ROOT, build_dist, deploy_dist, provision_review_app, sync_dist_to_root
+from .build import DEFAULT_CRAFT_NBS_DIR, DEFAULT_DIST_DIR, DEFAULT_REVIEW_APP, REPO_ROOT, build_dist, deploy_dist, provision_review_app
 
 Mode = Annotated[str, "CRAFT override mode", dict(choices=['local', 'live', 'vanilla'])]
 
@@ -29,7 +30,7 @@ def cmd_auth(
 ):
     "Authenticate with Solveit via solveit-login and save ~/.config/solveit/session."
     srv = server or os.environ.get('SOLVEIT_SERVER', DEFAULT_SOLVEIT_URL)
-    p = login(server=srv, session_file=Path(session_file) if session_file else default_session_file())
+    p = login(server=srv, session_file=session_file or default_session_file())
     print(f"OK: saved Solveit session to {p}")
     return 0
 
@@ -38,7 +39,7 @@ def cmd_auth_status(
     session_file:Path=None, # Path to saved Solveit session file
 ):
     "Verify saved Solveit session state."
-    sf = Path(session_file) if session_file else default_session_file()
+    sf = session_file or default_session_file()
     if verify_session(session_file=sf, server=url):
         print(f"OK: authenticated ({sf})")
         return 0
@@ -73,7 +74,8 @@ def _print_inspect_report(report):
     if report.eval_result is not None: print(f"Eval result:    {dumps(report.eval_result, default=str)}")
     if report.screenshot: print(f"Screenshot:     {report.screenshot}")
 
-def cmd_inspect(
+# %% #2d156d50
+def _dialog_opts(
     url:str=None, # Target Solveit dialog URL (defaults to saved config)
     name:str=None, # Solveit instance name (auto-woken unless --no-wake)
     dialog:str=None, # Dialog name on `name` (e.g. `ui_fixture`)
@@ -83,90 +85,62 @@ def cmd_inspect(
     wait_ms:int=2000, # Post-load wait in milliseconds
     headed:bool=False, # Show browser window
     mobile:bool=False, # Emulate mobile viewport
+    session_file:Path=None, # Path to saved Solveit session file
+): pass
+
+# %% #189a928b
+@delegates(_dialog_opts)
+def cmd_inspect(
     eval:str=None, # JavaScript expression to evaluate on the page
     screenshot:Path=None, # Save screenshot to this path
     json:bool=False, # Output full report as JSON
     perf:bool=False, # Run CDP performance and hot-reload leak profile
-    session_file:Path=None, # Path to saved Solveit session file
+    **kwargs,
 ):
     "Inspect a Solveit dialog with local CRAFT overrides."
     from craft_dev.cdp import inspect_dialog, profile_dialog
-    sf = Path(session_file) if session_file else default_session_file()
-    adir = Path(assets_dir).resolve() if assets_dir else None
     if perf:
-        res = profile_dialog(url=url or default_target_url(), session_file=sf, mode=mode, assets_dir=adir, wait_ms=wait_ms, headed=headed, mobile=mobile)
+        res = profile_dialog(**kwargs)
         print(dumps(res, indent=2, default=str))
         return 0 if not res.get('page_errors') else 1
-    report = inspect_dialog(
-        url=url, name=name, dialog=dialog, wake=wake, session_file=sf, mode=mode, assets_dir=adir,
-        wait_ms=wait_ms, eval_js=eval, screenshot=Path(screenshot) if screenshot else None,
-        headed=headed, mobile=mobile)
+    report = inspect_dialog(eval_js=eval, screenshot=screenshot, **kwargs)
     if json: print(dumps(asdict(report), indent=2, default=str))
     else: _print_inspect_report(report)
     return 0 if report.authenticated and not report.page_errors else 1
 
+# %% #71bf66f5
+@delegates(_dialog_opts)
 def cmd_smoke(
-    url:str=None, # Target Solveit dialog URL (defaults to saved config)
-    name:str=None, # Solveit instance name (auto-woken unless --no-wake)
-    dialog:str=None, # Dialog name on `name` (e.g. `ui_fixture`)
-    wake:bool=True, # Auto-wake stopped instance when `name` is given
-    mode:Mode='local', # CRAFT override mode
-    assets_dir:Path=None, # Local CRAFT assets directory
-    wait_ms:int=2000, # Post-load wait in milliseconds
-    headed:bool=False, # Show browser window
-    mobile:bool=False, # Emulate mobile viewport
     screenshot_dir:Path=None, # Directory to save smoke screenshots
-    session_file:Path=None, # Path to saved Solveit session file
+    **kwargs,
 ):
     "Run non-destructive UI smoke checks against a dialog."
     from craft_dev.cdp import smoke_dialog
-    sf = Path(session_file) if session_file else default_session_file()
-    checks = smoke_dialog(
-        url=url, name=name, dialog=dialog, wake=wake, session_file=sf, mode=mode,
-        assets_dir=Path(assets_dir).resolve() if assets_dir else None,
-        wait_ms=wait_ms, screenshot_dir=Path(screenshot_dir) if screenshot_dir else None,
-        headed=headed, mobile=mobile)
-    return _print_checks(checks)
+    return _print_checks(smoke_dialog(screenshot_dir=screenshot_dir, **kwargs))
 
+@delegates(_dialog_opts, but=['mobile'])
 def cmd_verify(
-    url:str=None, # Target Solveit dialog URL (defaults to saved config)
-    name:str=None, # Solveit instance name (auto-woken unless --no-wake)
-    dialog:str=None, # Dialog name on `name` (e.g. `ui_fixture`)
-    wake:bool=True, # Auto-wake stopped instance when `name` is given
-    mode:Mode='local', # CRAFT override mode (`local` intercepts `dist/`, `live` tests deployed assets)
-    assets_dir:Path=None, # Local CRAFT assets directory
     wait_ms:int=1500, # Post-load wait in milliseconds
-    headed:bool=False, # Show browser window
     screenshot_dir:Path=None, # Directory to save mobile/desktop screenshots
-    session_file:Path=None, # Path to saved Solveit session file
+    **kwargs,
 ):
     "Verify mobile (320/375/390px) and desktop (1440px) layout invariants."
     from craft_dev.cdp import verify_dialog
-    sf = Path(session_file) if session_file else default_session_file()
-    checks = verify_dialog(
-        url=url, name=name, dialog=dialog, wake=wake, session_file=sf, mode=mode,
-        assets_dir=Path(assets_dir).resolve() if assets_dir else None,
-        wait_ms=wait_ms, screenshot_dir=Path(screenshot_dir) if screenshot_dir else None, headed=headed)
-    return _print_checks(checks)
+    return _print_checks(verify_dialog(wait_ms=wait_ms, screenshot_dir=screenshot_dir, **kwargs))
 
 # %% #fdefd1bb
 def cmd_build(
     out:Path=DEFAULT_DIST_DIR, # Output directory for built assets
     nbs_dir:Path=DEFAULT_CRAFT_NBS_DIR, # Source notebooks directory
     check:bool=True, # Run JS syntax/type checks (pass --no-check to skip)
-    sync:bool=False, # Copy built assets to repo root
 ):
-    "Build dist/ assets from ship/craft/ notebooks + unmigrated root files."
+    "Build dist/ assets from ship/craft/ notebooks and static/."
     nb_p, py_p = REPO_ROOT/'ship'/'03_build.ipynb', REPO_ROOT/'craft_dev'/'build.py'
     if nb_p.is_file() and (not py_p.is_file() or nb_p.stat().st_mtime > py_p.stat().st_mtime):
         print("Warning: ship/03_build.ipynb is newer than craft_dev/build.py; run 'ship-export' first.")
-    rep = build_dist(out_dir=Path(out), nbs_dir=Path(nbs_dir), check_js=check)
+    rep = build_dist(out_dir=out, nbs_dir=nbs_dir, check_js=check)
     for name, info in sorted(rep.items()): print(f"  [{info['source']:6s}] {name} ({info['lines']} lines)")
     print(f"Built {len(rep)} assets into {out}")
-    if sync:
-        sync_res = sync_dist_to_root(dist_dir=Path(out))
-        print(f"Synced {len(sync_res['copied'])} assets to repo root")
-        if sync_res['orphaned']: print(f"Warning: orphaned root assets (not in CRAFT_ASSET_FILES): {', '.join(sync_res['orphaned'])}")
     return 0
 
 def cmd_deploy(
@@ -178,12 +152,13 @@ def cmd_deploy(
     session_file:Path=None, # Path to saved Solveit session file
 ):
     "Build dist/ and deploy it via solveit-actions."
-    if build: build_dist(out_dir=Path(dist_dir))
-    sf = Path(session_file) if session_file else default_session_file()
-    res = deploy_dist(dist_dir=Path(dist_dir), name=name, url=url or (None if name else default_target_url()), start=wake, session_file=sf)
+    if build: build_dist(out_dir=dist_dir)
+    sf = session_file or default_session_file()
+    res = deploy_dist(dist_dir=dist_dir, name=name, url=url or (None if name else default_target_url()), start=wake, session_file=sf)
     print(f"Deployed {res['files']} files ({res['bytes']:,} bytes) via {res['gateway']}")
     return 0
 
+# %% #73c61db5
 def cmd_review_app(
     name:str=DEFAULT_REVIEW_APP, # Solveit review-app instance name (defaults to glabs-ui-staging)
     fixture:Path=None, # Local fixture `.ipynb` to upload (uses built-in demo fixture if omitted)
@@ -195,9 +170,8 @@ def cmd_review_app(
     session_file:Path=None, # Path to saved Solveit session file
 ):
     "Create an ephemeral review-app instance, deploy dist/, and upload a fixture dialog."
-    sf = Path(session_file) if session_file else default_session_file()
-    res = provision_review_app(name, dist_dir=Path(dist_dir), fixture=Path(fixture) if fixture else None,
-                               dialog_name=dialog_name, build=build, session_file=sf)
+    sf = session_file or default_session_file()
+    res = provision_review_app(name, dist_dir=dist_dir, fixture=fixture, dialog_name=dialog_name, build=build, session_file=sf)
     print(f"Review app: {res['name']} -> {res['dialog_url']}")
     if verify: return cmd_verify(url=res['dialog_url'], mode='live', screenshot_dir=screenshot_dir, session_file=sf)
     return 0
@@ -208,23 +182,14 @@ def cmd_stop(
 ):
     "Power off a Solveit review-app instance."
     from solveit_connect.dashboard import stop_instance
-    sf = Path(session_file) if session_file else default_session_file()
+    sf = session_file or default_session_file()
     inst = stop_instance(name, session_file=sf)
     print(f"Stopped {getattr(inst, 'name', name)}")
     return 0
 
 # %% #b76db64d
-COMMANDS = {
-    'auth': cmd_auth,
-    'auth-status': cmd_auth_status,
-    'inspect': cmd_inspect,
-    'smoke': cmd_smoke,
-    'build': cmd_build,
-    'deploy': cmd_deploy,
-    'verify': cmd_verify,
-    'review-app': cmd_review_app,
-    'stop': cmd_stop,
-}
+COMMANDS = {'auth': cmd_auth, 'auth-status': cmd_auth_status, 'inspect': cmd_inspect, 'smoke': cmd_smoke,
+    'build': cmd_build, 'deploy': cmd_deploy, 'verify': cmd_verify, 'review-app': cmd_review_app, 'stop': cmd_stop}
 
 def _usage():
     lines = ["usage: craft-cdp <command> [options]\n", "Commands:"]

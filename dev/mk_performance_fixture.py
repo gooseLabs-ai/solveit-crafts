@@ -349,7 +349,7 @@ def build_performance_fixture(
     cells.append(_note(
         'footer-note',
         "## Benchmark Summary\n\n"
-        "Use `craft-cdp` or Chrome Task Manager to compare this dialog between vanilla Solveit, deployed CRAFT, and CRAFT + the `chrome-ext/` Monaco blocker.",
+        "Use `craft-cdp` or Chrome Task Manager to compare this dialog between vanilla Solveit and deployed CRAFT.",
     ))
 
     out_path = Path(out_path)

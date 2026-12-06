@@ -35,7 +35,7 @@ DEFAULT_CRAFT_NBS_DIR = REPO_ROOT/'ship'/'craft'
 DEFAULT_STATIC_DIR = REPO_ROOT/'static'
 DEFAULT_FIXTURES_DIR = REPO_ROOT/'dev'/'fixtures'
 DEFAULT_REVIEW_APP = 'glabs-ui-staging'
-CRAFT_ROOT_ASSETS = ('CRAFT.css', 'CRAFT.js')
+CRAFT_ROOT_ASSETS = ('CRAFT.css', 'CRAFT.js', 'CRAFT.ipynb')
 CRAFT_SUB_ASSETS = ('craft_md.js', 'hotkey_manager.js', 'hotkey_builtins.js', 'craft_file_tree.js', 'craft_mobile.js', 'craft_fonts.js', 'craft_history.js', 'craft_tts.js', 'craft_bug_capture.js', 'craft_theme.js')
 CRAFT_ASSET_FILES = (*CRAFT_ROOT_ASSETS, *CRAFT_SUB_ASSETS)
 _EXPORT_RE = re.compile(r'^#\|\s*export[_-](js[_-]iife|js|css|ft)\s+(\S+)(?:\s+(\S+))?\s*$')
@@ -263,6 +263,10 @@ def build_dist(
     for target, text in texts.items():
         (out_dir/target).mk_write(text)
         report[target] = {'source': 'nb', 'lines': len(text.splitlines())}
+    craft_nb = static_dir/'CRAFT.ipynb'
+    if craft_nb.is_file():
+        shutil.copy2(craft_nb, out_dir/'CRAFT.ipynb')
+        report['CRAFT.ipynb'] = {'source': 'static'}
 
     expected = {(out_dir/target).resolve() for target in report}
     for p in list(out_dir.rglob('*')):

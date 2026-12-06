@@ -266,7 +266,7 @@ def build_dist(
     craft_nb = static_dir/'CRAFT.ipynb'
     if craft_nb.is_file():
         shutil.copy2(craft_nb, out_dir/'CRAFT.ipynb')
-        report['CRAFT.ipynb'] = {'source': 'static'}
+        report['CRAFT.ipynb'] = {'source': 'static', 'lines': len(craft_nb.read_text().splitlines())}
 
     expected = {(out_dir/target).resolve() for target in report}
     for p in list(out_dir.rglob('*')):

@@ -31,16 +31,10 @@ jobs:
         run: uv venv && uv pip install --no-sources -e . --group dev
 
       - name: Run offline notebook tests
-        run: .venv/bin/ship-test --skip-file-re '^([_.]|01_cdp|02_cli)'
+        run: .venv/bin/ship-test --skip-file-re '^([_.]|01_cdp)'
 
       - name: Build and stage CRAFT dist assets
-        run: >-
-          .venv/bin/python -c
-          "from craft_dev.build import build_dist, stage_dist;
-          build_dist(check_js=True);
-          staged = stage_dist(out_dir='dist-stage');
-          print(f'Staged {len(staged)} files:', staged)"
-          && tar -czf craft-dist.tar.gz -C dist-stage .
+        run: .venv/bin/craft-cdp build --stage-out dist-stage && tar -czf craft-dist.tar.gz -C dist-stage .
 
       - name: Upload craft-dist artifact
         uses: actions/upload-artifact@v4

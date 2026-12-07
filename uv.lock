@@ -46,13 +46,17 @@ name = "aai-proj"
 version = "0.1.0"
 source = { editable = "../../aai_proj" }
 dependencies = [
+    { name = "answerui", marker = "python_full_version >= '3.13'" },
     { name = "fastcore", marker = "python_full_version >= '3.13'" },
+    { name = "python-fasthtml", marker = "python_full_version >= '3.13'" },
     { name = "tomlkit", marker = "python_full_version >= '3.13'" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "answerui", specifier = ">=0.0.1" },
     { name = "fastcore", specifier = ">=1.7.0" },
+    { name = "python-fasthtml", specifier = ">=0.15.0" },
     { name = "tomlkit", specifier = ">=0.13.0" },
 ]
 
@@ -695,17 +699,23 @@ wheels = [
 
 [[package]]
 name = "chatgpt2dlg"
-version = "0.0.2"
-source = { registry = "https://pypi.org/simple" }
+source = { editable = "../../../aai-ws/chatgpt2dlg" }
 dependencies = [
     { name = "aidialog", marker = "python_full_version >= '3.13'" },
+    { name = "aihist", marker = "python_full_version >= '3.13'" },
     { name = "fastcore", marker = "python_full_version >= '3.13'" },
     { name = "python-fastllm", marker = "python_full_version >= '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/19/46/84ddcbbae251fa0f1c0c0da151f83072a96d15326fb3bb26017f6d806cf4/chatgpt2dlg-0.0.2.tar.gz", hash = "sha256:51cdfeef6d23cae51eafe54df68d24da73a09e1d2f84d2eade5f4ebc598097e1", size = 17128, upload-time = "2026-08-11T11:14:04.114Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/f0/1f/212f2ba8ca90906f32e5d064af609f88bd6b7bf89f0b5b41d67e321267eb/chatgpt2dlg-0.0.2-py3-none-any.whl", hash = "sha256:e51f7bfdffe9c71b8fffd99730bad91670485350d6f9711547cb088ffd71826e", size = 17047, upload-time = "2026-08-11T11:14:03.108Z" },
+
+[package.metadata]
+requires-dist = [
+    { name = "aidialog", specifier = ">=0.0.45" },
+    { name = "aihist" },
+    { name = "fastcdp", marker = "extra == 'dev'" },
+    { name = "fastcore", editable = "../../../aai-ws/fastcore" },
+    { name = "python-fastllm", specifier = ">=0.0.38" },
 ]
+provides-extras = ["dev"]
 
 [[package]]
 name = "click"
@@ -735,7 +745,7 @@ requires-dist = [
     { name = "fastcore", editable = "../../../aai-ws/fastcore" },
     { name = "fastship", marker = "extra == 'dev'", editable = "../../../aai-ws/fastship" },
     { name = "httpx" },
-    { name = "ipymini", specifier = ">=0.1.28" },
+    { name = "ipymini", specifier = ">=0.1.31" },
     { name = "jupyasyncclient", specifier = ">=0.2.32" },
     { name = "jupygate", specifier = ">=0.1.0" },
     { name = "mcpmini", specifier = ">=0.0.5" },
@@ -966,11 +976,13 @@ aai = [
     { name = "fastaudit", marker = "python_full_version >= '3.13'" },
     { name = "fastclaude", marker = "python_full_version >= '3.13'" },
     { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
+    { name = "fastfmt", marker = "python_full_version >= '3.13'" },
     { name = "fastgpui", marker = "python_full_version >= '3.13'" },
     { name = "fastgws", marker = "python_full_version >= '3.13'" },
     { name = "fastlite", marker = "python_full_version >= '3.13'" },
     { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
     { name = "fastlucide", marker = "python_full_version >= '3.13'" },
+    { name = "fastmigrate", marker = "python_full_version >= '3.13'" },
     { name = "fastmux", marker = "python_full_version >= '3.13'" },
     { name = "fastpdfium", marker = "python_full_version >= '3.13'" },
     { name = "fastpylight", marker = "python_full_version >= '3.13'" },
@@ -1039,7 +1051,7 @@ dev = [
 requires-dist = [
     { name = "answerui", specifier = ">=0.0.1" },
     { name = "fast5ever", specifier = ">=0.1.7" },
-    { name = "fastcdp", specifier = ">=0.0.28" },
+    { name = "fastcdp", specifier = ">=0.0.32" },
     { name = "fastcore", editable = "../../../aai-ws/fastcore" },
     { name = "warmpy", specifier = ">=0.1.1" },
 ]
@@ -1050,7 +1062,7 @@ aai = [
     { name = "aai-proj", marker = "python_full_version >= '3.13'", editable = "../../aai_proj" },
     { name = "aai-pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.1.2" },
     { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
-    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'" },
+    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/chatgpt2dlg" },
     { name = "codesigs", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
     { name = "contextkit", marker = "python_full_version >= '3.13'" },
@@ -1066,15 +1078,17 @@ aai = [
     { name = "fastaudit", marker = "python_full_version >= '3.13'", specifier = ">=0.2.10" },
     { name = "fastclaude", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
     { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
+    { name = "fastfmt", marker = "python_full_version >= '3.13'" },
     { name = "fastgpui", marker = "python_full_version >= '3.13'", git = "https://github.com/AnswerDotAI/fastgpui" },
     { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.13" },
     { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
     { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
     { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
+    { name = "fastmigrate", marker = "python_full_version >= '3.13'", specifier = ">=0.5.3" },
     { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
     { name = "fastpylight", marker = "python_full_version >= '3.13'", specifier = ">=0.1.19" },
-    { name = "fastslides", marker = "python_full_version >= '3.13'" },
+    { name = "fastslides", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastslides" },
     { name = "fasttransport", marker = "python_full_version >= '3.13'", specifier = ">=0.0.4" },
     { name = "fastws-cli", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastws" },
     { name = "ghapi", marker = "python_full_version >= '3.13'", specifier = ">=2.1.6" },
@@ -1156,7 +1170,6 @@ dependencies = [
 requires-dist = [
     { name = "aidialog", specifier = ">=0.0.45" },
     { name = "answerui", marker = "extra == 'dev'", specifier = ">=0.0.1" },
-    { name = "build", marker = "extra == 'dev'" },
     { name = "fast5ever", specifier = ">=0.1.7" },
     { name = "fastaistyle", marker = "extra == 'dev'", editable = "../../fastaistyle" },
     { name = "fastcore", editable = "../../../aai-ws/fastcore" },
@@ -1175,7 +1188,6 @@ requires-dist = [
     { name = "solvedrive", git = "https://github.com/AnswerDotAI/solvedrive.git?rev=main" },
     { name = "solveit-actions", editable = "../solveit-actions" },
     { name = "solveit-connect", editable = "../solveit-connect" },
-    { name = "twine", marker = "extra == 'dev'" },
     { name = "warmpy", specifier = ">=0.1.1" },
 ]
 provides-extras = ["dev"]
@@ -1188,7 +1200,7 @@ aai = [
     { name = "aai-pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.1.2" },
     { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
     { name = "answerui", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'" },
+    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/chatgpt2dlg" },
     { name = "clikernel", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/clikernel" },
     { name = "codesigs", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
@@ -1206,15 +1218,17 @@ aai = [
     { name = "fastcdp", marker = "python_full_version >= '3.13'", specifier = ">=0.0.32" },
     { name = "fastclaude", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
     { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
+    { name = "fastfmt", marker = "python_full_version >= '3.13'" },
     { name = "fastgpui", marker = "python_full_version >= '3.13'", git = "https://github.com/AnswerDotAI/fastgpui" },
     { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
     { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
     { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
+    { name = "fastmigrate", marker = "python_full_version >= '3.13'", specifier = ">=0.5.3" },
     { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
     { name = "fastpylight", marker = "python_full_version >= '3.13'", specifier = ">=0.1.19" },
     { name = "fastship", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastship" },
-    { name = "fastslides", marker = "python_full_version >= '3.13'" },
+    { name = "fastslides", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastslides" },
     { name = "fastws-cli", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastws" },
     { name = "ipyfuncs", marker = "python_full_version >= '3.13'" },
     { name = "ipyk-unlock", marker = "python_full_version >= '3.13'" },
@@ -1777,6 +1791,17 @@ wheels = [
 ]
 
 [[package]]
+name = "fastfmt"
+version = "0.1.9"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/3a/5e/0cda0233081f57f36ee0c39ee228e40dd697ec6453ecb38f3b2eb6ad9e03/fastfmt-0.1.9.tar.gz", hash = "sha256:e46280871aef63d3e888527b9d29a9ae07dc8b8cd32c474371d060081b923e33", size = 43491, upload-time = "2026-11-25T06:56:35.262Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ed/52/6df72ac6573a4cde3af59e2b2e2853943f7004da90a30b09afbacb5dd788/fastfmt-0.1.9-py3-none-macosx_11_0_arm64.whl", hash = "sha256:c07f10c47911dc9cc913f591615c673c66112842a47e49413ab6d4234c425f7d", size = 1447422, upload-time = "2026-11-25T06:56:31.357Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/7c/171c45175acbf6ef38a96f395b2973deaef770273e3607e7a94b65cb9b03/fastfmt-0.1.9-py3-none-manylinux_2_31_aarch64.whl", hash = "sha256:3a634087d162dbd819d5c2aacab096a48e51ae92cc6f04f4c1968d6b34c08f07", size = 1382429, upload-time = "2026-11-25T06:56:32.825Z" },
+    { url = "https://files.pythonhosted.org/packages/ae/b4/4789bc6174b5604ac2bf6e976f9b4ed981c78c913ec448f458f704f4e8ed/fastfmt-0.1.9-py3-none-manylinux_2_31_x86_64.whl", hash = "sha256:68aa458c6bb057a2f6834957657101d2e2560b9810f6812bc911ff58ef36c0ed", size = 1469517, upload-time = "2026-11-25T06:56:34.024Z" },
+]
+
+[[package]]
 name = "fastgit"
 version = "0.1.5"
 source = { registry = "https://pypi.org/simple" }
@@ -1892,6 +1917,18 @@ wheels = [
 ]
 
 [[package]]
+name = "fastmigrate"
+version = "0.5.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "apswutils", marker = "python_full_version >= '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/03/45/3eedd50a01671dc90ceb0d2f3a39e4fd44d510960eaf06cbe865bb0bd21c/fastmigrate-0.5.3.tar.gz", hash = "sha256:8ceee6e32d1798414a8595cabe1c6023b1e966202382f327fa975a4c791a42b2", size = 31402, upload-time = "2026-09-02T01:09:38.522Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b5/db/394f7d1baca7af8a80fb5454a4a054acd4b52ece4e978f1cb84e6b9d6373/fastmigrate-0.5.3-py3-none-any.whl", hash = "sha256:16e64c09dc94a449c7deb257d478c408ea76b173704f122f9948b20dac8297ff", size = 19221, upload-time = "2026-09-02T01:09:37.156Z" },
+]
+
+[[package]]
 name = "fastmux"
 version = "0.0.3"
 source = { registry = "https://pypi.org/simple" }
@@ -1980,17 +2017,22 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "fastslides"
-version = "0.0.2"
-source = { registry = "https://pypi.org/simple" }
+source = { editable = "../../../aai-ws/fastslides" }
 dependencies = [
     { name = "aidialog", marker = "python_full_version >= '3.13'" },
+    { name = "aihist", marker = "python_full_version >= '3.13'" },
     { name = "fastcdp", marker = "python_full_version >= '3.13'" },
     { name = "fastcore", marker = "python_full_version >= '3.13'" },
     { name = "mdhtml", extra = ["hl"], marker = "python_full_version >= '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c2/f2/38bd2af53edfdf9da66d3bb822963ae529c3cec47ab4b899c3dc3fffbdb0/fastslides-0.0.2.tar.gz", hash = "sha256:1a16e693c55233f5cb790a98c49c535fea26b43e3e1f8342d9b890e5d1228f83", size = 5349, upload-time = "2026-09-23T14:36:24.047Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/14/a5/58904e8b38b974c51c2e87f6baa07e76dd02eb321ba2130d643451bf2241/fastslides-0.0.2-py3-none-any.whl", hash = "sha256:0e4cdf4917b531ae0d527ecc18420382ad921d49019d6f66a5f52dbff7279e34", size = 5627, upload-time = "2026-09-23T14:36:23.116Z" },
+
+[package.metadata]
+requires-dist = [
+    { name = "aidialog", specifier = ">=0.0.45" },
+    { name = "aihist" },
+    { name = "fastcdp", specifier = ">=0.0.18" },
+    { name = "fastcore", editable = "../../../aai-ws/fastcore" },
+    { name = "mdhtml", extras = ["hl"], specifier = ">=0.1.55" },
 ]
 
 [[package]]
@@ -2599,7 +2641,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "ipymini"
-version = "0.1.30"
+version = "0.1.31"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "comm" },
@@ -2607,9 +2649,9 @@ dependencies = [
     { name = "ipython" },
     { name = "kernmini" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/09/60/f7b6dedf6223326e6283081bf55a6ff64581979a3b7f9a6baf1ea63d1d10/ipymini-0.1.30.tar.gz", hash = "sha256:aa17a55d6a3da1eb44e98b87054f10bd02b96cc97eff358123512137d31fc51f", size = 27815, upload-time = "2026-11-25T19:08:38.325Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/42/8a/051a9180f89acde4136a31a20b08c59434c6bb152003858585da2da4a92a/ipymini-0.1.31.tar.gz", hash = "sha256:efc7cedf7fde485b30d5bc9bb498bbbc923d7e02c46c596bda8ab565eedba783", size = 32173, upload-time = "2026-12-03T04:40:03.812Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/80/6b/34a44dc6b921e5f6aae3eb00f2d620a48acb5d8ee2d78e1681b2708daa35/ipymini-0.1.30-py3-none-any.whl", hash = "sha256:0e897cb7d7e0815f7648847f1880435298bd5a7f4cb685aa7a06c41302965406", size = 29786, upload-time = "2026-11-25T19:08:37.323Z" },
+    { url = "https://files.pythonhosted.org/packages/24/6e/65c9176e2c46807750737cc0fe96e6640935e37a32f27e3a67887739dfc0/ipymini-0.1.31-py3-none-any.whl", hash = "sha256:ff9d6e26f8ef7d542e712c50d90ffa67c9926f729dfc3da4a7d246cab2a71de2", size = 34926, upload-time = "2026-12-03T04:40:02.409Z" },
 ]
 
 [[package]]
@@ -5273,6 +5315,8 @@ dependencies = [
     { name = "fasttransport" },
     { name = "httpx2" },
     { name = "jupyasyncclient" },
+    { name = "rgapi", source = { editable = "../../../aai-ws/rgapi" }, marker = "python_full_version >= '3.13'" },
+    { name = "rgapi", version = "0.2.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
     { name = "solveit-connect" },
     { name = "warmpy" },
 ]
@@ -5286,6 +5330,7 @@ requires-dist = [
     { name = "fasttransport", specifier = ">=0.0.4" },
     { name = "httpx2", specifier = ">=2.16.2" },
     { name = "jupyasyncclient", specifier = ">=0.2.32" },
+    { name = "rgapi" },
     { name = "solveit-connect", editable = "../solveit-connect" },
     { name = "warmpy" },
 ]
@@ -5299,7 +5344,7 @@ aai = [
     { name = "aidialog", marker = "python_full_version >= '3.13'", specifier = ">=0.0.45" },
     { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
     { name = "answerui", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'" },
+    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/chatgpt2dlg" },
     { name = "clikernel", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/clikernel" },
     { name = "codesigs", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
@@ -5316,15 +5361,17 @@ aai = [
     { name = "fastaudit", marker = "python_full_version >= '3.13'", specifier = ">=0.2.10" },
     { name = "fastclaude", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
     { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
+    { name = "fastfmt", marker = "python_full_version >= '3.13'" },
     { name = "fastgpui", marker = "python_full_version >= '3.13'", git = "https://github.com/AnswerDotAI/fastgpui" },
     { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.13" },
     { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
     { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
     { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
+    { name = "fastmigrate", marker = "python_full_version >= '3.13'", specifier = ">=0.5.3" },
     { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
     { name = "fastpylight", marker = "python_full_version >= '3.13'", specifier = ">=0.1.19" },
-    { name = "fastslides", marker = "python_full_version >= '3.13'" },
+    { name = "fastslides", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastslides" },
     { name = "fastws-cli", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastws" },
     { name = "ghapi", marker = "python_full_version >= '3.13'", specifier = ">=2.1.6" },
     { name = "ipyfuncs", marker = "python_full_version >= '3.13'" },
@@ -5358,7 +5405,6 @@ aai = [
     { name = "python-fastllm", marker = "python_full_version >= '3.13'", specifier = ">=0.0.86" },
     { name = "pyzmq", marker = "python_full_version >= '3.13'" },
     { name = "remold", marker = "python_full_version >= '3.13'", specifier = ">=0.1.1" },
-    { name = "rgapi", marker = "python_full_version >= '3.13'" },
     { name = "safecmd", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/safecmd" },
     { name = "safepyrun", marker = "python_full_version >= '3.13'", specifier = ">=0.2.11" },
     { name = "sbrun", marker = "python_full_version >= '3.13'" },
@@ -5409,7 +5455,7 @@ aai = [
     { name = "aidialog", marker = "python_full_version >= '3.13'", specifier = ">=0.0.45" },
     { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
     { name = "answerui", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'" },
+    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/chatgpt2dlg" },
     { name = "codesigs", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
     { name = "contextkit", marker = "python_full_version >= '3.13'" },
@@ -5426,15 +5472,17 @@ aai = [
     { name = "fastcdp", marker = "python_full_version >= '3.13'", specifier = ">=0.0.32" },
     { name = "fastclaude", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
     { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
+    { name = "fastfmt", marker = "python_full_version >= '3.13'" },
     { name = "fastgpui", marker = "python_full_version >= '3.13'", git = "https://github.com/AnswerDotAI/fastgpui" },
     { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.13" },
     { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
     { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
     { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
+    { name = "fastmigrate", marker = "python_full_version >= '3.13'", specifier = ">=0.5.3" },
     { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
     { name = "fastpylight", marker = "python_full_version >= '3.13'", specifier = ">=0.1.19" },
-    { name = "fastslides", marker = "python_full_version >= '3.13'" },
+    { name = "fastslides", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastslides" },
     { name = "fastws-cli", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastws" },
     { name = "ghapi", marker = "python_full_version >= '3.13'", specifier = ">=2.1.6" },
     { name = "ipyfuncs", marker = "python_full_version >= '3.13'" },
@@ -5512,7 +5560,7 @@ aai = [
     { name = "aidialog", marker = "python_full_version >= '3.13'", specifier = ">=0.0.45" },
     { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
     { name = "answerui", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'" },
+    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/chatgpt2dlg" },
     { name = "clikernel", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/clikernel" },
     { name = "codesigs", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
@@ -5530,14 +5578,16 @@ aai = [
     { name = "fastcdp", marker = "python_full_version >= '3.13'", specifier = ">=0.0.32" },
     { name = "fastclaude", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
     { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
+    { name = "fastfmt", marker = "python_full_version >= '3.13'" },
     { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.13" },
     { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
     { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
     { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
+    { name = "fastmigrate", marker = "python_full_version >= '3.13'", specifier = ">=0.5.3" },
     { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
     { name = "fastpylight", marker = "python_full_version >= '3.13'", specifier = ">=0.1.19" },
-    { name = "fastslides", marker = "python_full_version >= '3.13'" },
+    { name = "fastslides", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastslides" },
     { name = "fasttransport", marker = "python_full_version >= '3.13'", specifier = ">=0.0.4" },
     { name = "fastws-cli", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastws" },
     { name = "ghapi", marker = "python_full_version >= '3.13'", specifier = ">=2.1.6" },

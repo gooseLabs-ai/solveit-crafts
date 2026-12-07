@@ -8,8 +8,8 @@ dynamic = ["version"]
 description = "fastship build and fastcdp testing toolkit for solveit-crafts"
 requires-python = ">=3.11"
 dependencies = [
-    "fastcore>=1.7.0",
-    "fastcdp>=0.0.28",
+    "fastcore>=2.3.1",
+    "fastcdp>=0.0.32",
     "fast5ever>=0.1.7",
     "answerui>=0.0.1",
     "warmpy>=0.1.1",
@@ -20,6 +20,9 @@ craft-cdp = "craft_dev.cli:main"
 
 [project.entry-points.fastship]
 craft_dev = "craft_dev._modidx:d"
+
+[project.entry-points.pyskills]
+craft_dev = "craft_dev.skill"
 
 [dependency-groups]
 dev = [
@@ -101,6 +104,7 @@ aai = [
     "oxml",
     "mdhtml2docx",
     "epub-explorer",
+    "fastfmt",
     "exhash",
     "fastws-cli",
     "ipykernel-helper",
@@ -108,6 +112,7 @@ aai = [
     "rgapi",
     "safecmd",
     "slopometer",
+    "fastmigrate>=0.5.3",
     "solveit-tktui",
     "craft-support",
 ]
@@ -141,6 +146,8 @@ safecmd = {path = "/Users/abiancar-nrh/aai-ws/safecmd", editable = true}
 slopometer = {path = "/Users/abiancar-nrh/aai-ws/slopometer", editable = true}
 solveit-tktui = {path = "/Users/abiancar-nrh/projects/solveit/solveit-tktui", editable = true}
 craft-support = {path = "/Users/abiancar-nrh/projects/solveit/craft-tickets/support", editable = true}
+chatgpt2dlg = {path = "/Users/abiancar-nrh/aai-ws/chatgpt2dlg", editable = true}
+fastslides = {path = "/Users/abiancar-nrh/aai-ws/fastslides", editable = true}
 
 [tool.uv.dependency-groups]
 aai = {requires-python = ">=3.13"}
@@ -152,3 +159,6 @@ tst-flags = "notest live"
 [tool.aai-sync]
 source = "/Users/abiancar-nrh/projects/solveit"
 exclude = []
+
+[tool.chkstyle]
+skip_paths = ["_docs", "_proc", "_modidx.py"]

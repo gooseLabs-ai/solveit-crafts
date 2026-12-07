@@ -17,11 +17,9 @@ from fastcore.script import CliError, parse_cli
 from fastcore.utils import *
 from warmpy import warm_parse
 
-from solveit_connect.auth import DEFAULT_SOLVEIT_URL, default_session_file, default_target_url, login
-from solveit_connect.dashboard import verify_session
-from .build import DEFAULT_CRAFT_NBS_DIR, DEFAULT_DIST_DIR, DEFAULT_REVIEW_APP, REPO_ROOT, build_dist, deploy_dist, provision_review_app
+from .build import DEFAULT_CRAFT_NBS_DIR, DEFAULT_DIST_DIR, DEFAULT_REVIEW_APP, REPO_ROOT, build_dist, deploy_dist, provision_review_app, stage_dist
 
-Mode = Annotated[str, "CRAFT override mode", dict(choices=['local', 'live', 'vanilla'])]
+Mode = str_enum('Mode', 'local', 'live', 'vanilla')
 
 # %% #84e32d7a
 def cmd_auth(
@@ -29,29 +27,32 @@ def cmd_auth(
     session_file:Path=None, # Path to saved Solveit session file
 ):
     "Authenticate with Solveit via solveit-login and save ~/.config/solveit/session."
-    srv = server or os.environ.get('SOLVEIT_SERVER', DEFAULT_SOLVEIT_URL)
-    p = login(server=srv, session_file=session_file or default_session_file())
+    from solveit_connect.auth import login
+    from solveit_connect.dashboard import DEFAULT_SOLVEIT_SERVER
+    p = login(server=server or os.environ.get('SOLVEIT_SERVER', DEFAULT_SOLVEIT_SERVER), session_file=session_file)
     print(f"OK: saved Solveit session to {p}")
     return 0
 
 def cmd_auth_status(
-    url:str=DEFAULT_SOLVEIT_URL, # Solveit dashboard origin
+    url:str=None, # Solveit dashboard origin (defaults to https://solve.it.com)
     session_file:Path=None, # Path to saved Solveit session file
 ):
     "Verify saved Solveit session state."
-    sf = session_file or default_session_file()
-    if verify_session(session_file=sf, server=url):
-        print(f"OK: authenticated ({sf})")
+    from solveit_connect.auth import default_session_file
+    from solveit_connect.dashboard import DEFAULT_SOLVEIT_SERVER, verify_session
+    loc = session_file or default_session_file()
+    if verify_session(session_file=session_file, server=url or DEFAULT_SOLVEIT_SERVER):
+        print(f"OK: authenticated ({loc})")
         return 0
-    print(f"EXPIRED: not authenticated ({sf}). Run `craft-cdp auth` to refresh.")
+    print(f"EXPIRED: not authenticated ({loc}). Run `craft-cdp auth` to refresh.")
     return 1
 
 # %% #6ecf44bd
 def _print_checks(checks):
     for cname, ok, detail in checks: print(f"[{'PASS' if ok else 'FAIL'}] {cname}" + (f" — {detail}" if detail else ''))
-    failed = [c for c in checks if not c[1]]
-    print(f"\nSummary: {len(checks) - len(failed)}/{len(checks)} passed.")
-    return 0 if not failed else 1
+    n_ok = sum(ok for _, ok, _ in checks)
+    print(f"\nSummary: {n_ok}/{len(checks)} passed.")
+    return 0 if n_ok == len(checks) else 1
 
 def _print_inspect_report(report):
     print(f"URL:            {report.final_url}")
@@ -132,6 +133,7 @@ def cmd_verify(
 def cmd_build(
     out:Path=DEFAULT_DIST_DIR, # Output directory for built assets
     nbs_dir:Path=DEFAULT_CRAFT_NBS_DIR, # Source notebooks directory
+    stage_out:Path=None, # Optional directory to stage `/app/data/` release layout
     check:bool=True, # Run JS syntax/type checks (pass --no-check to skip)
 ):
     "Build dist/ assets from ship/craft/ notebooks and static/."
@@ -141,6 +143,9 @@ def cmd_build(
     rep = build_dist(out_dir=out, nbs_dir=nbs_dir, check_js=check)
     for name, info in sorted(rep.items()): print(f"  [{info['source']:6s}] {name} ({info['lines']} lines)")
     print(f"Built {len(rep)} assets into {out}")
+    if stage_out:
+        staged = stage_dist(dist_dir=out, out_dir=stage_out)
+        print(f"Staged {len(staged)} files into {stage_out}")
     return 0
 
 def cmd_deploy(
@@ -152,9 +157,9 @@ def cmd_deploy(
     session_file:Path=None, # Path to saved Solveit session file
 ):
     "Build dist/ and deploy it via solveit-actions."
+    from solveit_connect.auth import default_target_url
     if build: build_dist(out_dir=dist_dir)
-    sf = session_file or default_session_file()
-    res = deploy_dist(dist_dir=dist_dir, name=name, url=url or (None if name else default_target_url()), start=wake, session_file=sf)
+    res = deploy_dist(dist_dir=dist_dir, name=name, url=url or (None if name else default_target_url()), start=wake, session_file=session_file)
     print(f"Deployed {res['files']} files ({res['bytes']:,} bytes) via {res['gateway']}")
     return 0
 
@@ -170,10 +175,9 @@ def cmd_review_app(
     session_file:Path=None, # Path to saved Solveit session file
 ):
     "Create an ephemeral review-app instance, deploy dist/, and upload a fixture dialog."
-    sf = session_file or default_session_file()
-    res = provision_review_app(name, dist_dir=dist_dir, fixture=fixture, dialog_name=dialog_name, build=build, session_file=sf)
+    res = provision_review_app(name, dist_dir=dist_dir, fixture=fixture, dialog_name=dialog_name, build=build, session_file=session_file)
     print(f"Review app: {res['name']} -> {res['dialog_url']}")
-    if verify: return cmd_verify(url=res['dialog_url'], mode='live', screenshot_dir=screenshot_dir, session_file=sf)
+    if verify: return cmd_verify(url=res['dialog_url'], mode='live', screenshot_dir=screenshot_dir, session_file=session_file)
     return 0
 
 def cmd_stop(
@@ -181,9 +185,8 @@ def cmd_stop(
     session_file:Path=None, # Path to saved Solveit session file
 ):
     "Power off a Solveit review-app instance."
-    from solveit_connect.dashboard import stop_instance
-    sf = session_file or default_session_file()
-    inst = stop_instance(name, session_file=sf)
+    from solveit_actions.instances import stop_instance
+    inst = stop_instance(name, session_file=session_file)
     print(f"Stopped {getattr(inst, 'name', name)}")
     return 0
 
@@ -213,7 +216,7 @@ def parse_command(argv):
 def main(args: Annotated[str, 'Subcommand and options', dict(nargs=argparse.REMAINDER)] = None):
     "CLI entry point for `craft-cdp` (auth, auth-status, inspect, smoke, verify, build, deploy, review-app, stop)."
     try:
-        fn, pargs, kwargs, pdb = parse_command(list(args or []))
+        fn, pargs, kwargs, pdb = parse_command(args or ())
         res = (trace(fn) if pdb else fn)(*pargs, **kwargs)
         return res if isinstance(res, int) else 0
     except CliError as e: raise SystemExit(str(e))

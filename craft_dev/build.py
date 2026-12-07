@@ -6,28 +6,26 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/build.md"""
 
 # %% auto #0
 __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'DEFAULT_STATIC_DIR', 'DEFAULT_FIXTURES_DIR',
-           'DEFAULT_REVIEW_APP', 'CRAFT_ROOT_ASSETS', 'CRAFT_SUB_ASSETS', 'CRAFT_ASSET_FILES', 'svg_icon',
-           'craft_overlay', 'craft_modal', 'craft_card', 'craft_menu', 'craft_btn', 'craft_input',
-           'answerui_scoped_css', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'run_js_test', 'build_dist',
-           'dist_deploy_files', 'stage_dist', 'deploy_dist', 'default_fixture_nb', 'provision_review_app']
+           'DEFAULT_REVIEW_APP', 'CRAFT_ROOT_ASSETS', 'CRAFT_SUB_ASSETS', 'CRAFT_ASSET_FILES', 'CRAFT_STATIC_DIRS',
+           'CELL_TYPES', 'CELL_PATHS', 'svg_icon', 'lucide_icon', 'craft_overlay', 'craft_card', 'craft_menu',
+           'craft_btn', 'craft_close_btn', 'craft_input', 'craft_modal', 'answerui_scoped_css', 'ft_templates_js',
+           'ft_config_js', 'extract_nb_assets', 'run_js_test', 'build_dist', 'dist_deploy_files', 'stage_dist',
+           'deploy_dist', 'default_fixture_nb', 'provision_review_app']
 
 # %% #29e848b3
-import hashlib, json, re, shutil, subprocess, tempfile
+import hashlib, shutil, subprocess, tempfile
 from collections import defaultdict
-from fastcore.nbio import read_nb
-from fastcore.utils import *
+from functools import lru_cache
 from fastcore.meta import delegates
+from fastcore.nbio import Notebook, mk_cell, new_nb, read_nb
+from fastcore.project import project_root
+from fastcore.utils import *
 from fastcore.xml import FT, ft, to_xml
 import fastcore.xml as fx, answerui.all as aui
 from answerui.registry import reg as aui_reg
+from fastlucide.core import read_icons
 
-def _find_repo_root():
-    in_file = '__file__' in globals()
-    start = (Path(__file__).parent if in_file else Path.cwd()).resolve()
-    is_root = lambda p: (p/'pyproject.toml').is_file()
-    return next((p for p in (start, *start.parents) if is_root(p)), start.parent if in_file else start)
-
-REPO_ROOT = _find_repo_root()
+REPO_ROOT = project_root(Path(__file__).parent if '__file__' in globals() else None)[0]
 
 # %% #40cd4795
 DEFAULT_DIST_DIR = REPO_ROOT/'dist'
@@ -38,6 +36,10 @@ DEFAULT_REVIEW_APP = 'glabs-ui-staging'
 CRAFT_ROOT_ASSETS = ('CRAFT.css', 'CRAFT.js', 'CRAFT.ipynb')
 CRAFT_SUB_ASSETS = ('craft_md.js', 'hotkey_manager.js', 'hotkey_builtins.js', 'craft_file_tree.js', 'craft_mobile.js', 'craft_fonts.js', 'craft_history.js', 'craft_tts.js', 'craft_bug_capture.js', 'craft_theme.js')
 CRAFT_ASSET_FILES = (*CRAFT_ROOT_ASSETS, *CRAFT_SUB_ASSETS)
+CRAFT_STATIC_DIRS = ('vscode-icons', 'cm6')
+CELL_TYPES = ('Code', 'Note', 'Prompt', 'Raw')
+CELL_PATHS = dict(Code='M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16', Note='M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8',
+    Raw='M3 5h18v14H3z M7 9v6', Prompt='M3 4h18v12H9l-6 4z M7 10h.01m5 0h.01m5 0h.01')
 _EXPORT_RE = re.compile(r'^#\|\s*export[_-](js[_-]iife|js|css|ft)\s+(\S+)(?:\s+(\S+))?\s*$')
 _PREFIX_RE = re.compile(r'^(\d+)_')
 
@@ -45,8 +47,14 @@ _PREFIX_RE = re.compile(r'^(\d+)_')
 def svg_icon(paths, size=15, sw=1.6, **kwargs):
     "Build an inline SVG `FT` icon from a path string or list of `FT`/path strings."
     kids = [ft('path', d=p) if isinstance(p, str) else p for p in listify(paths)]
-    return ft('svg', *kids, aria_hidden='true', viewBox='0 0 24 24', width=str(size), height=str(size), fill='none', stroke='currentColor',
-        stroke_width=str(sw), stroke_linecap='round', stroke_linejoin='round', **kwargs)
+    return ft('svg', *kids, aria_hidden='true', viewBox='0 0 24 24', width=size, height=size, fill='none', stroke='currentColor',
+        stroke_width=sw, stroke_linecap='round', stroke_linejoin='round', **kwargs)
+
+_lucide_icons = lru_cache(1)(read_icons)
+
+def lucide_icon(name, size=15, sw=1.8, **kwargs):
+    "Build an inline Lucide SVG `FT` icon by `fastlucide` icon `name`."
+    return svg_icon([ft(t, **a) for t, a in _lucide_icons()[name]], size=size, sw=sw, **kwargs)
 
 def _cls(*parts): return ' '.join(p.strip() for p in parts if p and p.strip())
 
@@ -55,27 +63,17 @@ def craft_overlay(*kids, cls='', **kwargs):
     "Native `<dialog>` modal overlay `FT` component (`craft-ui craft-overlay`)."
     return aui.Dialog(*kids, cls=_cls('craft-ui craft-overlay', cls), **kwargs)
 
-def craft_modal(title, *body, subtitle=None, footer=None, card_cls='', cls='',
-    head_cls='craft-modal-head', close_cls='craft-modal-x', foot_cls='craft-modal-foot', **kwargs):
-    "Native `<dialog>` modal with unified header, quiet close button, body, and optional footer."
-    head = [title if isinstance(title, FT) else ft('strong', title)]
-    if subtitle is not None: head.append(subtitle)
-    head.append(craft_btn('×', variant='quiet', size='', cls=close_cls, aria_label='Close', data_ref='close'))
-    kids = [ft('div', *head, cls=head_cls), *body]
-    if footer is not None: kids.append(ft('div', *(footer if isinstance(footer, (tuple, list)) else (footer,)), cls=foot_cls))
-    return craft_overlay(craft_card(*kids, cls=card_cls), cls=cls, **kwargs)
-
 @delegates(aui.Card)
 def craft_card(*kids, cls='', **kwargs):
     "Elevated `answerui` card `FT` component (`craft-card`)."
     return aui.Card(*kids, cls=_cls('craft-card', cls), **kwargs)
 
-# %% #9eb8f85d
 @delegates(aui.Popover)
 def craft_menu(*kids, cls='', **kwargs):
     "Floating `answerui` popover menu `FT` component (`craft-ui craft-menu`)."
     return aui.Popover(*kids, cls=_cls('craft-ui craft-menu', cls), **kwargs)
 
+# %% #9eb8f85d
 def craft_btn(*kids, variant='default', size='sm', cls='', **kwargs):
     "`answerui`-styled button `FT` component."
     kwargs.setdefault('type', 'button')
@@ -86,11 +84,27 @@ def craft_btn(*kids, variant='default', size='sm', cls='', **kwargs):
     if c := _cls(cls): kwargs['cls'] = c
     return aui.Button(*kids, **kwargs)
 
+def craft_close_btn(label='Close', cls='craft-modal-x', data_ref='close', **kwargs):
+    "Quiet `×` close button `FT` component for modals, rails, and toolbars."
+    if data_ref: kwargs.setdefault('data_ref', data_ref)
+    return craft_btn('×', variant='quiet', size='', cls=cls, aria_label=label, **kwargs)
+
 def craft_input(cls='', **kwargs):
     "`answerui`-styled input `FT` component."
     kwargs.setdefault('type', 'text')
     if c := _cls(cls): kwargs['cls'] = c
     return aui.Input(**kwargs)
+
+# %% #bbb0742c
+def craft_modal(title, *body, subtitle=None, footer=None, card_cls='', cls='',
+    head_cls='craft-modal-head', close_cls='craft-modal-x', foot_cls='craft-modal-foot', **kwargs):
+    "Native `<dialog>` modal with unified header, quiet close button, body, and optional footer."
+    head = [title if isinstance(title, FT) else ft('strong', title)]
+    if subtitle is not None: head.append(subtitle)
+    head.append(craft_close_btn(cls=close_cls))
+    kids = [ft('div', *head, cls=head_cls), *body]
+    if footer is not None: kids.append(ft('div', *listify(footer), cls=foot_cls))
+    return craft_overlay(craft_card(*kids, cls=card_cls), cls=cls, **kwargs)
 
 # %% #45420151
 _AUI_COMPONENTS = """Button.base Button.secondary Button.quiet Button.icon-only text-controls Input.base Textarea.base
@@ -120,14 +134,15 @@ html:not(.dark) .craft-ui {{ color-scheme: light; }}
 }}"""
 
 # %% #d9f7c149
+def _js_assign(var, obj): return f"window.{var} = Object.assign(window.{var} || {{}}, {dumps(obj, ensure_ascii=False)});"
+
 def ft_templates_js(tpls, var='__craftTpl'):
     "Compile `{name: FT | str}` templates into a compact JS `window[var]` assignment."
-    rendered = {k: to_xml(v, indent=False).strip() if isinstance(v, (FT, tuple, list)) else str(v) for k, v in tpls.items()}
-    return f"window.{var} = Object.assign(window.{var} || {{}}, {json.dumps(rendered, ensure_ascii=False)});"
+    return _js_assign(var, {k: to_xml(v, indent=False).strip() if isinstance(v, (FT, tuple, list)) else str(v) for k, v in tpls.items()})
 
 def ft_config_js(cfg, var='__craftCfg'):
     "Serialize Python config/tokens dict into a compact JS `window[var]` assignment."
-    return f"window.{var} = Object.assign(window.{var} || {{}}, {json.dumps(cfg, ensure_ascii=False)});"
+    return _js_assign(var, cfg)
 
 # %% #137e82db
 def _parse_asset_cell(src):
@@ -135,7 +150,7 @@ def _parse_asset_cell(src):
     kind, target, group, body = None, None, None, []
     for ln in lines:
         if m := _EXPORT_RE.match(ln): kind, target, group = m.group(1).replace('-', '_'), m.group(2), m.group(3)
-        elif ln.startswith('#|'): continue
+        elif ln.lstrip().startswith('#|'): continue
         else: body.append(ln)
     return kind, target, group, '\n'.join(body).strip()
 
@@ -156,9 +171,10 @@ def _wrap_iife(group, parts):
 def _ft_namespace():
     ns = {k: getattr(fx, k) for k in dir(fx) if not k.startswith('_')}
     ns.update({k: getattr(aui, k) for k in aui_reg.elements if hasattr(aui, k)})
-    ns.update(L=L, merge=merge, listify=listify, svg_icon=svg_icon, craft_overlay=craft_overlay,
+    ns.update(L=L, merge=merge, listify=listify, svg_icon=svg_icon, lucide_icon=lucide_icon,
+        CELL_TYPES=CELL_TYPES, CELL_PATHS=CELL_PATHS, craft_overlay=craft_overlay,
         craft_card=craft_card, craft_modal=craft_modal, craft_menu=craft_menu, craft_btn=craft_btn,
-        craft_input=craft_input, ft_templates_js=ft_templates_js, ft_config_js=ft_config_js)
+        craft_close_btn=craft_close_btn, craft_input=craft_input, ft_templates_js=ft_templates_js, ft_config_js=ft_config_js)
     return ns
 
 def extract_nb_assets(nb_path):
@@ -170,16 +186,16 @@ def extract_nb_assets(nb_path):
         if not (target and code): continue
         cid = c.get('id', '')
         if kind == 'js_iife':
-            slot = iifes.setdefault((target, group or 'default'), [cid, []])
-            if not slot[1]: out[target].append(slot)
-            slot[1].append((cid, code))
+            grp = group or 'default'
+            slot = iifes.setdefault((target, grp), [cid, grp, []])
+            if not slot[2]: out[target].append(slot)
+            slot[2].append((cid, code))
             continue
         if kind == 'ft':
             if ft_ns is None: ft_ns = _ft_namespace()
             code = _eval_ft_cell(code, ft_ns)
         if code: out[target].append((cid, code))
-    return {t: [(it[0], _wrap_iife(next(g for (tgt, g), s in iifes.items() if s is it), it[1])) if isinstance(it, list) else it
-        for it in items] for t, items in out.items()}
+    return {t: [(it[0], _wrap_iife(it[1], it[2])) if isinstance(it, list) else it for it in items] for t, items in out.items()}
 
 # %% #7b9cc958
 def _check_js_syntax(js_path):
@@ -211,10 +227,8 @@ def _check_js_types(js_paths, require=None):
     return True
 
 def _check_unique_prefixes(nb_paths, nbs_dir):
-    by_pfx = defaultdict(list)
-    for p in nb_paths:
-        if m := _PREFIX_RE.match(p.name): by_pfx[m.group(1)].append(p.name)
-    dups = {k: v for k, v in by_pfx.items() if len(v) > 1}
+    pairs = [(m.group(1), p.name) for p in nb_paths if (m := _PREFIX_RE.match(p.name))]
+    dups = filter_values(groupby(pairs, 0, 1), lambda v: len(v) > 1)
     if dups:
         msg = '; '.join(f"{k}_: {', '.join(v)}" for k, v in sorted(dups.items()))
         raise ValueError(f"Duplicate numeric notebook prefixes in {nbs_dir}: {msg}")
@@ -222,10 +236,7 @@ def _check_unique_prefixes(nb_paths, nbs_dir):
 # %% #c0d72f38
 def run_js_test(nb_path, cell_id, test_js, env=None):
     "Run pure JS from `nb_path` cell `cell_id` followed by `test_js` in Node."
-    nb = read_nb(nb_path)
-    cell = next((c for c in nb.cells if (c.get('id') or '').startswith(cell_id)), None)
-    if cell is None: raise KeyError(f"Cell {cell_id!r} not found in {nb_path}")
-    src = '\n'.join(ln for ln in cell.source.splitlines() if not ln.lstrip().startswith('#|'))
+    src = _parse_asset_cell(Notebook.open(nb_path)[cell_id].source)[3]
     run_env = {**os.environ, **(env or {})} if env else None
     res = subprocess.run(['node', '-e', src + '\n' + test_js], env=run_env, capture_output=True, text=True)
     if res.returncode: raise RuntimeError(f"Node test failed for {Path(nb_path).name}:{cell_id}:\n{res.stderr or res.stdout}")
@@ -271,18 +282,18 @@ def build_dist(
     expected = {(out_dir/target).resolve() for target in report}
     for p in list(out_dir.rglob('*')):
         if not p.is_file(): continue
-        if any((out_dir/d) in p.parents for d in ('vscode-icons', 'cm6')): continue
+        if any((out_dir/d) in p.parents for d in CRAFT_STATIC_DIRS): continue
         if p.resolve() not in expected: p.unlink()
 
-    for dname in ('vscode-icons', 'cm6'):
+    for dname in CRAFT_STATIC_DIRS:
         dsrc, ddst = static_dir/dname, out_dir/dname
         if ddst.exists(): shutil.rmtree(ddst)
         if dsrc.is_dir(): shutil.copytree(dsrc, ddst)
 
     if check_js:
-        for target in report:
-            if target.endswith('.js'): _check_js_syntax(out_dir/target)
-        if check_types: _check_js_types([out_dir/t for t in sorted(report) if t.endswith('.js')])
+        js_files = [out_dir/t for t in sorted(report) if t.endswith('.js')]
+        for p in js_files: _check_js_syntax(p)
+        if check_types: _check_js_types(js_files)
     return report
 
 # %% #2ddb01b3
@@ -291,7 +302,7 @@ def dist_deploy_files(dist_dir=DEFAULT_DIST_DIR):
     dist_dir = Path(dist_dir)
     files = [(dist_dir/name, name if name in CRAFT_ROOT_ASSETS else f'.craft-assets/{name}')
         for name in CRAFT_ASSET_FILES if (dist_dir/name).is_file()]
-    for dname in ('vscode-icons', 'cm6'):
+    for dname in CRAFT_STATIC_DIRS:
         sub = dist_dir/dname
         if sub.is_dir(): files += [(p, f'.craft-assets/{dname}/{p.relative_to(sub)}') for p in sorted(sub.rglob('*')) if p.is_file()]
     return files
@@ -319,7 +330,6 @@ def deploy_dist(dist_dir=DEFAULT_DIST_DIR, **kwargs):
 # %% #e331d26a
 def default_fixture_nb():
     "Return a representative notebook dict (heading, wide Markdown table, DataFrame code cell, note) for UI review."
-    from fastcore.nbio import mk_cell, new_nb
     return new_nb([
         mk_cell('# Mobile & Desktop UI Fixture\n\nVerify heading toggle, wide tables, code output, and group selection.', 'markdown'),
         mk_cell('| Component | Mobile 320 | Mobile 375 | Desktop 1440 | Notes |\n|---|---|---|---|---|\n| Bottom bar | Full width | Full width | Hidden | Zero Stop clipping |\n| Group select | Unified bar | Unified bar | Batch pill | Top-right checkmark |', 'markdown'),
@@ -339,7 +349,7 @@ def provision_review_app(
 ):
     "Create an ephemeral review-app instance (`connect=False`), deploy `dist_dir`, and upload a fixture dialog."
     from solveit_connect.dashboard import create_instance, find_instance
-    from solveit_actions.deploy import write_file
+    from solveit_actions.deploy import deploy_files, write_file
     if build: build_dist(out_dir=dist_dir)
     info = ({} if find_instance(name, session_file=session_file)
         else create_instance(name, start=True, connect=False, wait=True, timeout=timeout, session_file=session_file))
@@ -347,11 +357,9 @@ def provision_review_app(
     nb = read_nb(fixture) if fixture else default_fixture_nb()
     dname = dialog_name.removesuffix('.ipynb')
     write_file(f'{dname}.ipynb', nb, name=name, session_file=session_file)
-    uploaded = []
     fdir = Path(fixtures_dir) if (fixture is None and fixtures_dir) else None
-    if fdir and fdir.is_dir():
-        for p in sorted(fdir.glob('*.ipynb')):
-            write_file(f'fixtures/{p.name}', read_nb(p), name=name, session_file=session_file)
-            uploaded.append(f'fixtures/{p.stem}')
+    fx_files = sorted(fdir.ls(file_exts='.ipynb')) if (fdir and fdir.is_dir()) else []
+    if fx_files: deploy_files([(p, f'fixtures/{p.name}') for p in fx_files], name=name, session_file=session_file)
+    uploaded = [f'fixtures/{p.stem}' for p in fx_files]
     root_url = (info.get('url') or deployed['gateway'].removesuffix('/rusty')).rstrip('/')
     return dict(name=name, root_url=root_url, dialog_url=f'{root_url}/dialog_?name={dname}', fixtures=uploaded, deployed=deployed)

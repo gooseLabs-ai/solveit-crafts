@@ -16,6 +16,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@v6
         with:
@@ -27,8 +29,15 @@ jobs:
 
       - uses: denoland/setup-deno@v2
 
-      - name: Install project and dev dependencies
-        run: uv venv && uv pip install --no-sources -e . --group dev
+      - name: Install project, private sibling packages and dev dependencies
+        env:
+          SIBLING_REPOS_TOKEN: ${{ secrets.SIBLING_REPOS_TOKEN }}
+        run: |
+          git config --global url."https://x-access-token:${SIBLING_REPOS_TOKEN}@github.com/gooseLabs-ai/".insteadOf "https://github.com/gooseLabs-ai/"
+          uv venv
+          uv pip install --no-sources -e . --group dev \
+            "solveit-connect @ git+https://github.com/gooseLabs-ai/solveit-connect" \
+            "solveit-actions @ git+https://github.com/gooseLabs-ai/solveit-actions"
 
       - name: Run offline notebook tests
         run: .venv/bin/ship-test --skip-file-re '^([_.]|01_cdp)'

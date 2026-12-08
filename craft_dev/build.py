@@ -6,11 +6,11 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/build.md"""
 
 # %% auto #0
 __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'DEFAULT_STATIC_DIR', 'DEFAULT_FIXTURES_DIR',
-           'DEFAULT_REVIEW_APP', 'CRAFT_ROOT_ASSETS', 'CRAFT_SUB_ASSETS', 'CRAFT_ASSET_FILES', 'CRAFT_STATIC_DIRS',
-           'CELL_TYPES', 'CELL_PATHS', 'svg_icon', 'lucide_icon', 'craft_overlay', 'craft_card', 'craft_menu',
-           'craft_btn', 'craft_close_btn', 'craft_input', 'craft_modal', 'answerui_scoped_css', 'ft_templates_js',
-           'ft_config_js', 'extract_nb_assets', 'run_js_test', 'build_dist', 'dist_deploy_files', 'stage_dist',
-           'deploy_dist', 'default_fixture_nb', 'provision_review_app']
+           'DEFAULT_REVIEW_APP', 'CRAFT_ROOT_ASSETS', 'CRAFT_STATIC_DIRS', 'CELL_TYPES', 'CELL_PATHS', 'svg_icon',
+           'lucide_icon', 'craft_overlay', 'craft_card', 'craft_menu', 'craft_btn', 'craft_close_btn', 'craft_input',
+           'craft_modal', 'answerui_scoped_css', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'run_js_test',
+           'build_dist', 'dist_deploy_files', 'stage_dist', 'deploy_dist', 'dialog_url', 'default_fixture_nb',
+           'provision_review_app']
 
 # %% #29e848b3
 import hashlib, shutil, subprocess, tempfile
@@ -34,8 +34,6 @@ DEFAULT_STATIC_DIR = REPO_ROOT/'static'
 DEFAULT_FIXTURES_DIR = REPO_ROOT/'dev'/'fixtures'
 DEFAULT_REVIEW_APP = 'glabs-ui-staging'
 CRAFT_ROOT_ASSETS = ('CRAFT.css', 'CRAFT.js', 'CRAFT.ipynb')
-CRAFT_SUB_ASSETS = ('craft_md.js', 'hotkey_manager.js', 'hotkey_builtins.js', 'craft_file_tree.js', 'craft_mobile.js', 'craft_fonts.js', 'craft_history.js', 'craft_tts.js', 'craft_bug_capture.js', 'craft_theme.js')
-CRAFT_ASSET_FILES = (*CRAFT_ROOT_ASSETS, *CRAFT_SUB_ASSETS)
 CRAFT_STATIC_DIRS = ('vscode-icons', 'cm6')
 CELL_TYPES = ('Code', 'Note', 'Prompt', 'Raw')
 CELL_PATHS = dict(Code='M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16', Note='M5 3h10l4 4v14H5z M15 3v5h4M8 12h8m-8 4h8',
@@ -155,8 +153,7 @@ def _parse_asset_cell(src):
     return kind, target, group, '\n'.join(body).strip()
 
 def _eval_ft_cell(code, ns):
-    ns.pop('TEMPLATES', None)
-    ns.pop('CONFIG', None)
+    for k in ('TEMPLATES', 'CONFIG'): ns.pop(k, None)
     exec(code, ns)
     parts = []
     if tpls := ns.get('TEMPLATES'): parts.append(ft_templates_js(tpls))
@@ -171,10 +168,8 @@ def _wrap_iife(group, parts):
 def _ft_namespace():
     ns = {k: getattr(fx, k) for k in dir(fx) if not k.startswith('_')}
     ns.update({k: getattr(aui, k) for k in aui_reg.elements if hasattr(aui, k)})
-    ns.update(L=L, merge=merge, listify=listify, svg_icon=svg_icon, lucide_icon=lucide_icon,
-        CELL_TYPES=CELL_TYPES, CELL_PATHS=CELL_PATHS, craft_overlay=craft_overlay,
-        craft_card=craft_card, craft_modal=craft_modal, craft_menu=craft_menu, craft_btn=craft_btn,
-        craft_close_btn=craft_close_btn, craft_input=craft_input, ft_templates_js=ft_templates_js, ft_config_js=ft_config_js)
+    ns.update(L=L, merge=merge, listify=listify)
+    ns.update({k: v for k, v in globals().items() if k.startswith(('craft_', 'svg_', 'lucide_', 'ft_', 'CELL_'))})
     return ns
 
 def extract_nb_assets(nb_path):
@@ -235,12 +230,34 @@ def _check_unique_prefixes(nb_paths, nbs_dir):
 
 # %% #c0d72f38
 def run_js_test(nb_path, cell_id, test_js, env=None):
-    "Run pure JS from `nb_path` cell `cell_id` followed by `test_js` in Node."
+    "Run pure JS from `nb_path` cell `cell_id` followed by `test_js` in Node; a bare notebook name is looked up in `DEFAULT_CRAFT_NBS_DIR`."
+    nb_path = Path(nb_path)
+    if len(nb_path.parts) == 1: nb_path = DEFAULT_CRAFT_NBS_DIR/nb_path
     src = _parse_asset_cell(Notebook.open(nb_path)[cell_id].source)[3]
-    run_env = {**os.environ, **(env or {})} if env else None
+    run_env = {**os.environ, **env} if env else None
     res = subprocess.run(['node', '-e', src + '\n' + test_js], env=run_env, capture_output=True, text=True)
-    if res.returncode: raise RuntimeError(f"Node test failed for {Path(nb_path).name}:{cell_id}:\n{res.stderr or res.stdout}")
+    if res.returncode: raise RuntimeError(f"Node test failed for {nb_path.name}:{cell_id}:\n{res.stderr or res.stdout}")
     return res.stdout
+
+# %% #85fb4e39
+def _collect_texts(nbs_dir, check_prefixes):
+    chunks = defaultdict(list)
+    nb_paths = sorted(nbs_dir.ls(file_exts='.ipynb')) if nbs_dir.is_dir() else []
+    nb_assets = {p: a for p in nb_paths if (a := extract_nb_assets(p))}
+    if check_prefixes: _check_unique_prefixes(nb_assets, nbs_dir)
+    for nb_p, assets in nb_assets.items():
+        rel = nb_p.relative_to(REPO_ROOT) if nb_p.is_relative_to(REPO_ROOT) else nb_p.name
+        for target, items in assets.items():
+            for cid, code in items: chunks[target].append(f"/* %% {rel} #{cid} */\n{code}")
+    if 'CRAFT.css' in chunks: chunks['CRAFT.css'].insert(0, answerui_scoped_css())
+    return {target: '\n\n'.join(parts) + '\n' for target, parts in sorted(chunks.items())}
+
+# %% #516dfde1
+def _stamp_texts(texts):
+    stamp = hashlib.sha1(''.join(texts.values()).encode()).hexdigest()[:12]
+    if 'CRAFT.js' in texts: texts['CRAFT.js'] = f"window.__craftBuild = '{stamp}';\n" + texts['CRAFT.js']
+    if 'CRAFT.css' in texts: texts['CRAFT.css'] = f':root {{ --craft-build: "{stamp}"; }}\n' + texts['CRAFT.css']
+    return texts
 
 # %% #213c5582
 def build_dist(
@@ -248,28 +265,14 @@ def build_dist(
     nbs_dir=DEFAULT_CRAFT_NBS_DIR, # Directory of feature notebooks containing `#| export_*` cells
     static_dir=DEFAULT_STATIC_DIR, # Directory containing static `cm6/` and `vscode-icons/` assets
     check_js=True, # Run `node --check` on every `.js` file in `out_dir`
-    check_types=True, # Run `tsc --noEmit --allowJs --checkJs` on `CRAFT.js` when `tsc` is available
-    check_prefixes=True, # Fail if two notebooks in `nbs_dir` share the same numeric prefix
+    check_types=True, # Also typecheck the built JS with `tsc` or `deno` when either is on `PATH`
+    check_prefixes=True, # Fail if two exporting notebooks in `nbs_dir` share the same numeric prefix
 ):
     "Assemble a complete CRAFT asset bundle in `out_dir` from feature notebooks and `static_dir`."
     out_dir, nbs_dir, static_dir = Path(out_dir), Path(nbs_dir), Path(static_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    chunks = defaultdict(list)
-    if nbs_dir.is_dir():
-        nb_paths = sorted(nbs_dir.ls(file_exts='.ipynb'))
-        if check_prefixes: _check_unique_prefixes(nb_paths, nbs_dir)
-        for nb_p in nb_paths:
-            rel = nb_p.relative_to(REPO_ROOT) if nb_p.is_relative_to(REPO_ROOT) else nb_p.name
-            for target, items in extract_nb_assets(nb_p).items():
-                for cid, code in items: chunks[target].append(f"/* %% {rel} #{cid} */\n{code}")
-    if 'CRAFT.css' in chunks: chunks['CRAFT.css'].insert(0, answerui_scoped_css())
-
-    texts = {target: '\n\n'.join(parts) + '\n' for target, parts in sorted(chunks.items())}
-    # One stamp in `CRAFT.js` and `CRAFT.css` lets the page tell a stale cached copy from the deployed build.
-    stamp = hashlib.sha1(''.join(texts.values()).encode()).hexdigest()[:12]
-    if 'CRAFT.js' in texts: texts['CRAFT.js'] = f"window.__craftBuild = '{stamp}';\n" + texts['CRAFT.js']
-    if 'CRAFT.css' in texts: texts['CRAFT.css'] = f':root {{ --craft-build: "{stamp}"; }}\n' + texts['CRAFT.css']
+    texts = _stamp_texts(_collect_texts(nbs_dir, check_prefixes))
     report = {}
     for target, text in texts.items():
         (out_dir/target).mk_write(text)
@@ -279,11 +282,10 @@ def build_dist(
         shutil.copy2(craft_nb, out_dir/'CRAFT.ipynb')
         report['CRAFT.ipynb'] = {'source': 'static', 'lines': len(craft_nb.read_text().splitlines())}
 
-    expected = {(out_dir/target).resolve() for target in report}
-    for p in list(out_dir.rglob('*')):
-        if not p.is_file(): continue
-        if any((out_dir/d) in p.parents for d in CRAFT_STATIC_DIRS): continue
-        if p.resolve() not in expected: p.unlink()
+    for p in out_dir.iterdir():
+        if p.name in report or p.name in CRAFT_STATIC_DIRS: continue
+        if p.is_dir(): shutil.rmtree(p)
+        else: p.unlink()
 
     for dname in CRAFT_STATIC_DIRS:
         dsrc, ddst = static_dir/dname, out_dir/dname
@@ -292,7 +294,7 @@ def build_dist(
 
     if check_js:
         js_files = [out_dir/t for t in sorted(report) if t.endswith('.js')]
-        for p in js_files: _check_js_syntax(p)
+        parallel(_check_js_syntax, js_files, threadpool=True, progress=False)
         if check_types: _check_js_types(js_files)
     return report
 
@@ -300,12 +302,8 @@ def build_dist(
 def dist_deploy_files(dist_dir=DEFAULT_DIST_DIR):
     "Return `(local_path, archive_rel_path)` pairs for deploying `dist_dir` into `/app/data/`."
     dist_dir = Path(dist_dir)
-    files = [(dist_dir/name, name if name in CRAFT_ROOT_ASSETS else f'.craft-assets/{name}')
-        for name in CRAFT_ASSET_FILES if (dist_dir/name).is_file()]
-    for dname in CRAFT_STATIC_DIRS:
-        sub = dist_dir/dname
-        if sub.is_dir(): files += [(p, f'.craft-assets/{dname}/{p.relative_to(sub)}') for p in sorted(sub.rglob('*')) if p.is_file()]
-    return files
+    rels = [str(p.relative_to(dist_dir)) for p in sorted(dist_dir.rglob('*')) if p.is_file()]
+    return [(dist_dir/rel, rel if rel in CRAFT_ROOT_ASSETS else f'.craft-assets/{rel}') for rel in rels]
 
 def stage_dist(
     dist_dir=DEFAULT_DIST_DIR, # Built CRAFT dist directory
@@ -314,13 +312,11 @@ def stage_dist(
     "Stage built CRAFT assets into `out_dir` using the `/app/data/` layout (`CRAFT.*` at root, sub-assets under `.craft-assets/`)."
     out_dir = Path(out_dir) if out_dir is not None else DEFAULT_DIST_DIR.parent/'dist-stage'
     if out_dir.exists(): shutil.rmtree(out_dir)
-    staged = []
-    for src, rel in dist_deploy_files(dist_dir):
-        dst = out_dir/rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
-        staged.append(rel)
-    return staged
+    files = dist_deploy_files(dist_dir)
+    for src, rel in files:
+        (out_dir/rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, out_dir/rel)
+    return [rel for _, rel in files]
 
 def deploy_dist(dist_dir=DEFAULT_DIST_DIR, **kwargs):
     "Deploy built CRAFT `dist_dir` into `/app/data/` via `solveit_actions.deploy_files`."
@@ -328,6 +324,13 @@ def deploy_dist(dist_dir=DEFAULT_DIST_DIR, **kwargs):
     return deploy_files(dist_deploy_files(dist_dir), **kwargs)
 
 # %% #e331d26a
+def dialog_url(
+    base:str, # Solveit instance root URL
+    name:str, # Dialog name, with or without `.ipynb`
+)->str:
+    "URL of dialog `name` on the instance at `base`."
+    return f"{base.rstrip('/')}/dialog_?name={name.removesuffix('.ipynb')}"
+
 def default_fixture_nb():
     "Return a representative notebook dict (heading, wide Markdown table, DataFrame code cell, note) for UI review."
     return new_nb([
@@ -362,4 +365,4 @@ def provision_review_app(
     if fx_files: deploy_files([(p, f'fixtures/{p.name}') for p in fx_files], name=name, session_file=session_file)
     uploaded = [f'fixtures/{p.stem}' for p in fx_files]
     root_url = (info.get('url') or deployed['gateway'].removesuffix('/rusty')).rstrip('/')
-    return dict(name=name, root_url=root_url, dialog_url=f'{root_url}/dialog_?name={dname}', fixtures=uploaded, deployed=deployed)
+    return dict(name=name, root_url=root_url, dialog_url=dialog_url(root_url, dname), fixtures=uploaded, deployed=deployed)

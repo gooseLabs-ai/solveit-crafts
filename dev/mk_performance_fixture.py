@@ -13,7 +13,7 @@ from collections import Counter
 import math, random
 from fastcore.script import call_parse, is_cli
 from fastcore.utils import Path, dumps
-from _fixture_common import Dialog, code, err_out, html_out, html_tbl, md_tbl, note, prompt, raw, stream_out
+from _fixture_common import Dialog, code, html_out, html_tbl, md_tbl, note, prompt, raw, stream_out, tb_out
 
 DEFAULT_OUT = Path(__file__).resolve().parent / 'performance_fixture.ipynb'
 SECTION_SPECS = [('1. Ingestion & Parsing Benchmarks', 2.2, 18, 8), ('2. Table Layout & Sorting Stress', 2.1, 24, 10),
@@ -49,14 +49,10 @@ def _html_table(rows: int, cols: int, seed: int) -> str:
 
 
 def _traceback_out() -> dict:
-    tb = ['\x1b[0;31m---------------------------------------------------------------------------\x1b[0m',
-        '\x1b[0;31mValueError\x1b[0m                                Traceback (most recent call last)',
-        'Cell \x1b[0;32mIn[19], line 6\x1b[0m',
+    return tb_out('ValueError', 'budget threshold exceeded: 142850 tokens > 120000 limit', 'In[19], line 6', [
         '\x1b[1;32m      4\x1b[0m \x1b[38;5;28;01mdef\x1b[39;00m \x1b[38;5;21mcheck_budget\x1b[39;00m(tokens, limit=\x1b[38;5;241m120000\x1b[39;00m):',
         '\x1b[1;32m      5\x1b[0m     \x1b[38;5;28;01mif\x1b[39;00m tokens > limit: \x1b[38;5;28;01mraise\x1b[39;00m \x1b[38;5;167;01mValueError\x1b[39;00m(\x1b[38;5;124mf"budget threshold exceeded: {tokens} tokens > {limit} limit"\x1b[39;00m)',
-        '\x1b[1;32m----> 6\x1b[0m check_budget(142850)',
-        '\x1b[0;31mValueError\x1b[0m: budget threshold exceeded: 142850 tokens > 120000 limit']
-    return err_out('ValueError', 'budget threshold exceeded: 142850 tokens > 120000 limit', tb)
+        '\x1b[1;32m----> 6\x1b[0m check_budget(142850)'])
 
 
 def _timed_workload_code(idx: int, label: str, target_sec: float, extra_body: str = '') -> str:

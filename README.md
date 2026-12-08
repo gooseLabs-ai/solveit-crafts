@@ -11,20 +11,20 @@ Build `dist/` UI assets from `ship/craft/` notebooks, deploy or intercept CRAFT 
 Run this command from any directory in a Solveit terminal for a first-time install of the UI assets (`CRAFT.css`, `CRAFT.js`, `.craft-assets/*`) and user-space `zsh` with `oh-my-zsh`:
 
 ```bash
-(tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; git clone --depth=1 https://github.com/gooseLabs-ai/solveit-crafts.git "$tmp" && bash "$tmp/setup.sh" && bash "$tmp/zsh-setup.sh")
+curl -fsSL https://raw.githubusercontent.com/gooseLabs-ai/solveit-crafts/main/setup.sh | bash && curl -fsSL https://raw.githubusercontent.com/gooseLabs-ai/solveit-crafts/main/zsh-setup.sh | bash
 ```
 
-Reload the Solveit page to load the updated CSS and JS, and open a new terminal for `zsh`. The temporary clone is removed automatically when the command finishes.
+Reload the Solveit page to load the updated CSS and JS, and open a new terminal for `zsh`.
 
 ### Update or hard-reset an existing instance
 
 Run this command from any directory in a Solveit terminal to overwrite installed CRAFT assets with the latest versions and re-apply the `zsh` dotfiles:
 
 ```bash
-(tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; git clone --depth=1 https://github.com/gooseLabs-ai/solveit-crafts.git "$tmp" && bash "$tmp/setup.sh" --replace && bash "$tmp/zsh-setup.sh")
+curl -fsSL https://raw.githubusercontent.com/gooseLabs-ai/solveit-crafts/main/setup.sh | bash -s -- --replace && curl -fsSL https://raw.githubusercontent.com/gooseLabs-ai/solveit-crafts/main/zsh-setup.sh | bash
 ```
 
-`setup.sh --replace` saves replaced files under `~/.craft-backups/` before activating the repo versions. `zsh-setup.sh` keeps your original `.bashrc.solveit-bak`, `.bash_profile.solveit-bak`, and `.zshrc.solveit-bak` backups untouched.
+`setup.sh --replace` saves replaced files under `~/.craft-backups/` before activating the release versions. `zsh-setup.sh` keeps your original `.bashrc.solveit-bak`, `.bash_profile.solveit-bak`, and `.zshrc.solveit-bak` backups untouched.
 
 To also reset saved CRAFT browser preferences (theme, fonts, hotkeys, file-tree state, and feature toggles) back to defaults, run this in the browser DevTools console on your Solveit page:
 
@@ -45,7 +45,7 @@ for (const s of [localStorage, sessionStorage]) Object.keys(s).filter(k => /^(?:
 1. Log in once via Chrome or Vivaldi (Google OAuth works natively):
 
 ```bash
-uv run craft-cdp auth
+uv run solveit-connect login
 ```
 
 2. **Inner loop (standing dev instance, no deploy):** Edit `ship/craft/*.ipynb`, compile `dist/`, and run the 4-viewport mobile/desktop check (`320x568`, `375x667`, `390x844`, `1440x900`) with local `dist/` interception:
@@ -65,7 +65,7 @@ uv run ship-test --file-re '0[123]_'                                            
 ```bash
 uv run craft-cdp review-app --verify                 # deploy current branch + fixture to glabs-ui-staging and verify live
 uv run craft-cdp review-app --name <other> --verify  # provision or update a separate named review app
-uv run craft-cdp stop                                # power off glabs-ui-staging when finished (pass --name <other> for another)
+uv run solveit-connect stop glabs-ui-staging         # power off glabs-ui-staging when finished
 uv run craft-cdp deploy --name <instance>            # deploy dist/ to an existing instance
 ```
 

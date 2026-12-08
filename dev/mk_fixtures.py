@@ -1,4 +1,4 @@
-r"""Generate 7 extensive Solveit dialog fixtures under `dev/fixtures/`.
+r"""Generate extensive Solveit dialog fixtures under `dev/fixtures/`.
 
 Fixtures:
 - ml_workflow.ipynb: ML training loop, metrics, plots, traceback, debugging prompts
@@ -13,9 +13,9 @@ Fixtures:
 import base64, math, random, struct, zlib
 from fastcore.script import call_parse, is_cli
 from fastcore.utils import Path, dumps
-from _fixture_common import Dialog, Message, code, err_out, html_out, html_tbl, img_md, img_out, md_tbl, note, prompt, stream_out
+from _fixture_common import Dialog, Message, code, html_out, html_tbl, img_md, img_out, md_tbl, note, prompt, stream_out, tb_out
 
-DEFAULT_OUT_DIR = Path(__file__).resolve().parent / 'fixtures' 
+DEFAULT_OUT_DIR = Path(__file__).resolve().parent / 'fixtures'
 def _png_bytes(w: int, h: int, px_fn) -> bytes:
     raw = bytearray()
     for y in range(h):
@@ -124,11 +124,8 @@ def mk_ml_workflow() -> list[Message]:
     cls_rows = [['0: invoice', '443', '0.941', '0.930', '0.935', '0.018'], ['1: receipt', '436', '0.888', '0.892', '0.890', '0.029'],
         ['2: contract', '447', '0.900', '0.906', '0.903', '0.024'], ['3: memo', '459', '0.932', '0.932', '0.932', '0.015']]
     epoch_log = '\n'.join(f'epoch {e+1:02d}/18 | train_loss={tr_loss[e]:.4f} | val_loss={va_loss[e]:.4f} | val_acc={va_acc[e]:.3%}' for e in range(18))
-    err_tb = '''\x1b[0;31m---------------------------------------------------------------------------\x1b[0m
-\x1b[0;31mFloatingPointError\x1b[0m                        Traceback (most recent call last)
-Cell \x1b[0;32mIn[9], line 3\x1b[0m
-\x1b[1;32m----> 3\x1b[0m if not torch.isfinite(loss): raise FloatingPointError(f"Non-finite loss at step 412: {loss}")
-\x1b[0;31mFloatingPointError\x1b[0m: Non-finite loss at step 412: nan'''.splitlines()
+    err_tb = tb_out('FloatingPointError', 'Non-finite loss at step 412: nan', 'In[9], line 3',
+        ['\x1b[1;32m----> 3\x1b[0m if not torch.isfinite(loss): raise FloatingPointError(f"Non-finite loss at step 412: {loss}")'])
     return [note('ml-h1', '# Machine Learning Workflow: Document Classifier Fine-Tuning\n\nEnd-to-end experiment notebook covering dataset stratification, PyTorch training loop, hyperparameter sweep, calibration plots, and gradient-stability debugging.'),
         note('ml-h2-data', '## 1. Dataset Split & Class Balance\n\nStratified 80/10/10 split across 17,850 labeled documents with length bucketing to minimize padding waste.'),
         code('ml-c-split', "splits = dict(train=14280, valid=1785, test=1785)\nfor k, n in splits.items(): print(f'{k:5s}: {n:,} docs')",
@@ -144,7 +141,7 @@ Cell \x1b[0;32mIn[9], line 3\x1b[0m
         code('ml-c-cm', 'plot_confusion_matrix(y_true, y_pred, labels=CLASSES)', [img_out(cm_png, '<4x4 Confusion Matrix>')]),
         note('ml-h2-err', '## 4. Debugging Gradient Explosion at LR=5e-3'),
         code('ml-c-err', 'opt = torch.optim.AdamW(model.parameters(), lr=5e-3)\nloss = step_batch(model, batch)\nif not torch.isfinite(loss): raise FloatingPointError(f"Non-finite loss at step 412: {loss}")',
-            [err_out('FloatingPointError', 'Non-finite loss at step 412: nan', err_tb)]),
+            [err_tb]),
         prompt('ml-p-nan', 'Why did `lr=5e-3` diverge at step 412 even with gradient clipping at 1.0?',
             'Two causes usually compound here:\n\n1. **No warmup steps:** Large early AdamW updates push LayerNorm scales into saturation before second-moment estimates stabilize.\n2. **Clipping after fp16 overflow:** If you used `float16` instead of `bfloat16` without `GradScaler.unscale_(opt)` before `clip_grad_norm_`, infinities survive clipping.\n\nFix both:\n\n```python\nscaler.unscale_(opt)\ngrad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)\nscaler.step(opt)\nscaler.update()\n```\n\nAdd a 5% linear warmup (`pct_start=0.05`) and log `grad_norm` every 25 steps.'),
         note('ml-h2-export', '## 5. Checkpoint Export & Quantization Notes\n\nSelected `run-03` (`val_acc=0.938`, `val_loss=0.291`). Exported ONNX fp16 weights (`114 MB`) and verified `<0.15%` accuracy drift on the held-out test set.')]
@@ -480,7 +477,7 @@ FIXTURES = dict(ml_workflow=mk_ml_workflow, data_analysis=mk_data_analysis, long
 def build_fixtures(
     out_dir: Path = DEFAULT_OUT_DIR, # Output directory for generated `.ipynb` fixtures
 ) -> dict:
-    "Generate all 7 extensive Solveit dialog fixtures into `out_dir`."
+    "Generate every fixture in `FIXTURES` into `out_dir`."
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     summary = {}

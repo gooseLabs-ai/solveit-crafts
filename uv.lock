@@ -951,6 +951,9 @@ dependencies = [
     { name = "fast5ever" },
     { name = "fastcdp" },
     { name = "fastcore" },
+    { name = "fastlucide" },
+    { name = "solveit-actions" },
+    { name = "solveit-connect" },
     { name = "warmpy" },
 ]
 
@@ -965,7 +968,6 @@ aai = [
     { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
     { name = "contextkit", marker = "python_full_version >= '3.13'" },
     { name = "contextpack", marker = "python_full_version >= '3.13'" },
-    { name = "craft-support", marker = "python_full_version >= '3.13'" },
     { name = "detox", marker = "python_full_version >= '3.13'" },
     { name = "dialoghelper", marker = "python_full_version >= '3.13'" },
     { name = "docxlite", marker = "python_full_version >= '3.13'" },
@@ -981,7 +983,6 @@ aai = [
     { name = "fastgws", marker = "python_full_version >= '3.13'" },
     { name = "fastlite", marker = "python_full_version >= '3.13'" },
     { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
-    { name = "fastlucide", marker = "python_full_version >= '3.13'" },
     { name = "fastmigrate", marker = "python_full_version >= '3.13'" },
     { name = "fastmux", marker = "python_full_version >= '3.13'" },
     { name = "fastpdfium", marker = "python_full_version >= '3.13'" },
@@ -1028,16 +1029,11 @@ aai = [
     { name = "sbrun", marker = "python_full_version >= '3.13'" },
     { name = "slopometer", marker = "python_full_version >= '3.13'" },
     { name = "solveblog", marker = "python_full_version >= '3.13'" },
-    { name = "solveit-tktui", marker = "python_full_version >= '3.13'" },
     { name = "solvemcp", marker = "python_full_version >= '3.13'" },
     { name = "toolslm", marker = "python_full_version >= '3.13'" },
     { name = "tracefunc", marker = "python_full_version >= '3.13'" },
     { name = "unicodemath", marker = "python_full_version >= '3.13'" },
     { name = "watchpid", marker = "python_full_version >= '3.13'" },
-]
-deploy = [
-    { name = "solveit-actions" },
-    { name = "solveit-connect" },
 ]
 dev = [
     { name = "aai-coding" },
@@ -1051,8 +1047,11 @@ dev = [
 requires-dist = [
     { name = "answerui", specifier = ">=0.0.1" },
     { name = "fast5ever", specifier = ">=0.1.7" },
-    { name = "fastcdp", specifier = ">=0.0.32" },
+    { name = "fastcdp", specifier = ">=0.0.35" },
     { name = "fastcore", editable = "../../../aai-ws/fastcore" },
+    { name = "fastlucide", specifier = ">=0.0.7" },
+    { name = "solveit-actions", editable = "../solveit-actions" },
+    { name = "solveit-connect", editable = "../solveit-connect" },
     { name = "warmpy", specifier = ">=0.1.1" },
 ]
 
@@ -1067,7 +1066,6 @@ aai = [
     { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
     { name = "contextkit", marker = "python_full_version >= '3.13'" },
     { name = "contextpack", marker = "python_full_version >= '3.13'" },
-    { name = "craft-support", marker = "python_full_version >= '3.13'", editable = "../craft-tickets/support" },
     { name = "detox", marker = "python_full_version >= '3.13'", editable = "../../experimentation/detox" },
     { name = "dialoghelper", marker = "python_full_version >= '3.13'", specifier = ">=0.2.54" },
     { name = "docxlite", marker = "python_full_version >= '3.13'" },
@@ -1083,7 +1081,6 @@ aai = [
     { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.13" },
     { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
     { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
-    { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
     { name = "fastmigrate", marker = "python_full_version >= '3.13'", specifier = ">=0.5.3" },
     { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
     { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
@@ -1130,16 +1127,11 @@ aai = [
     { name = "sbrun", marker = "python_full_version >= '3.13'" },
     { name = "slopometer", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/slopometer" },
     { name = "solveblog", marker = "python_full_version >= '3.13'" },
-    { name = "solveit-tktui", marker = "python_full_version >= '3.13'", editable = "../solveit-tktui" },
     { name = "solvemcp", marker = "python_full_version >= '3.13'" },
     { name = "toolslm", marker = "python_full_version >= '3.13'", specifier = ">=0.3.49" },
     { name = "tracefunc", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
     { name = "unicodemath", marker = "python_full_version >= '3.13'" },
     { name = "watchpid", marker = "python_full_version >= '3.13'" },
-]
-deploy = [
-    { name = "solveit-actions", editable = "../solveit-actions" },
-    { name = "solveit-connect", editable = "../solveit-connect" },
 ]
 dev = [
     { name = "aai-coding", editable = "../../../aai-ws/aai-coding" },
@@ -1147,133 +1139,6 @@ dev = [
     { name = "clikernel", editable = "../../../aai-ws/clikernel" },
     { name = "fastaistyle", editable = "../../fastaistyle" },
     { name = "fastship", editable = "../../../aai-ws/fastship" },
-]
-
-[[package]]
-name = "craft-support"
-source = { editable = "../craft-tickets/support" }
-dependencies = [
-    { name = "aidialog", marker = "python_full_version >= '3.13'" },
-    { name = "fast5ever", marker = "python_full_version >= '3.13'" },
-    { name = "fastcore", marker = "python_full_version >= '3.13'" },
-    { name = "fastgit", version = "0.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "fastgws", marker = "python_full_version >= '3.13'" },
-    { name = "fasttransport", marker = "python_full_version >= '3.13'" },
-    { name = "ghapi", version = "2.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "solvedrive", marker = "python_full_version >= '3.13'" },
-    { name = "solveit-actions", marker = "python_full_version >= '3.13'" },
-    { name = "solveit-connect", marker = "python_full_version >= '3.13'" },
-    { name = "warmpy", marker = "python_full_version >= '3.13'" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aidialog", specifier = ">=0.0.45" },
-    { name = "answerui", marker = "extra == 'dev'", specifier = ">=0.0.1" },
-    { name = "fast5ever", specifier = ">=0.1.7" },
-    { name = "fastaistyle", marker = "extra == 'dev'", editable = "../../fastaistyle" },
-    { name = "fastcore", editable = "../../../aai-ws/fastcore" },
-    { name = "fastgit", specifier = ">=0.1.4" },
-    { name = "fastgws", specifier = ">=0.2.12" },
-    { name = "fastlite", marker = "extra == 'dev'" },
-    { name = "fastlucide", marker = "extra == 'dev'", specifier = ">=0.0.7" },
-    { name = "fastmigrate", marker = "extra == 'dev'", specifier = ">=0.5.3" },
-    { name = "fastship", marker = "extra == 'dev'", editable = "../../../aai-ws/fastship" },
-    { name = "fasttransport", specifier = ">=0.0.4" },
-    { name = "ghapi", specifier = ">=2.1.5" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
-    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
-    { name = "python-dotenv", marker = "extra == 'dev'" },
-    { name = "python-fasthtml", marker = "extra == 'dev'" },
-    { name = "solvedrive", git = "https://github.com/AnswerDotAI/solvedrive.git?rev=main" },
-    { name = "solveit-actions", editable = "../solveit-actions" },
-    { name = "solveit-connect", editable = "../solveit-connect" },
-    { name = "warmpy", specifier = ">=0.1.1" },
-]
-provides-extras = ["dev"]
-
-[package.metadata.requires-dev]
-aai = [
-    { name = "aai-coding", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/aai-coding" },
-    { name = "aai-ecosystem", marker = "python_full_version >= '3.13'", editable = "../../aai_ecosystem" },
-    { name = "aai-proj", marker = "python_full_version >= '3.13'", editable = "../../aai_proj" },
-    { name = "aai-pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.1.2" },
-    { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
-    { name = "answerui", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/chatgpt2dlg" },
-    { name = "clikernel", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/clikernel" },
-    { name = "codesigs", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
-    { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
-    { name = "contextkit", marker = "python_full_version >= '3.13'" },
-    { name = "contextpack", marker = "python_full_version >= '3.13'" },
-    { name = "detox", marker = "python_full_version >= '3.13'", editable = "../../experimentation/detox" },
-    { name = "dialoghelper", marker = "python_full_version >= '3.13'", specifier = ">=0.2.54" },
-    { name = "docxlite", marker = "python_full_version >= '3.13'" },
-    { name = "epub-explorer", marker = "python_full_version >= '3.13'" },
-    { name = "execnb", marker = "python_full_version >= '3.13'", specifier = ">=0.4.0" },
-    { name = "exhash", marker = "python_full_version >= '3.13'" },
-    { name = "fastaistyle", marker = "python_full_version >= '3.13'", editable = "../../fastaistyle" },
-    { name = "fastanki", marker = "python_full_version >= '3.13'", specifier = ">=0.0.6" },
-    { name = "fastaudit", marker = "python_full_version >= '3.13'", specifier = ">=0.2.10" },
-    { name = "fastcdp", marker = "python_full_version >= '3.13'", specifier = ">=0.0.32" },
-    { name = "fastclaude", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
-    { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
-    { name = "fastfmt", marker = "python_full_version >= '3.13'" },
-    { name = "fastgpui", marker = "python_full_version >= '3.13'", git = "https://github.com/AnswerDotAI/fastgpui" },
-    { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
-    { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
-    { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
-    { name = "fastmigrate", marker = "python_full_version >= '3.13'", specifier = ">=0.5.3" },
-    { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
-    { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "fastpylight", marker = "python_full_version >= '3.13'", specifier = ">=0.1.19" },
-    { name = "fastship", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastship" },
-    { name = "fastslides", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastslides" },
-    { name = "fastws-cli", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastws" },
-    { name = "ipyfuncs", marker = "python_full_version >= '3.13'" },
-    { name = "ipyk-unlock", marker = "python_full_version >= '3.13'" },
-    { name = "ipykernel", marker = "python_full_version >= '3.13'", specifier = ">=7.4.0" },
-    { name = "ipykernel-helper", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/ipykernel-helper" },
-    { name = "jupyasyncclient", marker = "python_full_version >= '3.13'", specifier = ">=0.2.32" },
-    { name = "jupygate", marker = "python_full_version >= '3.13'", specifier = ">=0.1.7" },
-    { name = "jupyter-client", marker = "python_full_version >= '3.13'" },
-    { name = "jupywire", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
-    { name = "llm-ctx", marker = "python_full_version >= '3.13'" },
-    { name = "llms-txt", marker = "python_full_version >= '3.13'" },
-    { name = "llmsurgery", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/llmsurgery" },
-    { name = "loopmini", marker = "python_full_version >= '3.13'" },
-    { name = "mcpmini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.5" },
-    { name = "mdhtml", marker = "python_full_version >= '3.13'", specifier = ">=0.1.59" },
-    { name = "mdhtml2docx", marker = "python_full_version >= '3.13'" },
-    { name = "mdhtml2term", marker = "python_full_version >= '3.13'" },
-    { name = "microio", marker = "python_full_version >= '3.13'" },
-    { name = "monsterui", marker = "python_full_version >= '3.13'", specifier = ">=1.0.48" },
-    { name = "nbs2ctx", marker = "python_full_version >= '3.13'" },
-    { name = "oxml", marker = "python_full_version >= '3.13'" },
-    { name = "pandas", marker = "python_full_version >= '3.13'", specifier = ">=3.1.0" },
-    { name = "plash-cli", marker = "python_full_version >= '3.13'", specifier = ">=0.3.15" },
-    { name = "pshnb", marker = "python_full_version >= '3.13'" },
-    { name = "ptymini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.10" },
-    { name = "pycachy", marker = "python_full_version >= '3.13'" },
-    { name = "pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.0.44" },
-    { name = "pysym2md", marker = "python_full_version >= '3.13'" },
-    { name = "pytest", marker = "python_full_version >= '3.13'", specifier = ">=9.2.0" },
-    { name = "python-fasthtml", marker = "python_full_version >= '3.13'", specifier = ">=0.15.1" },
-    { name = "python-fastllm", marker = "python_full_version >= '3.13'", specifier = ">=0.0.86" },
-    { name = "pyzmq", marker = "python_full_version >= '3.13'" },
-    { name = "remold", marker = "python_full_version >= '3.13'", specifier = ">=0.1.1" },
-    { name = "rgapi", marker = "python_full_version >= '3.13'" },
-    { name = "safecmd", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/safecmd" },
-    { name = "safepyrun", marker = "python_full_version >= '3.13'", specifier = ">=0.2.11" },
-    { name = "sbrun", marker = "python_full_version >= '3.13'" },
-    { name = "slopometer", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/slopometer" },
-    { name = "solveblog", marker = "python_full_version >= '3.13'" },
-    { name = "solveit-tktui", marker = "python_full_version >= '3.13'", editable = "../solveit-tktui" },
-    { name = "solvemcp", marker = "python_full_version >= '3.13'" },
-    { name = "toolslm", marker = "python_full_version >= '3.13'", specifier = ">=0.3.49" },
-    { name = "tracefunc", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
-    { name = "unicodemath", marker = "python_full_version >= '3.13'" },
-    { name = "watchpid", marker = "python_full_version >= '3.13'" },
 ]
 
 [[package]]
@@ -1463,109 +1328,49 @@ wheels = [
 name = "detox"
 source = { editable = "../../experimentation/detox" }
 dependencies = [
-    { name = "fast5ever", marker = "python_full_version >= '3.13'" },
+    { name = "aidialog", marker = "python_full_version >= '3.13'" },
+    { name = "ast-grep-py", marker = "python_full_version >= '3.13'" },
+    { name = "clikernel", marker = "python_full_version >= '3.13'" },
+    { name = "codesigs", marker = "python_full_version >= '3.13'" },
+    { name = "execnb", marker = "python_full_version >= '3.13'" },
+    { name = "fastaistyle", marker = "python_full_version >= '3.13'" },
+    { name = "fastaudit", marker = "python_full_version >= '3.13'" },
     { name = "fastcore", marker = "python_full_version >= '3.13'" },
+    { name = "ipython", marker = "python_full_version >= '3.13'" },
+    { name = "pyskills", marker = "python_full_version >= '3.13'" },
+    { name = "remold", marker = "python_full_version >= '3.13'" },
+    { name = "safecmd", marker = "python_full_version >= '3.13'" },
+    { name = "safepyrun", marker = "python_full_version >= '3.13'" },
+    { name = "toolslm", marker = "python_full_version >= '3.13'" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "aidialog", marker = "extra == 'guardrails'" },
-    { name = "clikernel", marker = "extra == 'guardrails'" },
-    { name = "detox", extras = ["docs", "guardrails", "sandbox", "scan", "semantic"], marker = "extra == 'all'" },
-    { name = "docxlite", marker = "extra == 'docs'" },
-    { name = "epub-explorer", marker = "extra == 'docs'" },
-    { name = "fast5ever" },
-    { name = "fastaistyle", marker = "extra == 'guardrails'" },
-    { name = "fastaudit", marker = "extra == 'guardrails'" },
+    { name = "aidialog" },
+    { name = "ast-grep-py" },
+    { name = "cachy", marker = "extra == 'arena'" },
+    { name = "clikernel" },
+    { name = "codesigs" },
+    { name = "detox", extras = ["arena", "inspect", "prose", "sandbox", "sessions"], marker = "extra == 'all'" },
+    { name = "execnb" },
+    { name = "fastaistyle" },
+    { name = "fastaudit" },
     { name = "fastcore" },
-    { name = "fastdecisions", marker = "extra == 'semantic'" },
-    { name = "fastpdfium", marker = "extra == 'docs'" },
-    { name = "pyskills", marker = "extra == 'guardrails'" },
-    { name = "remold", marker = "extra == 'guardrails'" },
-    { name = "rgapi", marker = "extra == 'scan'" },
-    { name = "safecmd", marker = "extra == 'sandbox'" },
-    { name = "safepyrun", marker = "extra == 'guardrails'" },
-    { name = "safepyrun", marker = "extra == 'sandbox'" },
+    { name = "fasthtml", marker = "extra == 'inspect'" },
+    { name = "fastllm", marker = "extra == 'arena'" },
+    { name = "ipython" },
+    { name = "llmsurgery", marker = "extra == 'sessions'" },
+    { name = "pyskills" },
+    { name = "remold" },
+    { name = "rgapi", marker = "extra == 'sessions'" },
+    { name = "safecmd" },
+    { name = "safepyrun" },
     { name = "sbrun", marker = "extra == 'sandbox'" },
+    { name = "slopometer", marker = "extra == 'prose'" },
+    { name = "toolslm" },
+    { name = "uvicorn", marker = "extra == 'inspect'" },
 ]
-provides-extras = ["guardrails", "sandbox", "scan", "docs", "semantic", "all"]
-
-[package.metadata.requires-dev]
-aai = [
-    { name = "aai-ecosystem", marker = "python_full_version >= '3.13'", editable = "../../aai_ecosystem" },
-    { name = "aai-proj", marker = "python_full_version >= '3.13'", editable = "../../aai_proj" },
-    { name = "aai-pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.1.1" },
-    { name = "aidialog", marker = "python_full_version >= '3.13'", specifier = ">=0.0.45" },
-    { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.14" },
-    { name = "answerui", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'" },
-    { name = "codesigs", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
-    { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
-    { name = "contextkit", marker = "python_full_version >= '3.13'" },
-    { name = "contextpack", marker = "python_full_version >= '3.13'" },
-    { name = "dialoghelper", marker = "python_full_version >= '3.13'", specifier = ">=0.2.54" },
-    { name = "docxlite", marker = "python_full_version >= '3.13'" },
-    { name = "epub-explorer", marker = "python_full_version >= '3.13'" },
-    { name = "execnb", marker = "python_full_version >= '3.13'", specifier = ">=0.4.0" },
-    { name = "fast5ever", marker = "python_full_version >= '3.13'", specifier = ">=0.1.7" },
-    { name = "fastaistyle", marker = "python_full_version >= '3.13'", specifier = ">=0.0.21" },
-    { name = "fastanki", marker = "python_full_version >= '3.13'", specifier = ">=0.0.6" },
-    { name = "fastaudit", marker = "python_full_version >= '3.13'", specifier = ">=0.2.10" },
-    { name = "fastcdp", marker = "python_full_version >= '3.13'", specifier = ">=0.0.28" },
-    { name = "fastclaude", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
-    { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
-    { name = "fastgpui", marker = "python_full_version >= '3.13'", git = "https://github.com/AnswerDotAI/fastgpui" },
-    { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.12" },
-    { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
-    { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
-    { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
-    { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
-    { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "fastpylight", marker = "python_full_version >= '3.13'", specifier = ">=0.1.19" },
-    { name = "fastship", marker = "python_full_version >= '3.13'", specifier = ">=0.1.23" },
-    { name = "fastslides", marker = "python_full_version >= '3.13'" },
-    { name = "fasttransport", marker = "python_full_version >= '3.13'", specifier = ">=0.0.4" },
-    { name = "ghapi", marker = "python_full_version >= '3.13'", specifier = ">=2.1.5" },
-    { name = "ipyfuncs", marker = "python_full_version >= '3.13'" },
-    { name = "ipyk-unlock", marker = "python_full_version >= '3.13'" },
-    { name = "ipykernel", marker = "python_full_version >= '3.13'", specifier = ">=7.4.0" },
-    { name = "jupyasyncclient", marker = "python_full_version >= '3.13'", specifier = ">=0.2.32" },
-    { name = "jupygate", marker = "python_full_version >= '3.13'", specifier = ">=0.1.7" },
-    { name = "jupyter-client", marker = "python_full_version >= '3.13'" },
-    { name = "jupywire", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
-    { name = "llm-ctx", marker = "python_full_version >= '3.13'" },
-    { name = "llms-txt", marker = "python_full_version >= '3.13'" },
-    { name = "loopmini", marker = "python_full_version >= '3.13'" },
-    { name = "mcpmini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.5" },
-    { name = "mdhtml", marker = "python_full_version >= '3.13'", specifier = ">=0.1.55" },
-    { name = "mdhtml2docx", marker = "python_full_version >= '3.13'" },
-    { name = "mdhtml2term", marker = "python_full_version >= '3.13'" },
-    { name = "microio", marker = "python_full_version >= '3.13'" },
-    { name = "monsterui", marker = "python_full_version >= '3.13'", specifier = ">=1.0.48" },
-    { name = "nbs2ctx", marker = "python_full_version >= '3.13'" },
-    { name = "oxml", marker = "python_full_version >= '3.13'" },
-    { name = "pandas", marker = "python_full_version >= '3.13'", specifier = ">=3.1.0" },
-    { name = "plash-cli", marker = "python_full_version >= '3.13'", specifier = ">=0.3.15" },
-    { name = "pshnb", marker = "python_full_version >= '3.13'" },
-    { name = "ptymini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.9" },
-    { name = "pycachy", marker = "python_full_version >= '3.13'" },
-    { name = "pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.0.44" },
-    { name = "pysym2md", marker = "python_full_version >= '3.13'" },
-    { name = "pytest", marker = "python_full_version >= '3.13'", specifier = ">=9.2.0" },
-    { name = "python-fasthtml", marker = "python_full_version >= '3.13'", specifier = ">=0.14.30" },
-    { name = "python-fastllm", marker = "python_full_version >= '3.13'", specifier = ">=0.0.86" },
-    { name = "pyzmq", marker = "python_full_version >= '3.13'" },
-    { name = "remold", marker = "python_full_version >= '3.13'", specifier = ">=0.1.1" },
-    { name = "safepyrun", marker = "python_full_version >= '3.13'", specifier = ">=0.2.11" },
-    { name = "sbrun", marker = "python_full_version >= '3.13'" },
-    { name = "solveblog", marker = "python_full_version >= '3.13'" },
-    { name = "solvemcp", marker = "python_full_version >= '3.13'" },
-    { name = "toolslm", marker = "python_full_version >= '3.13'", specifier = ">=0.3.49" },
-    { name = "tracefunc", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
-    { name = "unicodemath", marker = "python_full_version >= '3.13'" },
-    { name = "warmpy", marker = "python_full_version >= '3.13'", specifier = ">=0.1.1" },
-    { name = "watchpid", marker = "python_full_version >= '3.13'" },
-]
+provides-extras = ["sandbox", "prose", "sessions", "arena", "inspect", "all"]
 
 [[package]]
 name = "dialoghelper"
@@ -1731,16 +1536,16 @@ wheels = [
 
 [[package]]
 name = "fastcdp"
-version = "0.0.32"
+version = "0.0.36"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastcore" },
     { name = "httpx" },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a6/27/d7f27794a4fc3e6a508255169ce4f1fd9b62691ca9c586b5507003e83b83/fastcdp-0.0.32.tar.gz", hash = "sha256:9803ed350ab805a1fffdf31fdfc645199b1f89a5c77260b4f613bf0d6580d227", size = 300071, upload-time = "2026-11-23T01:06:30.732Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/87/4c/d8df0c158e548ddb4c9ebbf13159a1ea1cb3bd2fe682122c6fe54f0b959f/fastcdp-0.0.36.tar.gz", hash = "sha256:6a819900cba4fa673b91b41055988b38f576e10fc06058629111b2be37401044", size = 338760, upload-time = "2026-12-07T22:16:48.567Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1b/b2/f2b63574c32eb1ab7bfafd3f856b3cdd40c87771e3f54d69b1f0f2ea5528/fastcdp-0.0.32-py3-none-any.whl", hash = "sha256:67b536fe3d981ed03bcad700d6e9d21e2bebd9905de08559035402d55f5ddd85", size = 301384, upload-time = "2026-11-23T01:06:29.167Z" },
+    { url = "https://files.pythonhosted.org/packages/9c/8e/07daec88a4ab085c283a2febfe3d8c1ec4d5d23fd0064ec8aea3b392cb40/fastcdp-0.0.36-py3-none-any.whl", hash = "sha256:917f2e37e8b2b09b6302ca2efe7604db72f4dfbac18513a6f119cdfc8d37e0a8", size = 340124, upload-time = "2026-12-07T22:16:47.32Z" },
 ]
 
 [[package]]
@@ -5295,15 +5100,6 @@ wheels = [
 ]
 
 [[package]]
-name = "solvedrive"
-version = "0.1.2"
-source = { git = "https://github.com/AnswerDotAI/solvedrive.git?rev=main#10711d977c804ee02847682f1b26a64e2b8b87a4" }
-dependencies = [
-    { name = "fastcore", marker = "python_full_version >= '3.13'" },
-    { name = "fastgws", marker = "python_full_version >= '3.13'" },
-]
-
-[[package]]
 name = "solveit-actions"
 source = { editable = "../solveit-actions" }
 dependencies = [
@@ -5350,7 +5146,6 @@ aai = [
     { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
     { name = "contextkit", marker = "python_full_version >= '3.13'" },
     { name = "contextpack", marker = "python_full_version >= '3.13'" },
-    { name = "craft-support", marker = "python_full_version >= '3.13'", editable = "../craft-tickets/support" },
     { name = "detox", marker = "python_full_version >= '3.13'", editable = "../../experimentation/detox" },
     { name = "dialoghelper", marker = "python_full_version >= '3.13'", specifier = ">=0.2.54" },
     { name = "docxlite", marker = "python_full_version >= '3.13'" },
@@ -5410,7 +5205,6 @@ aai = [
     { name = "sbrun", marker = "python_full_version >= '3.13'" },
     { name = "slopometer", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/slopometer" },
     { name = "solveblog", marker = "python_full_version >= '3.13'" },
-    { name = "solveit-tktui", marker = "python_full_version >= '3.13'", editable = "../solveit-tktui" },
     { name = "solvemcp", marker = "python_full_version >= '3.13'" },
     { name = "toolslm", marker = "python_full_version >= '3.13'", specifier = ">=0.3.49" },
     { name = "tracefunc", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
@@ -5460,7 +5254,6 @@ aai = [
     { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
     { name = "contextkit", marker = "python_full_version >= '3.13'" },
     { name = "contextpack", marker = "python_full_version >= '3.13'" },
-    { name = "craft-support", marker = "python_full_version >= '3.13'", editable = "../craft-tickets/support" },
     { name = "detox", marker = "python_full_version >= '3.13'", editable = "../../experimentation/detox" },
     { name = "dialoghelper", marker = "python_full_version >= '3.13'", specifier = ">=0.2.54" },
     { name = "docxlite", marker = "python_full_version >= '3.13'" },
@@ -5522,8 +5315,6 @@ aai = [
     { name = "sbrun", marker = "python_full_version >= '3.13'" },
     { name = "slopometer", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/slopometer" },
     { name = "solveblog", marker = "python_full_version >= '3.13'" },
-    { name = "solveit-actions", marker = "python_full_version >= '3.13'", editable = "../solveit-actions" },
-    { name = "solveit-tktui", marker = "python_full_version >= '3.13'", editable = "../solveit-tktui" },
     { name = "solvemcp", marker = "python_full_version >= '3.13'" },
     { name = "toolslm", marker = "python_full_version >= '3.13'", specifier = ">=0.3.49" },
     { name = "tracefunc", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
@@ -5533,114 +5324,6 @@ aai = [
 dev = [
     { name = "fastaistyle", editable = "../../fastaistyle" },
     { name = "fastship", editable = "../../../aai-ws/fastship" },
-]
-
-[[package]]
-name = "solveit-tktui"
-source = { editable = "../solveit-tktui" }
-dependencies = [
-    { name = "craft-support", marker = "python_full_version >= '3.13'" },
-    { name = "fastcore", marker = "python_full_version >= '3.13'" },
-    { name = "microio", marker = "python_full_version >= '3.13'" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "craft-support", editable = "../craft-tickets/support" },
-    { name = "fastcore", editable = "../../../aai-ws/fastcore" },
-    { name = "microio", specifier = ">=0.1.4" },
-]
-
-[package.metadata.requires-dev]
-aai = [
-    { name = "aai-coding", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/aai-coding" },
-    { name = "aai-ecosystem", marker = "python_full_version >= '3.13'", editable = "../../aai_ecosystem" },
-    { name = "aai-proj", marker = "python_full_version >= '3.13'", editable = "../../aai_proj" },
-    { name = "aai-pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.1.2" },
-    { name = "aidialog", marker = "python_full_version >= '3.13'", specifier = ">=0.0.45" },
-    { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
-    { name = "answerui", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/chatgpt2dlg" },
-    { name = "clikernel", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/clikernel" },
-    { name = "codesigs", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
-    { name = "conkernelclient", marker = "python_full_version >= '3.13'" },
-    { name = "contextkit", marker = "python_full_version >= '3.13'" },
-    { name = "contextpack", marker = "python_full_version >= '3.13'" },
-    { name = "detox", marker = "python_full_version >= '3.13'", editable = "../../experimentation/detox" },
-    { name = "dialoghelper", marker = "python_full_version >= '3.13'", specifier = ">=0.2.54" },
-    { name = "docxlite", marker = "python_full_version >= '3.13'" },
-    { name = "epub-explorer", marker = "python_full_version >= '3.13'" },
-    { name = "execnb", marker = "python_full_version >= '3.13'", specifier = ">=0.4.0" },
-    { name = "exhash", marker = "python_full_version >= '3.13'" },
-    { name = "fast5ever", marker = "python_full_version >= '3.13'", specifier = ">=0.1.7" },
-    { name = "fastanki", marker = "python_full_version >= '3.13'", specifier = ">=0.0.6" },
-    { name = "fastaudit", marker = "python_full_version >= '3.13'", specifier = ">=0.2.10" },
-    { name = "fastcdp", marker = "python_full_version >= '3.13'", specifier = ">=0.0.32" },
-    { name = "fastclaude", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
-    { name = "fastdecisions", marker = "python_full_version >= '3.13'" },
-    { name = "fastfmt", marker = "python_full_version >= '3.13'" },
-    { name = "fastgws", marker = "python_full_version >= '3.13'", specifier = ">=0.2.13" },
-    { name = "fastlite", marker = "python_full_version >= '3.13'", specifier = ">=0.2.4" },
-    { name = "fastllm-claude-code", marker = "python_full_version >= '3.13'" },
-    { name = "fastlucide", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
-    { name = "fastmigrate", marker = "python_full_version >= '3.13'", specifier = ">=0.5.3" },
-    { name = "fastmux", marker = "python_full_version >= '3.13'", specifier = ">=0.0.3" },
-    { name = "fastpdfium", marker = "python_full_version >= '3.13'", specifier = ">=0.0.1" },
-    { name = "fastpylight", marker = "python_full_version >= '3.13'", specifier = ">=0.1.19" },
-    { name = "fastslides", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastslides" },
-    { name = "fasttransport", marker = "python_full_version >= '3.13'", specifier = ">=0.0.4" },
-    { name = "fastws-cli", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/fastws" },
-    { name = "ghapi", marker = "python_full_version >= '3.13'", specifier = ">=2.1.6" },
-    { name = "ipyfuncs", marker = "python_full_version >= '3.13'" },
-    { name = "ipyk-unlock", marker = "python_full_version >= '3.13'" },
-    { name = "ipykernel", marker = "python_full_version >= '3.13'", specifier = ">=7.4.0" },
-    { name = "ipykernel-helper", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/ipykernel-helper" },
-    { name = "jupyasyncclient", marker = "python_full_version >= '3.13'", specifier = ">=0.2.32" },
-    { name = "jupygate", marker = "python_full_version >= '3.13'", specifier = ">=0.1.7" },
-    { name = "jupyter-client", marker = "python_full_version >= '3.13'" },
-    { name = "jupywire", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
-    { name = "llm-ctx", marker = "python_full_version >= '3.13'" },
-    { name = "llms-txt", marker = "python_full_version >= '3.13'" },
-    { name = "llmsurgery", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/llmsurgery" },
-    { name = "loopmini", marker = "python_full_version >= '3.13'" },
-    { name = "mcpmini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.5" },
-    { name = "mdhtml", marker = "python_full_version >= '3.13'", specifier = ">=0.1.59" },
-    { name = "mdhtml2docx", marker = "python_full_version >= '3.13'" },
-    { name = "mdhtml2term", marker = "python_full_version >= '3.13'" },
-    { name = "monsterui", marker = "python_full_version >= '3.13'", specifier = ">=1.0.48" },
-    { name = "nbs2ctx", marker = "python_full_version >= '3.13'" },
-    { name = "oxml", marker = "python_full_version >= '3.13'" },
-    { name = "pandas", marker = "python_full_version >= '3.13'", specifier = ">=3.1.0" },
-    { name = "plash-cli", marker = "python_full_version >= '3.13'", specifier = ">=0.3.15" },
-    { name = "pshnb", marker = "python_full_version >= '3.13'" },
-    { name = "ptymini", marker = "python_full_version >= '3.13'", specifier = ">=0.0.10" },
-    { name = "pycachy", marker = "python_full_version >= '3.13'" },
-    { name = "pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.0.44" },
-    { name = "pysym2md", marker = "python_full_version >= '3.13'" },
-    { name = "python-fasthtml", marker = "python_full_version >= '3.13'", specifier = ">=0.15.1" },
-    { name = "python-fastllm", marker = "python_full_version >= '3.13'", specifier = ">=0.0.86" },
-    { name = "pyzmq", marker = "python_full_version >= '3.13'" },
-    { name = "remold", marker = "python_full_version >= '3.13'", specifier = ">=0.1.1" },
-    { name = "rgapi", marker = "python_full_version >= '3.13'" },
-    { name = "safecmd", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/safecmd" },
-    { name = "safepyrun", marker = "python_full_version >= '3.13'", specifier = ">=0.2.11" },
-    { name = "sbrun", marker = "python_full_version >= '3.13'" },
-    { name = "slopometer", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/slopometer" },
-    { name = "solveblog", marker = "python_full_version >= '3.13'" },
-    { name = "solveit-actions", marker = "python_full_version >= '3.13'", editable = "../solveit-actions" },
-    { name = "solveit-connect", marker = "python_full_version >= '3.13'", editable = "../solveit-connect" },
-    { name = "solvemcp", marker = "python_full_version >= '3.13'" },
-    { name = "toolslm", marker = "python_full_version >= '3.13'", specifier = ">=0.3.49" },
-    { name = "tracefunc", marker = "python_full_version >= '3.13'", specifier = ">=0.0.7" },
-    { name = "unicodemath", marker = "python_full_version >= '3.13'" },
-    { name = "warmpy", marker = "python_full_version >= '3.13'", specifier = ">=0.1.1" },
-    { name = "watchpid", marker = "python_full_version >= '3.13'" },
-]
-dev = [
-    { name = "fastaistyle", editable = "../../fastaistyle" },
-    { name = "fastgpui", git = "https://github.com/AnswerDotAI/fastgpui" },
-    { name = "fastship", editable = "../../../aai-ws/fastship" },
-    { name = "pytest", specifier = ">=8.0" },
 ]
 
 [[package]]

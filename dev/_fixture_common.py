@@ -5,7 +5,7 @@ from aidialog.dialog import Dialog, Message
 from fastcore.xml import Table, Tbody, Td, Th, Thead, Tr, to_xml
 
 __all__ = ['Dialog', 'Message', 'cid', 'note', 'code', 'prompt', 'raw', 'stream_out', 'html_out', 'img_out',
-    'err_out', 'img_md', 'md_tbl', 'html_tbl']
+    'tb_out', 'img_md', 'md_tbl', 'html_tbl']
 
 
 def cid(tag: str) -> str: return hashlib.sha1(tag.encode()).hexdigest()[:8]
@@ -20,8 +20,11 @@ def html_out(html: str, plain: str = '<HTML Table>') -> dict:
     return dict(output_type='display_data', data={'text/html': html, 'text/plain': plain}, metadata={})
 def img_out(b64: str, alt: str = '<PNG Image>') -> dict:
     return dict(output_type='display_data', data={'image/png': b64, 'text/plain': alt}, metadata={})
-def err_out(ename: str, evalue: str, lines: list[str]) -> dict:
-    return dict(output_type='error', ename=ename, evalue=evalue, traceback=lines)
+def tb_out(ename: str, evalue: str, cell: str, frames: list[str]) -> dict:
+    "Error output with an IPython-style ANSI traceback raised at `cell` (e.g. `In[9], line 3`) through source `frames`."
+    head = ['\x1b[0;31m' + '-' * 75 + '\x1b[0m', f'\x1b[0;31m{ename}\x1b[0m{" " * (42 - len(ename))}Traceback (most recent call last)',
+        f'Cell \x1b[0;32m{cell}\x1b[0m']
+    return dict(output_type='error', ename=ename, evalue=evalue, traceback=[*head, *frames, f'\x1b[0;31m{ename}\x1b[0m: {evalue}'])
 def img_md(b64: str, alt: str) -> str: return f'![{alt}](data:image/png;base64,{b64})'
 
 

@@ -6,26 +6,24 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/cdp.md"""
 
 # %% auto #0
 __all__ = ['ROOT_ASSET_NAMES', 'HEALTH_PROBE_JS', 'VERIFY_VIEWPORTS', 'resolve_local_asset', 'patch_dialog_html',
-           'default_assets_dir', 'default_craft_mode', 'open_solveit', 'InspectReport', 'ainspect_dialog',
-           'inspect_dialog', 'asmoke_dialog', 'smoke_dialog', 'averify_dialog', 'verify_dialog', 'aprofile_dialog',
-           'profile_dialog']
+           'default_assets_dir', 'default_craft_mode', 'open_solveit', 'ainspect_dialog', 'inspect_dialog',
+           'asmoke_dialog', 'smoke_dialog', 'averify_dialog', 'verify_dialog', 'aprofile_dialog', 'profile_dialog']
 
 # %% #f2d6010f
 import asyncio, time
 from contextlib import asynccontextmanager, suppress
-from dataclasses import dataclass, field
 from urllib.parse import unquote
 from fastcore.meta import delegates
 from fastcore.script import CliError
 from fastcore.utils import *
+from fastcdp import Rungs
 import fast5ever
 from fast5ever import Element, Text
 
-from solveit_connect.auth import default_target_url
 from solveit_connect.dashboard import walk_els
-from solveit_actions.cdp import InterceptRecord, is_authenticated_page, open_solveit as _open_solveit
+from solveit_actions.cdp import InterceptRecord, ainspect_page, guess_content_type, open_solveit as _open_solveit
 from solveit_actions.instances import resolve_url
-from .build import CRAFT_ROOT_ASSETS, REPO_ROOT
+from .build import CRAFT_ROOT_ASSETS, REPO_ROOT, dialog_url
 
 # %% #8b2b695f
 ROOT_ASSET_NAMES = set(CRAFT_ROOT_ASSETS)
@@ -88,32 +86,34 @@ _FETCH_PATTERNS = [dict(urlPattern='*/dialog*', resourceType='Document', request
     dict(urlPattern='*/CRAFT.css*', requestStage='Request')]
 
 def _craft_fetch_hooks(mode, assets_dir):
-    if mode == 'live': return None, None, None
+    if mode == 'live': return {}
     def _on_response(url, code, hdrs, raw): return patch_dialog_html(raw, mode=mode, assets_dir=assets_dir)
     def _on_request(url, path):
         if mode == 'vanilla':
-            ctype = 'text/css' if path.endswith('.css') else 'application/javascript'
-            return dict(status=200, content_type=ctype, body='', record=InterceptRecord(url=url, action='blocked-vanilla'))
+            return dict(status=200, content_type=guess_content_type(path), body='', record=InterceptRecord(url=url, action='blocked-vanilla'))
         return resolve_local_asset(path, assets_dir)
-    return _FETCH_PATTERNS, _on_response, _on_request
+    return dict(fetch_patterns=_FETCH_PATTERNS, on_response=_on_response, on_request=_on_request)
 
 # %% #c4083168
-def default_assets_dir():
-    "Return the default local CRAFT assets directory (`CRAFT_ASSETS_DIR` or `dist/`)."
-    if env := os.environ.get('CRAFT_ASSETS_DIR'): return Path(env).resolve()
-    return (REPO_ROOT/'dist').resolve()
+def default_assets_dir(
+    assets_dir=None, # Explicit directory, returned resolved when given
+):
+    "Return the local CRAFT assets directory: `assets_dir`, else `CRAFT_ASSETS_DIR`, else `dist/`."
+    return Path(assets_dir or os.environ.get('CRAFT_ASSETS_DIR') or REPO_ROOT/'dist').resolve()
 
-def default_craft_mode():
-    "Return default CRAFT asset mode from `CRAFT_TEST_MODE` or `'local'`."
-    return os.environ.get('CRAFT_TEST_MODE', 'local')
+def default_craft_mode(
+    mode:str=None, # Explicit mode, returned unchanged when given
+):
+    "Return the CRAFT asset mode: `mode`, else `CRAFT_TEST_MODE`, else `'local'`."
+    return mode or os.environ.get('CRAFT_TEST_MODE', 'local')
 
 # %% #78607e2e
 def _resolve_dialog_url(url=None, name=None, dialog=None, wake=True, session_file=None):
     "Resolve target dialog URL from `name` (optionally auto-waking) or `url`."
     if name:
         base = resolve_url(name=name, start=wake, session_file=session_file).rstrip('/')
-        return f"{base}/dialog_?name={dialog.removesuffix('.ipynb')}" if dialog else base
-    return url or default_target_url()
+        return dialog_url(base, dialog) if dialog else base
+    return url
 
 @asynccontextmanager
 @delegates(_open_solveit, but=['fetch_patterns', 'on_response', 'on_request'])
@@ -131,19 +131,17 @@ async def open_solveit(
     **kwargs,
 ):
     "Open a Solveit page via `fastcdp` with CRAFT route interception, yielding `(page, records, page_errors)`."
-    mode = mode or default_craft_mode()
-    assets_dir = Path(assets_dir).resolve() if assets_dir else default_assets_dir()
+    mode, assets_dir = default_craft_mode(mode), default_assets_dir(assets_dir)
     target_url = _resolve_dialog_url(url=url, name=name, dialog=dialog, wake=wake, session_file=kwargs.get('session_file'))
-    patterns, on_resp, on_req = _craft_fetch_hooks(mode, assets_dir)
     async with _open_solveit(url=target_url, wait=wait, wait_selector=wait_selector, wait_ms=wait_ms,
-        fetch_patterns=patterns, on_response=on_resp, on_request=on_req, **kwargs) as (page, records):
-        page_errors = await page.console(r'^exception:')
+        **_craft_fetch_hooks(mode, assets_dir), **kwargs) as (page, records):
+        page_errors = []
         try: yield page, records, page_errors
         finally:
             with suppress(Exception): page_errors[:] = await page.console(r'^exception:')
 
 # %% #90876602
-def _write_shot(path, shot): Path(path).mk_write(shot.data if hasattr(shot, "data") else bytes(shot))
+def _write_shot(path, shot): Path(path).mk_write(shot.data)
 
 async def _wait_hydrated(page, timeout=8):
     with suppress(Exception): await page.wait_for_selector('section.messages > article.message, #dialog-container > .editable', timeout=timeout)
@@ -151,22 +149,6 @@ async def _wait_hydrated(page, timeout=8):
 
 # %% #4d70adb5
 _CORE_GLOBALS = ('craftC2', 'craftOmit', 'craftParts', 'craftActionMenus', 'craftCellChains', 'craftTTS', 'solveitHotkeys')
-
-@dataclass
-class InspectReport(BasicRepr):
-    url: str
-    final_url: str
-    mode: str
-    assets_dir: str
-    authenticated: bool
-    title: str
-    intercepted: list[InterceptRecord] = field(default_factory=list)
-    console_errors: list[str] = field(default_factory=list)
-    console_warnings: list[str] = field(default_factory=list)
-    page_errors: list[str] = field(default_factory=list)
-    craft_health: dict = field(default_factory=dict)
-    eval_result: object = None
-    screenshot: str | None = None
 
 # %% #dd687ec9
 HEALTH_PROBE_JS = r"""(() => {
@@ -185,33 +167,25 @@ HEALTH_PROBE_JS = r"""(() => {
 })()"""
 
 # %% #dfa4bb52
-@delegates(open_solveit)
-async def ainspect_dialog(*, wait_ms=2000, eval_js=None, screenshot=None, **kwargs):
-    "Load a Solveit page via `fastcdp` and return a structured `InspectReport`."
-    target_url = _resolve_dialog_url(url=kwargs.pop('url', None), name=kwargs.pop('name', None),
-        dialog=kwargs.pop('dialog', None), wake=kwargs.pop('wake', True), session_file=kwargs.get('session_file'))
-    if not target_url: raise CliError("Pass --url or run `craft-cdp auth` first.")
-    mode = kwargs.get('mode') or default_craft_mode()
-    assets_dir = Path(kwargs['assets_dir']).resolve() if kwargs.get('assets_dir') else default_assets_dir()
-    kwargs.update(mode=mode, assets_dir=assets_dir, wait_selector=None, wait_ms=0, require_auth=False)
-    async with open_solveit(url=target_url, **kwargs) as (page, records, page_errors):
-        final_url = await page.eval('location.href') or target_url
-        authenticated = await is_authenticated_page(page)
-        if authenticated:
-            with suppress(Exception): await page.wait_for_selector('section.messages, #dialog-container', timeout=10)
-            await _wait_hydrated(page, timeout=5)
-            if wait_ms > 0: await asyncio.sleep(wait_ms / 1000)
-        title = await page.eval('document.title') or ''
-        health = await page.eval(HEALTH_PROBE_JS) if authenticated else {}
-        if authenticated and not health.get('hasDialogContainer'):
-            raise CliError(f"Page is not a Solveit dialog (no dialog container at {final_url}). Pass --url <dialog-url>.")
-        eval_result = await page.eval(eval_js) if eval_js and authenticated else None
-        console_errors = await page.console(r'^error:')
-        console_warnings = await page.console(r'^warning:')
-        if screenshot: _write_shot(screenshot, await page.screenshot())
-    return InspectReport(url=target_url, final_url=final_url, mode=mode, assets_dir=str(assets_dir), authenticated=authenticated,
-        title=title, intercepted=records, console_errors=console_errors, console_warnings=console_warnings, page_errors=page_errors,
-        craft_health=health, eval_result=eval_result, screenshot=str(screenshot) if screenshot else None)
+@delegates(ainspect_page, but=['url', 'probe_js', 'wait_selector', 'fetch_patterns', 'on_response', 'on_request'])
+async def ainspect_dialog(
+    url=None, # Target Solveit dialog URL (defaults to `SOLVEIT_URL` or saved config)
+    *,
+    name=None, # Solveit instance name (auto-woken unless `wake=False`)
+    dialog=None, # Dialog name on `name` (e.g. `ui_fixture`)
+    wake:bool=True, # Auto-wake stopped instance when `name` is given
+    mode:str=None, # Asset mode: `'local'`, `'live'`, or `'vanilla'` (defaults to `CRAFT_TEST_MODE` or `'local'`)
+    assets_dir:Path=None, # Local CRAFT assets directory (defaults to `CRAFT_ASSETS_DIR` or `dist/`)
+    wait_ms:int=2000, # Milliseconds to wait after the dialog container appears
+    **kwargs,
+):
+    "Inspect a Solveit dialog with CRAFT route interception via `ainspect_page`; `report.extra` holds the `HEALTH_PROBE_JS` result."
+    url = _resolve_dialog_url(url=url, name=name, dialog=dialog, wake=wake, session_file=kwargs.get('session_file'))
+    r = await ainspect_page(url=url, probe_js=HEALTH_PROBE_JS, wait_selector='section.messages, #dialog-container', wait_ms=wait_ms,
+        **_craft_fetch_hooks(default_craft_mode(mode), default_assets_dir(assets_dir)), **kwargs)
+    if r.authenticated and not r.extra.get('hasDialogContainer'):
+        raise CliError(f"Page is not a Solveit dialog (no dialog container at {r.final_url}). Pass --url <dialog-url>.")
+    return r
 
 @delegates(ainspect_dialog)
 def inspect_dialog(**kwargs):
@@ -220,7 +194,7 @@ def inspect_dialog(**kwargs):
 
 # %% #8a0d758a
 _OPTIONAL_SOLVEIT_SELS = ('ansiRed', 'cardOut', 'codeCard', 'collapseBtn', 'findBox', 'noteCard', 'pinActive',
-    'promptCard', 'rawCard', 'running', 'skipActive', 'tblRow')
+    'promptCard', 'rawCard', 'running', 'streaming')
 _FULL_EDITOR_HIDDEN_JS = r"""(() => !document.querySelector('main.notebook section.composer')?.checkVisibility())()"""
 
 _SOLVEIT_CONTRACT_JS = r"""((optionalKeys) => {
@@ -386,9 +360,11 @@ async def _smoke_edit_parity(page, kind):
 
 # %% #951a665a
 _SEL_FIRST_CELL_JS = "(() => { const C = window.__craftCMCore, c = C?.allCells()[0]; if (!c) return null; C.selectCell(c, {scroll: false}); return C.cellId(c); })()"
-async def _run_check(fn, *args):
-    try: return await fn(*args)
-    except Exception as exc: return False, str(exc)
+async def _run_check(r, name, fn, *args):
+    "Run check `fn` in rung `name` of `r`, returning `(name, ok, detail)`; a raised error becomes a failed row."
+    try:
+        async with r(name): return (name, *await fn(*args))
+    except Exception as exc: return name, False, first(str(exc).splitlines())
 
 async def _smoke_hotkeys(page):
     ids = await page.eval("window.solveitHotkeys?.list?.().map(h => h.id) || []")
@@ -480,20 +456,20 @@ async def _mob_note_edit(page):
     return True, f"id={note_id}"
 
 # %% #24730e01
-async def _smoke_mobile_checks(page):
+async def _smoke_mobile_checks(page, r):
     checks = (('mobile-toolbar-nav', _mob_toolbar_nav), ('mobile-edge-picker', _mob_edge_picker),
         ('mobile-file-tree-drawer', _mob_file_tree), ('mobile-note-edit-done', _mob_note_edit))
-    return [(cname, *(await _run_check(fn, page))) for cname, fn in checks]
+    return [await _run_check(r, cname, fn, page) for cname, fn in checks]
 
-async def _smoke_desktop_checks(page, counts, record):
+async def _smoke_desktop_checks(page, r, counts, record):
     full_ed_ok = bool(await page.eval(_FULL_EDITOR_HIDDEN_JS))
     for kind, gname in (('code', 'craftC2'), ('note', 'craftMd')):
-        ok, det, hid = await _smoke_click_editor(page, kind, gname)
+        async with r(f'{kind}-cell-click-edit'): ok, det, hid = await _smoke_click_editor(page, kind, gname)
         full_ed_ok = full_ed_ok and hid
         if det.startswith('skipped') and counts.get(kind, 0) > 0: ok = False
         record(f'{kind}-cell-click-edit', ok, det)
     for kind in ('note', 'prompt', 'code'):
-        ok, det = await _smoke_edit_parity(page, kind)
+        async with r(f'{kind}-view-edit-parity'): ok, det = await _smoke_edit_parity(page, kind)
         if det.startswith('skipped') and counts.get(kind, 0) > 0: ok = False
         record(f'{kind}-view-edit-parity', ok, det)
     for cname, fn in (
@@ -501,8 +477,7 @@ async def _smoke_desktop_checks(page, counts, record):
         ('file-tree-expand-filter', _smoke_file_tree), ('action-menu-popover', _smoke_action_menu),
         ('omit-toggle-restore', _smoke_omit_restore), ('insert-preview-toggle', _smoke_insert_preview),
     ):
-        ok, det = await _run_check(fn, page)
-        record(cname, ok, det)
+        record(*await _run_check(r, cname, fn, page))
     full_ed_ok = full_ed_ok and bool(await page.eval(_FULL_EDITOR_HIDDEN_JS))
     record('full-editor-hidden', full_ed_ok, '' if full_ed_ok else 'Svelteit composer still visible')
 
@@ -512,7 +487,7 @@ async def asmoke_dialog(*, screenshot_dir=None, **kwargs):
     "Run non-destructive UI smoke checks against a Solveit dialog via `fastcdp`."
     checks = []
     def record(name, ok, detail=''): checks.append((name, ok, detail))
-    mode = kwargs.get('mode') or default_craft_mode()
+    mode = default_craft_mode(kwargs.get('mode'))
     mobile = kwargs.get('mobile', False)
     try:
         async with open_solveit(**kwargs) as (page, intercepted, page_errors):
@@ -530,9 +505,10 @@ async def asmoke_dialog(*, screenshot_dir=None, **kwargs):
             else:
                 missing = [g for g in _CORE_GLOBALS if health['globals'].get(g) is None]
                 record('core-craft-globals', not missing, f"missing={missing}" if missing else 'all present')
+                r = Rungs(page)
                 if mobile:
-                    for cname, ok, det in await _smoke_mobile_checks(page): record(cname, ok, det)
-                else: await _smoke_desktop_checks(page, counts, record)
+                    for row in await _smoke_mobile_checks(page, r): record(*row)
+                else: await _smoke_desktop_checks(page, r, counts, record)
                 c_res = await page.eval(f"{_SOLVEIT_CONTRACT_JS}({dumps(_OPTIONAL_SOLVEIT_SELS)})")
                 if 'reason' in c_res: record('solveit-dom-contracts', False, c_res['reason'])
                 else:
@@ -646,14 +622,12 @@ _recalc_ms = lambda m1, m0: round((m1.get('RecalcStyleDuration', 0) - m0.get('Re
 @delegates(open_solveit)
 async def aprofile_dialog(**kwargs):
     "Measure boot/interaction `RecalcStyleDuration`, editor mount times, and hot-reload listener delta via CDP."
-    mode = kwargs.get('mode') or default_craft_mode()
-    adir = Path(kwargs['assets_dir']).resolve() if kwargs.get('assets_dir') else default_assets_dir()
-    kwargs['assets_dir'] = adir
-    async with open_solveit(**kwargs) as (page, _, page_errors):
+    mode, adir = default_craft_mode(kwargs.get('mode')), default_assets_dir(kwargs.get('assets_dir'))
+    async with open_solveit(**kwargs) as (page, _, _):
         await page.Performance.enable()
         await _wait_hydrated(page)
         boot = await _cdp_metrics(page)
-        out = dict(url=await page.eval('location.href'), mode=mode, page_errors=len(page_errors),
+        out = dict(url=await page.eval('location.href'), mode=mode,
             boot=dict(recalc_ms=round(boot.get('RecalcStyleDuration', 0) * 1000, 1), recalc_count=int(boot.get('RecalcStyleCount', 0)),
                 layout_ms=round(boot.get('LayoutDuration', 0) * 1000, 1), script_ms=round(boot.get('ScriptDuration', 0) * 1000, 1),
                 nodes=int(boot.get('Nodes', 0)), listeners=int(boot.get('JSEventListeners', 0))))

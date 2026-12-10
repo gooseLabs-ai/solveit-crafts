@@ -141,7 +141,10 @@ async def open_solveit(
             with suppress(Exception): page_errors[:] = await page.console(r'^exception:')
 
 # %% #90876602
-def _write_shot(path, shot): Path(path).mk_write(shot.data)
+def _write_shot(path, shot):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(shot.data)
 
 async def _wait_hydrated(page, timeout=8):
     with suppress(Exception): await page.wait_for_selector('section.messages > article.message, #dialog-container > .editable', timeout=timeout)

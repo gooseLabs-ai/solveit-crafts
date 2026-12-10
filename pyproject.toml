@@ -14,6 +14,7 @@ dependencies = [
     "answerui-py>=0.0.12",
     "warmpy>=0.1.1",
     "fastlucide>=0.0.7",
+    "ghapi>=2.1.6",
     "solveit-actions>=0.0.1",
     "solveit-connect>=0.1.0",
 ]

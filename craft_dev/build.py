@@ -9,7 +9,8 @@ __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'DEFAULT_ST
            'DEFAULT_REVIEW_APP', 'CRAFT_ROOT_ASSETS', 'CRAFT_STATIC_DIRS', 'CELL_TYPES', 'CELL_PATHS', 'svg_icon',
            'lucide_icon', 'craft_overlay', 'craft_card', 'craft_menu', 'craft_btn', 'craft_close_btn', 'craft_input',
            'craft_modal', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'run_js_test', 'build_dist',
-           'dist_deploy_files', 'stage_dist', 'deploy_dist', 'dialog_url', 'default_fixture_nb', 'provision_review_app']
+           'dist_deploy_files', 'stage_dist', 'deploy_dist', 'release_dist', 'dialog_url', 'default_fixture_nb',
+           'provision_review_app']
 
 # %% #29e848b3
 import hashlib, shutil, subprocess, tempfile
@@ -291,6 +292,29 @@ def deploy_dist(dist_dir=DEFAULT_DIST_DIR, **kwargs):
     "Deploy built CRAFT `dist_dir` into `/app/data/` via `solveit_actions.deploy_files`."
     from solveit_actions.deploy import deploy_files
     return deploy_files(dist_deploy_files(dist_dir), **kwargs)
+
+# %% #e37b46e4
+def release_dist(
+    dist_dir=DEFAULT_DIST_DIR, # Built CRAFT dist directory
+    tag='latest', # GitHub Release tag that `setup.sh` downloads from
+    repo='gooseLabs-ai/solveit-crafts', # GitHub repo as `owner/name`
+):
+    "Upload `dist_dir` in the `/app/data/` layout as `craft-dist.tar.gz` to GitHub Release `tag`, replacing the previous upload."
+    import tarfile
+    from fastcore.aio import run_sync
+    from ghapi.all import GhApi
+    owner, name = repo.split('/')
+    with tempfile.TemporaryDirectory() as td:
+        tgz = Path(td)/'craft-dist.tar.gz'
+        with tarfile.open(tgz, 'w:gz') as tf:
+            for src, rel in dist_deploy_files(dist_dir): tf.add(src, rel)
+        return run_sync(_replace_asset(GhApi(owner=owner, repo=name), tag, tgz))
+
+async def _replace_asset(api, tag, fn):
+    rel = await api.repos.get_release_by_tag(tag)
+    for asset in rel.assets:
+        if asset.name == fn.name: await api.repos.delete_release_asset(asset.id)
+    return await api.upload_file(rel, fn)
 
 # %% #e331d26a
 def dialog_url(

@@ -15,8 +15,6 @@ d = { 'settings': { 'branch': 'main',
                                  'craft_dev.build.craft_close_btn': ('build.html#craft_close_btn', 'craft_dev/build.py'),
                                  'craft_dev.build.craft_input': ('build.html#craft_input', 'craft_dev/build.py'),
                                  'craft_dev.build.craft_modal': ('build.html#craft_modal', 'craft_dev/build.py'),
-                                 'craft_dev.build._rule_css': ('build.html#_rule_css', 'craft_dev/build.py'),
-                                 'craft_dev.build.answerui_scoped_css': ('build.html#answerui_scoped_css', 'craft_dev/build.py'),
                                  'craft_dev.build._js_assign': ('build.html#_js_assign', 'craft_dev/build.py'),
                                  'craft_dev.build.ft_templates_js': ('build.html#ft_templates_js', 'craft_dev/build.py'),
                                  'craft_dev.build.ft_config_js': ('build.html#ft_config_js', 'craft_dev/build.py'),
@@ -81,7 +79,9 @@ d = { 'settings': { 'branch': 'main',
                                'craft_dev.cli.cmd_build': ('cli.html#cmd_build', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_deploy': ('cli.html#cmd_deploy', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_review_app': ('cli.html#cmd_review_app', 'craft_dev/cli.py'),
-                               'craft_dev.cli.cli': ('cli.html#cli', 'craft_dev/cli.py')}}}
+                               'craft_dev.cli.cli': ('cli.html#cli', 'craft_dev/cli.py'),
+                               'craft_dev.cli._src_stamp': ('cli.html#_src_stamp', 'craft_dev/cli.py'),
+                               'craft_dev.cli.main': ('cli.html#main', 'craft_dev/cli.py')}}}
 
 docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build'],
   'craft': [ ( 'Core Base Primitives (`window.__craftCMCore`)',
@@ -102,8 +102,8 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build'],
                'they can be inspected, rebound, or suppressed from the CRAFT hotkey menu.'),
              ( 'Hotkey Manager (`hotkey_manager.js`)',
                'craft/hotkey_manager.md',
-               'Central keyboard shortcut registry, rebinding/suppression modal (`.hk-overlay`), and dispatch engine '
-               '(`window.solveitHotkeys`).'),
+               "Central keyboard shortcut registry, rebinding/suppression list (the settings menu's Hotkeys tab), and "
+               'dispatch engine (`window.solveitHotkeys`).'),
              ( 'Shared CodeMirror 6 & Solveit Editor Core (`__craftCMCore`)',
                'craft/cm_core.md',
                'CodeMirror 6 loader (local `.craft-assets/cm6/` split bundle with `esm.sh` fallback), GitHub '
@@ -148,11 +148,10 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build'],
                "Transactional visibility engine for Solveit's per-cell hide-from-AI flags: All-But scoping, Context "
                'Lenses, Saved Context Presets, Context Budget Meter, "What the AI Sees" preview, and Traceback '
                'Quick-Fix.'),
-             ( 'Font Settings by Cell Type (`window.craftFonts`)',
-               'craft/font_settings.md',
-               'Per-cell-type font family, size, line height, and weight customization for Prompt, Assistant response, '
-               'Note, Code, and Raw cells with live preview cards, `localStorage` persistence, and `CRAFT.css` snippet '
-               'export.'),
+             ( 'Settings Menu (`window.craftSettings`)',
+               'craft/settings.md',
+               'One large menu for every CRAFT preference: theme, per-cell-type styles with a live preview built from '
+               'your own cells, keyboard shortcuts and feature switches, saved on the Solveit instance.'),
              ( 'Structural Cell Operations (`window.craftStruct`)',
                'craft/structural_ops.md',
                'Multi-Cell Batch Bar, Merge Cells, Partition Dialog (Split / Fork / Extract), Send Cell(s) to Another '

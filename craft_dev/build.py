@@ -8,9 +8,8 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/build.md"""
 __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'DEFAULT_STATIC_DIR', 'DEFAULT_FIXTURES_DIR',
            'DEFAULT_REVIEW_APP', 'CRAFT_ROOT_ASSETS', 'CRAFT_STATIC_DIRS', 'CELL_TYPES', 'CELL_PATHS', 'svg_icon',
            'lucide_icon', 'craft_overlay', 'craft_card', 'craft_menu', 'craft_btn', 'craft_close_btn', 'craft_input',
-           'craft_modal', 'answerui_scoped_css', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'run_js_test',
-           'build_dist', 'dist_deploy_files', 'stage_dist', 'deploy_dist', 'dialog_url', 'default_fixture_nb',
-           'provision_review_app']
+           'craft_modal', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'run_js_test', 'build_dist',
+           'dist_deploy_files', 'stage_dist', 'deploy_dist', 'dialog_url', 'default_fixture_nb', 'provision_review_app']
 
 # %% #29e848b3
 import hashlib, shutil, subprocess, tempfile
@@ -73,14 +72,12 @@ def craft_menu(*kids, cls='', **kwargs):
 
 # %% #9eb8f85d
 def craft_btn(*kids, variant='default', size='sm', cls='', **kwargs):
-    "`answerui`-styled button `FT` component."
-    kwargs.setdefault('type', 'button')
-    if variant in ('default', 'secondary'): kwargs.setdefault('secondary', True)
-    elif variant in ('quiet', 'ghost'): kwargs.setdefault('quiet', True)
-    elif variant == 'danger': kwargs.setdefault('danger', True)
-    if size: kwargs.setdefault('data_size', size)
+    "`answerui` button `FT` component: `variant` is `default` (secondary), `primary`, `quiet` or `danger`; `size` is `xs`, `sm` or `lg`."
+    if variant == 'danger': variant, kwargs['ui_tone'] = 'primary', 'danger'
+    elif variant == 'default': variant = 'secondary'
+    elif variant == 'ghost': variant = 'quiet'
     if c := _cls(cls): kwargs['cls'] = c
-    return aui.Button(*kids, **kwargs)
+    return aui.Btn(*kids, variant=variant, size=size or None, **kwargs)
 
 def craft_close_btn(label='Close', cls='craft-modal-x', data_ref='close', **kwargs):
     "Quiet `×` close button `FT` component for modals, rails, and toolbars."
@@ -103,33 +100,6 @@ def craft_modal(title, *body, subtitle=None, footer=None, card_cls='', cls='',
     kids = [ft('div', *head, cls=head_cls), *body]
     if footer is not None: kids.append(ft('div', *listify(footer), cls=foot_cls))
     return craft_overlay(craft_card(*kids, cls=card_cls), cls=cls, **kwargs)
-
-# %% #45420151
-_AUI_COMPONENTS = """Button.base Button.secondary Button.quiet Button.icon-only text-controls Input.base Textarea.base
-    Select.base Group.base Toolbar.base choice-controls Checkbox.base Radio.base Range.base Fieldset.base
-    Card.base Badge.base Badge.secondary notice Alert.base Popover.base Dialog.base""".split()
-
-def _rule_css(r): return (r.css() if callable(r.css) else r.css).strip()
-
-def answerui_scoped_css():
-    "Build `answerui` CSS scoped to `.craft-ui` so Solveit's host page is untouched."
-    layers = aui_reg.layers
-    rules = ([r for k, r in layers['tokens'].items() if k != 'fonts'] + list(layers['layout'].values())
-        + [layers['components'][k] for k in _AUI_COMPONENTS if k in layers['components']] + list(layers['utilities'].values()))
-    parts = [_rule_css(r) for r in rules if r.css]
-    body = re.sub(r':root\b', ':scope', '\n'.join(p for p in parts if p))
-    body = re.sub(r'color-scheme:\s*light dark;?', '', body)
-    return f"""/* ── answerui (scoped to .craft-ui) ───────────────────────────── */
-@layer craft-theme, craft-components, craft-mobile;
-@layer craft-components {{
-html.dark .craft-ui {{ color-scheme: dark; }}
-html:not(.dark) .craft-ui {{ color-scheme: light; }}
-@scope (.craft-ui) {{
-{body}
-:is(button, a[button])[data-size="xs"] {{ --pad-block: 2px; --pad-inline: 8px; font-size: 12px; }}
-:is(button, a[button])[data-size="sm"] {{ --pad-block: 4px; --pad-inline: 10px; font-size: 12.5px; }}
-}}
-}}"""
 
 # %% #d9f7c149
 def _js_assign(var, obj): return f"window.{var} = Object.assign(window.{var} || {{}}, {dumps(obj, ensure_ascii=False)});"
@@ -249,7 +219,6 @@ def _collect_texts(nbs_dir, check_prefixes):
         rel = nb_p.relative_to(REPO_ROOT) if nb_p.is_relative_to(REPO_ROOT) else nb_p.name
         for target, items in assets.items():
             for cid, code in items: chunks[target].append(f"/* %% {rel} #{cid} */\n{code}")
-    if 'CRAFT.css' in chunks: chunks['CRAFT.css'].insert(0, answerui_scoped_css())
     return {target: '\n\n'.join(parts) + '\n' for target, parts in sorted(chunks.items())}
 
 # %% #516dfde1

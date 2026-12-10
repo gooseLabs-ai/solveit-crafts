@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.scripts]
-craft-cdp = "craft_dev.cli:cli"
+craft-cdp = "craft_dev.cli:main"
 
 [project.entry-points.fastship]
 craft_dev = "craft_dev._modidx:d"

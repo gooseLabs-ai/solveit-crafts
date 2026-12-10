@@ -81,7 +81,9 @@ d = { 'settings': { 'branch': 'main',
                                'craft_dev.cli.cmd_build': ('cli.html#cmd_build', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_deploy': ('cli.html#cmd_deploy', 'craft_dev/cli.py'),
                                'craft_dev.cli.cmd_review_app': ('cli.html#cmd_review_app', 'craft_dev/cli.py'),
-                               'craft_dev.cli.cli': ('cli.html#cli', 'craft_dev/cli.py')}}}
+                               'craft_dev.cli.cli': ('cli.html#cli', 'craft_dev/cli.py'),
+                               'craft_dev.cli._src_stamp': ('cli.html#_src_stamp', 'craft_dev/cli.py'),
+                               'craft_dev.cli.main': ('cli.html#main', 'craft_dev/cli.py')}}}
 
 docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build'],
   'craft': [ ( 'Core Base Primitives (`window.__craftCMCore`)',

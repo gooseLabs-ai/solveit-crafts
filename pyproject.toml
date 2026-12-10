@@ -11,7 +11,7 @@ dependencies = [
     "fastcore>=2.3.1",
     "fastcdp>=0.0.35",
     "fast5ever>=0.1.7",
-    "answerui>=0.0.1",
+    "answerui-py>=0.0.12",
     "warmpy>=0.1.1",
     "fastlucide>=0.0.7",
     "solveit-actions>=0.0.1",
@@ -49,7 +49,6 @@ aai = [
     "monsterui>=1.0.48",
     "aai-pyskills>=0.1.2",
     "aai-ecosystem",
-    "aai-proj",
     "fasttransport>=0.0.4",
     "ghapi>=2.1.6",
     "fastpdfium>=0.0.1",
@@ -129,7 +128,6 @@ solveit-actions = { path = "../solveit-actions", editable = true }
 fastaistyle = {path = "/Users/abiancar-nrh/projects/fastaistyle", editable = true}
 fastgpui = {git = "https://github.com/AnswerDotAI/fastgpui"}
 aai-ecosystem = {path = "/Users/abiancar-nrh/projects/aai_ecosystem", editable = true}
-aai-proj = {path = "/Users/abiancar-nrh/projects/aai_proj", editable = true}
 fastcore = {path = "/Users/abiancar-nrh/aai-ws/fastcore", editable = true}
 fastship = {path = "/Users/abiancar-nrh/aai-ws/fastship", editable = true}
 detox = {path = "/Users/abiancar-nrh/projects/experimentation/detox", editable = true}
@@ -152,7 +150,7 @@ tst-flags = "notest live"
 
 [tool.aai-sync]
 source = "/Users/abiancar-nrh/projects/solveit"
-exclude = ["solveit-tktui", "craft-support"]
+exclude = ["solveit-tktui", "craft-support", "aai-proj"]
 
 [tool.chkstyle]
 skip_paths = ["_docs", "_proc", "_modidx.py"]

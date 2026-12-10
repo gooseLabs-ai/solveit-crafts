@@ -42,25 +42,6 @@ dependencies = [
 requires-dist = [{ name = "fastcore" }]
 
 [[package]]
-name = "aai-proj"
-version = "0.1.0"
-source = { editable = "../../aai_proj" }
-dependencies = [
-    { name = "answerui", marker = "python_full_version >= '3.13'" },
-    { name = "fastcore", marker = "python_full_version >= '3.13'" },
-    { name = "python-fasthtml", marker = "python_full_version >= '3.13'" },
-    { name = "tomlkit", marker = "python_full_version >= '3.13'" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "answerui", specifier = ">=0.0.1" },
-    { name = "fastcore", specifier = ">=1.7.0" },
-    { name = "python-fasthtml", specifier = ">=0.15.0" },
-    { name = "tomlkit", specifier = ">=0.13.0" },
-]
-
-[[package]]
 name = "aai-pyskills"
 version = "0.1.4"
 source = { registry = "https://pypi.org/simple" }
@@ -78,15 +59,20 @@ wheels = [
 
 [[package]]
 name = "aidialog"
-version = "0.0.45"
-source = { registry = "https://pypi.org/simple" }
+source = { editable = "../../../aai-ws/aidialog" }
 dependencies = [
     { name = "fastcore" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2e/94/d9becfe00601cbb4f3dad1930848f44b631eeed3803887e45449ed156d9b/aidialog-0.0.45.tar.gz", hash = "sha256:85b7af3e050855d8747acf40e4a079e54de9f662cda392188a774778e43b8a1f", size = 46962, upload-time = "2026-11-30T06:36:36.688Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/df/52/53ed4a9efb492d9bd68093f9b8a3eeb14d99aa80cfa3435edf5e5431c51a/aidialog-0.0.45-py3-none-any.whl", hash = "sha256:78c7cf72f2bb629592304c772ec10746d09556d86e6d26b43addd5e1a7c2381f", size = 47044, upload-time = "2026-11-30T06:36:35.066Z" },
+
+[package.metadata]
+requires-dist = [
+    { name = "execnb", marker = "extra == 'dev'", specifier = ">=0.3.2" },
+    { name = "exhash", marker = "extra == 'dev'", editable = "../../../aai-ws/exhash" },
+    { name = "fastcore", editable = "../../../aai-ws/fastcore" },
+    { name = "nbformat", marker = "extra == 'dev'" },
+    { name = "remold", marker = "extra == 'dev'" },
 ]
+provides-extras = ["dev"]
 
 [[package]]
 name = "aihist"
@@ -122,16 +108,17 @@ wheels = [
 ]
 
 [[package]]
-name = "answerui"
-version = "0.0.1"
+name = "answerui-py"
+version = "0.0.12"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "fastcore" },
     { name = "fastlucide" },
     { name = "python-fasthtml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/df/87/26a17cd27f1b0eb9dc6f8f5add30ffcc9402fc382022e15ce03ac07fa763/answerui-0.0.1.tar.gz", hash = "sha256:a5e41aff026843eaa6863d0967fa869340b6ac1b90637029145ac83f27b87393", size = 166726, upload-time = "2026-11-10T14:56:56.338Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a4/f3/c2a8d9a2840cec0e3ee192fd0aa46f3bc01083a16909514fbc1789eaf074/answerui_py-0.0.12.tar.gz", hash = "sha256:0b44fbc20021d2a38bc6a1b84e84dfcd949b375a45f748f05d318c32033fc56c", size = 907434, upload-time = "2026-12-02T20:14:11.936Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7e/af/62178331f6d072f76abd98c5eaad92864b7877ac1f01a90b2bb1e7eda5af/answerui-0.0.1-py3-none-any.whl", hash = "sha256:ddebe0f6b5f03ce308559b8c2218f69a8dec9785e5a8d67c2b49cb53f7793ed4", size = 170721, upload-time = "2026-11-10T14:56:54.877Z" },
+    { url = "https://files.pythonhosted.org/packages/cd/63/754bd29b57f6645bb2117db177f99049db9a1c8af2b49cd13e1ca564ca88/answerui_py-0.0.12-py3-none-any.whl", hash = "sha256:5aa00709b489bef78921639baa12d8d7dbf309345da954db5763cccae0da72bd", size = 175885, upload-time = "2026-12-02T20:14:10.838Z" },
 ]
 
 [[package]]
@@ -709,7 +696,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aidialog", specifier = ">=0.0.45" },
+    { name = "aidialog", editable = "../../../aai-ws/aidialog" },
     { name = "aihist" },
     { name = "fastcdp", marker = "extra == 'dev'" },
     { name = "fastcore", editable = "../../../aai-ws/fastcore" },
@@ -788,6 +775,15 @@ sdist = { url = "https://files.pythonhosted.org/packages/92/de/7a3c6b900594944db
 wheels = [
     { url = "https://files.pythonhosted.org/packages/93/81/2d1049c2dea9ba328dac97346e7a32a326fdb2fdf2b5d95db46688d6784a/codesigs-0.0.3-py3-none-any.whl", hash = "sha256:83591fc5e317609ed42b776e52fcd8fc3fdf8ffca5e6e92c5225358ac0ee62b8", size = 9722, upload-time = "2026-06-22T04:02:21.281Z" },
 ]
+
+[[package]]
+name = "cognitive-complexity"
+version = "1.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "setuptools" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6a/ff/3cd46792fcbf742458083527407bc336efe382b168595583a06c70bf8e54/cognitive_complexity-1.3.0.tar.gz", hash = "sha256:a0cfbd47dee0b19f4056f892389f501694b205c3af69fb703cc744541e03dde5", size = 5650, upload-time = "2022-08-09T07:07:52.952Z" }
 
 [[package]]
 name = "colorama"
@@ -947,7 +943,7 @@ wheels = [
 name = "craft-dev"
 source = { editable = "." }
 dependencies = [
-    { name = "answerui" },
+    { name = "answerui-py" },
     { name = "fast5ever" },
     { name = "fastcdp" },
     { name = "fastcore" },
@@ -960,7 +956,6 @@ dependencies = [
 [package.dev-dependencies]
 aai = [
     { name = "aai-ecosystem", marker = "python_full_version >= '3.13'" },
-    { name = "aai-proj", marker = "python_full_version >= '3.13'" },
     { name = "aai-pyskills", marker = "python_full_version >= '3.13'" },
     { name = "aihist", marker = "python_full_version >= '3.13'" },
     { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'" },
@@ -1045,7 +1040,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "answerui", specifier = ">=0.0.1" },
+    { name = "answerui-py", specifier = ">=0.0.12" },
     { name = "fast5ever", specifier = ">=0.1.7" },
     { name = "fastcdp", specifier = ">=0.0.35" },
     { name = "fastcore", editable = "../../../aai-ws/fastcore" },
@@ -1058,7 +1053,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 aai = [
     { name = "aai-ecosystem", marker = "python_full_version >= '3.13'", editable = "../../aai_ecosystem" },
-    { name = "aai-proj", marker = "python_full_version >= '3.13'", editable = "../../aai_proj" },
     { name = "aai-pyskills", marker = "python_full_version >= '3.13'", specifier = ">=0.1.2" },
     { name = "aihist", marker = "python_full_version >= '3.13'", specifier = ">=0.1.15" },
     { name = "chatgpt2dlg", marker = "python_full_version >= '3.13'", editable = "../../../aai-ws/chatgpt2dlg" },
@@ -1487,6 +1481,7 @@ wheels = [
 name = "fastaistyle"
 source = { editable = "../../fastaistyle" }
 dependencies = [
+    { name = "cognitive-complexity" },
     { name = "execnb" },
     { name = "fastcore" },
     { name = "pyflakes" },
@@ -1497,8 +1492,9 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "build", marker = "extra == 'dev'" },
+    { name = "cognitive-complexity" },
     { name = "execnb", specifier = ">=0.4.0" },
-    { name = "fastcore", specifier = ">=2.3.8" },
+    { name = "fastcore", specifier = ">=2.3.18" },
     { name = "fastship", marker = "extra == 'dev'" },
     { name = "pyflakes" },
     { name = "rgapi" },
@@ -1797,7 +1793,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aidialog", specifier = ">=0.0.44" },
+    { name = "aidialog", editable = "../../../aai-ws/aidialog" },
     { name = "aihist", specifier = ">=0.1.2" },
     { name = "execnb", specifier = ">=0.4.1" },
     { name = "fast5ever", specifier = ">=0.1.7" },
@@ -1833,7 +1829,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aidialog", specifier = ">=0.0.45" },
+    { name = "aidialog", editable = "../../../aai-ws/aidialog" },
     { name = "aihist" },
     { name = "fastcdp", specifier = ">=0.0.18" },
     { name = "fastcore", editable = "../../../aai-ws/fastcore" },
@@ -1908,7 +1904,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aidialog", marker = "extra == 'news'" },
+    { name = "aidialog", marker = "extra == 'news'", editable = "../../../aai-ws/aidialog" },
     { name = "build", marker = "extra == 'dev'" },
     { name = "fastcore", editable = "../../../aai-ws/fastcore" },
     { name = "fastgit", specifier = ">=0.1.6" },
@@ -2874,7 +2870,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aidialog", specifier = ">=0.0.41" },
+    { name = "aidialog", editable = "../../../aai-ws/aidialog" },
     { name = "aihist", specifier = ">=0.1.3" },
     { name = "claude-agent-sdk", marker = "extra == 'dev'" },
     { name = "exhash", marker = "extra == 'dev'", editable = "../../../aai-ws/exhash" },

@@ -373,9 +373,9 @@ async def _smoke_hotkeys(page):
     ids = await page.eval("window.solveitHotkeys?.list?.().map(h => h.id) || []")
     core_ok = len(ids) >= 80 and {'si-j', 'si-k', 'cell-omit', 'c2-new-code'}.issubset(ids)
     await page.eval("window.solveitHotkeys.openMenu()")
-    await page.wait_for_selector('.hk-overlay[open]', timeout=3)
+    await page.wait_for_selector('#craft-settings[open] .hk-panel .hk-row', timeout=5)
     await page.press('Escape')
-    await page.wait_for_selector('.hk-overlay[open]', present=False, timeout=3)
+    await page.wait_for_selector('#craft-settings[open]', present=False, timeout=3)
     return core_ok, f"{len(ids)} hotkeys"
 
 async def _smoke_action_menu(page):

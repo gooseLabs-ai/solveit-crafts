@@ -299,18 +299,20 @@ def release_dist(
     tag='latest', # GitHub Release tag that `setup.sh` downloads from
     repo='gooseLabs-ai/solveit-crafts', # GitHub repo as `owner/name`
 ):
-    "Upload `dist_dir` in the `/app/data/` layout as `craft-dist.tar.gz` to GitHub Release `tag`, replacing the previous upload."
+    "Move GitHub Release `tag` to the `REPO_ROOT` commit, then upload `dist_dir` in the `/app/data/` layout as `craft-dist.tar.gz`, replacing the previous upload."
     import tarfile
     from fastcore.aio import run_sync
     from ghapi.all import GhApi
     owner, name = repo.split('/')
+    sha = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.strip()
     with tempfile.TemporaryDirectory() as td:
         tgz = Path(td)/'craft-dist.tar.gz'
         with tarfile.open(tgz, 'w:gz') as tf:
             for src, rel in dist_deploy_files(dist_dir): tf.add(src, rel)
-        return run_sync(_replace_asset(GhApi(owner=owner, repo=name), tag, tgz))
+        return run_sync(_publish(GhApi(owner=owner, repo=name), tag, tgz, sha))
 
-async def _replace_asset(api, tag, fn):
+async def _publish(api, tag, fn, sha):
+    await api.git.update_ref(ref=f'tags/{tag}', sha=sha, force=True)
     rel = await api.repos.get_release_by_tag(tag)
     for asset in rel.assets:
         if asset.name == fn.name: await api.repos.delete_release_asset(asset.id)

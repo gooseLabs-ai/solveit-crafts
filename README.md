@@ -67,7 +67,7 @@ uv run craft-cdp review-app --verify                 # deploy current branch + f
 uv run craft-cdp review-app --name <other> --verify  # provision or update a separate named review app
 uv run solveit-connect stop glabs-ui-staging         # power off glabs-ui-staging when finished
 uv run craft-cdp deploy --name <instance>            # deploy dist/ to an existing instance
-uv run craft-cdp release                             # upload dist/ to the GitHub Release that setup.sh installs
+uv run craft-cdp release                             # tag HEAD and upload dist/ to the GitHub Release that setup.sh installs
 ```
 
 Because `solve-it-crafts` is browser-side CSS and JavaScript, test UI layout with `craft-cdp` (`fastcdp`), not a remote Solveit Python kernel. Use `clikernel` (`list_kernels` then `use_kernel`) only when debugging Python code or FastHTML servers running inside a Solveit dialog.

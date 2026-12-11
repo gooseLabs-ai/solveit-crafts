@@ -17,6 +17,9 @@ dependencies = [
     "ghapi>=2.1.6",
     "solveit-actions>=0.0.1",
     "solveit-connect>=0.1.0",
+    "aidialog>=0.0.47",
+    "aihist>=0.1.15",
+    "llmsurgery>=0.0.22",
 ]
 
 [project.scripts]

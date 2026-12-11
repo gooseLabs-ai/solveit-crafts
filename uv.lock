@@ -943,12 +943,15 @@ wheels = [
 name = "craft-dev"
 source = { editable = "." }
 dependencies = [
+    { name = "aidialog" },
+    { name = "aihist" },
     { name = "answerui-py" },
     { name = "fast5ever" },
     { name = "fastcdp" },
     { name = "fastcore" },
     { name = "fastlucide" },
     { name = "ghapi" },
+    { name = "llmsurgery" },
     { name = "solveit-actions" },
     { name = "solveit-connect" },
     { name = "warmpy" },
@@ -1041,12 +1044,15 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "aidialog", specifier = ">=0.0.47" },
+    { name = "aihist", specifier = ">=0.1.15" },
     { name = "answerui-py", specifier = ">=0.0.12" },
     { name = "fast5ever", specifier = ">=0.1.7" },
     { name = "fastcdp", specifier = ">=0.0.35" },
     { name = "fastcore", editable = "../../../aai-ws/fastcore" },
     { name = "fastlucide", specifier = ">=0.0.7" },
     { name = "ghapi", specifier = ">=2.1.6" },
+    { name = "llmsurgery", editable = "../../../aai-ws/llmsurgery" },
     { name = "solveit-actions", editable = "../solveit-actions" },
     { name = "solveit-connect", editable = "../solveit-connect" },
     { name = "warmpy", specifier = ">=0.1.1" },
@@ -1551,7 +1557,7 @@ name = "fastclaude"
 version = "0.0.7"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "python-fastllm", marker = "python_full_version >= '3.13'" },
+    { name = "python-fastllm" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/93/4b/7aa303d1874eac7e8b0e3bd3d43630724459545e062cec31407ac055a6e2/fastclaude-0.0.7.tar.gz", hash = "sha256:426779967ab7428e665ecb31ba67da734e5a0e07168bdfe98a53da99fd22d50f", size = 39034, upload-time = "2026-11-02T07:38:32.626Z" }
 wheels = [
@@ -2804,11 +2810,11 @@ wheels = [
 name = "llmsurgery"
 source = { editable = "../../../aai-ws/llmsurgery" }
 dependencies = [
-    { name = "aidialog", marker = "python_full_version >= '3.13'" },
-    { name = "aihist", marker = "python_full_version >= '3.13'" },
-    { name = "fastclaude", marker = "python_full_version >= '3.13'" },
-    { name = "fastcore", marker = "python_full_version >= '3.13'" },
-    { name = "python-fastllm", marker = "python_full_version >= '3.13'" },
+    { name = "aidialog" },
+    { name = "aihist" },
+    { name = "fastclaude" },
+    { name = "fastcore" },
+    { name = "python-fastllm" },
 ]
 
 [package.metadata]
@@ -4390,10 +4396,10 @@ name = "python-fastllm"
 version = "0.0.86"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "aidialog", marker = "python_full_version >= '3.13'" },
-    { name = "fastcore", marker = "python_full_version >= '3.13'" },
-    { name = "fasttransport", marker = "python_full_version >= '3.13'" },
-    { name = "pillow", marker = "python_full_version >= '3.13'" },
+    { name = "aidialog" },
+    { name = "fastcore" },
+    { name = "fasttransport" },
+    { name = "pillow" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/cc/bc/e817ef76882f75e97d8a32b014dc82bb7bd7645be7ffa3750ece288260b4/python_fastllm-0.0.86.tar.gz", hash = "sha256:acb11c9cc38ac0253219ee674e41feabde4701778e4630abe535a1660062c126", size = 309317, upload-time = "2026-11-29T05:00:47.548Z" }
 wheels = [

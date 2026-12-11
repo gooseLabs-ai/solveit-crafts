@@ -6,7 +6,7 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/cli.md"""
 
 # %% auto #0
 __all__ = ['Mode', 'COMMANDS', 'cmd_inspect', 'cmd_smoke', 'cmd_verify', 'cmd_build', 'cmd_deploy', 'cmd_release',
-           'cmd_review_app', 'cli', 'main']
+           'cmd_trajectory', 'cmd_review_app', 'cli', 'main']
 
 # %% #5494c3cf
 from dataclasses import asdict
@@ -151,6 +151,36 @@ def cmd_release(
     cli_print(f"Uploaded {asset.name} ({asset.size:,} bytes) to release {tag}")
     return asset
 
+# %% #75284364
+def cmd_trajectory(
+    dialog:str=None, # Dialog path on the instance, e.g. `special-buttons`
+    session:str=None, # Claude Code, Codex or Antigravity session id or unique prefix, instead of `dialog`
+    name:str='craft-test', # Solveit instance name, for `dialog`
+    out:Path=None, # Output folder; a temporary folder if None
+    open_page:bool=True, # Open the page in the browser
+):
+    "Write the trajectory page of a Solveit dialog or a coding-agent session, and open it."
+    import tempfile, webbrowser
+    from fasttransport.errors import APIError
+    from craft_dev.trajectory import dialog_trajectory, session_trajectory
+    out = Path(out or tempfile.mkdtemp(prefix='trajectory-'))
+    if session: page = session_trajectory(session, out)
+    elif not dialog: raise CliError('Pass --dialog or --session')
+    else:
+        import solveit_actions.deploy  # adds `SolveitTarget.pull_file`
+        from solveit_actions.instances import SolveitTarget
+        t, p = SolveitTarget.resolve(name=name), dialog if dialog.endswith('.ipynb') else f'{dialog}.ipynb'
+        out.mkdir(parents=True, exist_ok=True)
+        t.pull_file(p, out/Path(p).name)
+        (out/'snapshots.jsonl').unlink(missing_ok=True)
+        try: t.pull_file(f".craft/trajectories/{Path(p).with_suffix('.jsonl')}", out/'snapshots.jsonl')
+        except APIError as e:
+            if e.status_code != 404: raise
+        page = dialog_trajectory(out/Path(p).name, out/'snapshots.jsonl', out/'page')
+    cli_print(f'Wrote {page}')
+    if open_page: webbrowser.open(page.as_uri())
+    return page
+
 # %% #73c61db5
 def cmd_review_app(
     name:str=DEFAULT_REVIEW_APP, # Solveit review-app instance name (defaults to glabs-ui-staging)
@@ -170,7 +200,7 @@ def cmd_review_app(
 
 # %% #b76db64d
 COMMANDS = {'inspect': cmd_inspect, 'smoke': cmd_smoke, 'build': cmd_build, 'deploy': cmd_deploy,
-    'verify': cmd_verify, 'review-app': cmd_review_app, 'release': cmd_release}
+    'verify': cmd_verify, 'review-app': cmd_review_app, 'release': cmd_release, 'trajectory': cmd_trajectory}
 
 @warm_parse(pos=['cmd', 'rest'])
 @commands_doc(COMMANDS, 'craft-cdp')

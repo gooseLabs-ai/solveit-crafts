@@ -98,8 +98,19 @@ d = { 'settings': { 'branch': 'main',
                                  'craft_dev.steps._reply': ('steps.html#_reply', 'craft_dev/steps.py'),
                                  'craft_dev.steps._issues': ('steps.html#_issues', 'craft_dev/steps.py'),
                                  'craft_dev.steps.dlg_steps': ('steps.html#dlg_steps', 'craft_dev/steps.py'),
+                                 'craft_dev.steps.code_html': ('steps.html#code_html', 'craft_dev/steps.py'),
+                                 'craft_dev.steps.md_html': ('steps.html#md_html', 'craft_dev/steps.py'),
+                                 'craft_dev.steps._short': ('steps.html#_short', 'craft_dev/steps.py'),
+                                 'craft_dev.steps._call_view': ('steps.html#_call_view', 'craft_dev/steps.py'),
+                                 'craft_dev.steps._item_text': ('steps.html#_item_text', 'craft_dev/steps.py'),
+                                 'craft_dev.steps._item_view': ('steps.html#_item_view', 'craft_dev/steps.py'),
+                                 'craft_dev.steps.context_view': ('steps.html#context_view', 'craft_dev/steps.py'),
                                  'craft_dev.steps._brief': ('steps.html#_brief', 'craft_dev/steps.py'),
-                                 'craft_dev.steps.dialog_steps': ('steps.html#dialog_steps', 'craft_dev/steps.py')},
+                                 'craft_dev.steps._load': ('steps.html#_load', 'craft_dev/steps.py'),
+                                 'craft_dev.steps.dialog_steps': ('steps.html#dialog_steps', 'craft_dev/steps.py'),
+                                 'craft_dev.steps._snap_view': ('steps.html#_snap_view', 'craft_dev/steps.py'),
+                                 'craft_dev.steps.dialog_replay': ('steps.html#dialog_replay', 'craft_dev/steps.py'),
+                                 'craft_dev.steps.step_context': ('steps.html#step_context', 'craft_dev/steps.py')},
             'craft_dev.trajectory': { 'craft_dev.trajectory._call': ('trajectory.html#_call', 'craft_dev/trajectory.py'),
                                       'craft_dev.trajectory._snap': ('trajectory.html#_snap', 'craft_dev/trajectory.py'),
                                       'craft_dev.trajectory._step': ('trajectory.html#_step', 'craft_dev/trajectory.py'),
@@ -208,5 +219,5 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build', 'craft_de
                'skills you untick, and the Default profile shows every installed skill.'),
              ( 'Trajectory (`window.craftTrajectoryView`)',
                'craft/trajectory.md',
-               "Record the kernel's skill state after each AI reply, and review each reply's tool calls, problems, "
-               'model context and skills from a chip on the reply.')]}
+               "Record the kernel's skill state after each AI reply, and replay how the agent worked through the "
+               'dialog: every prompt, reply and tool call in one stream, beside what the agent had at each step.')]}

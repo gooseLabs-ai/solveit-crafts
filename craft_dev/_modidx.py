@@ -244,7 +244,8 @@ docs = { 'Docs': [ 'craft_dev.cdp',
              ( 'Settings Menu (`window.craftSettings`)',
                'craft/settings.md',
                'One large menu for every CRAFT preference: theme, per-cell-type styles with a live preview built from '
-               'your own cells, keyboard shortcuts and feature switches, saved on the Solveit instance.'),
+               'your own cells, Solveit secrets, keyboard shortcuts and feature switches, saved on the Solveit '
+               'instance.'),
              ( 'Structural Cell Operations (`window.craftStruct`)',
                'craft/structural_ops.md',
                'Multi-Cell Batch Bar, Merge Cells, Partition Dialog (Split / Fork / Extract), Send Cell(s) to Another '
@@ -276,6 +277,11 @@ docs = { 'Docs': [ 'craft_dev.cdp',
                'craft/trajectory.md',
                "Record the kernel's skill state after each AI reply, and replay how the agent worked through the "
                'dialog: every prompt, reply and tool call in one stream, beside what the agent had at each step.'),
+             ( 'Mermaid Prompts (`window.craftMermaidPrompt`)',
+               'craft/mermaid_prompt.md',
+               'A prompt cell whose reply is one Mermaid diagram. The cell keeps its request, so you can change it and '
+               'generate again, and the diagram itself is editable too: a prompt and its output, edited as two '
+               'separate things.'),
              ( 'Colab Kernel (`window.craftColab`)',
                'craft/colab_kernel.md',
                "Run a dialog's cells on a Google Colab runtime from a header button: start a runtime with the hardware "

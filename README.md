@@ -36,9 +36,9 @@ await fetch('/rusty/api/contents/.craft/settings.json', {method: 'DELETE'}); for
 
 - `ship/01_cdp.ipynb` -\> `craft_dev/cdp.py`: `fastcdp` route interception on top of `solveit-connect`, [`inspect_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#inspect_dialog), [`smoke_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#smoke_dialog), [`verify_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#verify_dialog), [`profile_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#profile_dialog)
 - `ship/02_cli.ipynb` -\> `craft_dev/cli.py`: `craft-cdp` CLI entry point
-- `ship/03_build.ipynb` -\> `craft_dev/build.py`: asset builder ([`build_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#build_dist), [`deploy_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#deploy_dist), [`release_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#release_dist), [`default_fixture_nb()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#default_fixture_nb), [`provision_review_app()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#provision_review_app))
+- `ship/03_build.ipynb` -\> `craft_dev/build.py`: asset builder ([`build_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#build_dist), [`deploy_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#deploy_dist), [`release_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#release_dist), [`default_fixture_nb()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#default_fixture_nb), [`provision_review_app()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#provision_review_app), [`install_pyskills_patch()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#install_pyskills_patch))
 - `ship/craft/00_architecture.ipynb`: UI architecture map, load-order layers, and Solveit DOM contracts
-- `ship/craft/01_theme_and_tokens.ipynb` .. `20_diagnostics.ipynb`: feature notebooks ordered by load and cascade layer
+- `ship/craft/01_theme_and_tokens.ipynb` .. `21_custom_kernel.ipynb`: feature notebooks ordered by load and cascade layer
 
 ## Quick start
 

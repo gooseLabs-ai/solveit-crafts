@@ -33,6 +33,7 @@ d = { 'settings': { 'branch': 'main',
                                  'craft_dev.build.dist_deploy_files': ('build.html#dist_deploy_files', 'craft_dev/build.py'),
                                  'craft_dev.build.stage_dist': ('build.html#stage_dist', 'craft_dev/build.py'),
                                  'craft_dev.build.deploy_dist': ('build.html#deploy_dist', 'craft_dev/build.py'),
+                                 'craft_dev.build.install_pyskills_patch': ('build.html#install_pyskills_patch', 'craft_dev/build.py'),
                                  'craft_dev.build.release_dist': ('build.html#release_dist', 'craft_dev/build.py'),
                                  'craft_dev.build._publish': ('build.html#_publish', 'craft_dev/build.py'),
                                  'craft_dev.build.dialog_url': ('build.html#dialog_url', 'craft_dev/build.py'),
@@ -177,4 +178,8 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build'],
                'A help icon and modal that send bug reports, with page context, to the craft-tickets service.'),
              ( 'Diagnostics (`window.craftDiag`)',
                'craft/diagnostics.md',
-               'Detect stale cached CRAFT files and save debug snapshots of the tab.')]}
+               'Detect stale cached CRAFT files and save debug snapshots of the tab.'),
+             ( 'Kernel Profiles (`window.craftCustomKernel`)',
+               'craft/custom_kernel.md',
+               "Switch a dialog's kernel between named skill profiles from a header menu. Each profile hides the "
+               'skills you untick, and the Default profile shows every installed skill.')]}

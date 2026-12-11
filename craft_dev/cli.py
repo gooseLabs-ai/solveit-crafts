@@ -18,7 +18,7 @@ from warmpy.core import warm_parse
 
 from solveit_connect.cli import CmdArgs, cli_print, commands_doc, run_subcommand
 
-from .build import DEFAULT_CRAFT_NBS_DIR, DEFAULT_DIST_DIR, DEFAULT_REVIEW_APP, build_dist, deploy_dist, provision_review_app, release_dist, stage_dist
+from .build import DEFAULT_CRAFT_NBS_DIR, DEFAULT_DIST_DIR, DEFAULT_REVIEW_APP, build_dist, deploy_dist, install_pyskills_patch, provision_review_app, release_dist, stage_dist
 
 Mode = str_enum('Mode', 'local', 'live', 'vanilla')
 
@@ -131,11 +131,13 @@ def cmd_deploy(
     wake:bool=True, # Auto-wake stopped instance before deploying
     session_file:Path=None, # Path to saved Solveit session file
 ):
-    "Build dist/ and deploy it via solveit-actions."
+    "Build dist/, deploy it via solveit-actions, and install the patched `pyskills` that kernel profiles need."
     from solveit_connect.auth import default_target_url
     if build: build_dist(out_dir=dist_dir)
-    res = deploy_dist(dist_dir=dist_dir, name=name, url=url or (None if name else default_target_url()), start=wake, session_file=session_file)
+    target = dict(name=name, url=url or (None if name else default_target_url()), start=wake, session_file=session_file)
+    res = deploy_dist(dist_dir=dist_dir, **target)
     cli_print(f"Deployed {res['files']} files ({res['bytes']:,} bytes) via {res['gateway']}")
+    cli_print(install_pyskills_patch(**target))
     return res
 
 def cmd_release(

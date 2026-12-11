@@ -6,11 +6,11 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/build.md"""
 
 # %% auto #0
 __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'DEFAULT_STATIC_DIR', 'DEFAULT_FIXTURES_DIR',
-           'DEFAULT_REVIEW_APP', 'CRAFT_ROOT_ASSETS', 'CRAFT_STATIC_DIRS', 'CELL_TYPES', 'CELL_PATHS', 'svg_icon',
-           'lucide_icon', 'craft_overlay', 'craft_card', 'craft_menu', 'craft_btn', 'craft_close_btn', 'craft_input',
-           'craft_modal', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'run_js_test', 'build_dist',
-           'dist_deploy_files', 'stage_dist', 'deploy_dist', 'release_dist', 'dialog_url', 'default_fixture_nb',
-           'provision_review_app']
+           'DEFAULT_REVIEW_APP', 'CRAFT_ROOT_ASSETS', 'CRAFT_STATIC_DIRS', 'CELL_TYPES', 'CELL_PATHS', 'PYSKILLS_PATCH',
+           'svg_icon', 'lucide_icon', 'craft_overlay', 'craft_card', 'craft_menu', 'craft_btn', 'craft_close_btn',
+           'craft_input', 'craft_modal', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'run_js_test',
+           'build_dist', 'dist_deploy_files', 'stage_dist', 'deploy_dist', 'install_pyskills_patch', 'release_dist',
+           'dialog_url', 'default_fixture_nb', 'provision_review_app']
 
 # %% #29e848b3
 import hashlib, shutil, subprocess, tempfile
@@ -292,6 +292,36 @@ def deploy_dist(dist_dir=DEFAULT_DIST_DIR, **kwargs):
     "Deploy built CRAFT `dist_dir` into `/app/data/` via `solveit_actions.deploy_files`."
     from solveit_actions.deploy import deploy_files
     return deploy_files(dist_deploy_files(dist_dir), **kwargs)
+
+# %% #f6c3b76e
+PYSKILLS_PATCH = REPO_ROOT/'patches'/'pyskills-disable.patch'
+_PYSKILLS_SCRIPT = r"""
+import re, subprocess as sp, tempfile, importlib.metadata as im
+from pathlib import Path
+pin = re.search(r'^pyskills==(\S+)', Path('/etc/solveit/constraints.txt').read_text(), re.M).group(1)
+want = f'{pin}+goose1'
+if im.version('pyskills') == want: print(f'pyskills {want} already installed')
+else:
+    with tempfile.TemporaryDirectory() as td:
+        sp.run(['pip', 'download', f'pyskills=={pin}', '--no-deps', '--no-binary', ':all:', '-d', td, '-q'], check=True)
+        sp.run(['tar', 'xzf', f'{td}/pyskills-{pin}.tar.gz', '-C', td], check=True)
+        src = Path(td)/f'pyskills-{pin}'
+        (src/'goose.patch').write_text(PATCH)
+        sp.run(['patch', '-p1', '--forward', '-i', 'goose.patch'], cwd=src, check=True)
+        init = src/'pyskills'/'__init__.py'
+        txt = init.read_text()
+        if f'__version__ = "{pin}"' not in txt: raise RuntimeError(f'no __version__ = "{pin}" in {init}')
+        init.write_text(txt.replace(f'__version__ = "{pin}"', f'__version__ = "{want}"'))
+        sp.run(['pip', 'install', '-q', str(src)], check=True)
+    print(f'Installed pyskills {want}')
+"""
+
+def install_pyskills_patch(**kwargs):
+    "Install Solveit's pinned `pyskills` with `PYSKILLS_PATCH` applied, as `<pin>+goose1`, on the instance; `kwargs` go to `run_code`."
+    from solveit_actions.run import run_code
+    res = run_code(f'PATCH = {PYSKILLS_PATCH.read_text()!r}\n{_PYSKILLS_SCRIPT}', timeout=300, **kwargs)
+    if not res.ok: raise RuntimeError(f"pyskills patch failed: {(res.error or {}).get('evalue') or res.stderr}")
+    return res.stdout.strip()
 
 # %% #e37b46e4
 def release_dist(

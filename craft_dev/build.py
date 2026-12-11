@@ -251,6 +251,9 @@ def build_dist(
     if craft_nb.is_file():
         shutil.copy2(craft_nb, out_dir/'CRAFT.ipynb')
         report['CRAFT.ipynb'] = {'source': 'static', 'lines': len(craft_nb.read_text().splitlines())}
+    steps = REPO_ROOT/'craft_dev'/'steps.py'
+    shutil.copy2(steps, out_dir/'craft_steps.py')
+    report['craft_steps.py'] = {'source': 'module', 'lines': len(steps.read_text().splitlines())}
 
     for p in out_dir.iterdir():
         if p.name in report or p.name in CRAFT_STATIC_DIRS: continue

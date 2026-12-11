@@ -88,10 +88,12 @@ d = { 'settings': { 'branch': 'main',
                                'craft_dev.cli.cli': ('cli.html#cli', 'craft_dev/cli.py'),
                                'craft_dev.cli._src_stamp': ('cli.html#_src_stamp', 'craft_dev/cli.py'),
                                'craft_dev.cli.main': ('cli.html#main', 'craft_dev/cli.py')},
-            'craft_dev.trajectory': { 'craft_dev.trajectory._reply': ('trajectory.html#_reply', 'craft_dev/trajectory.py'),
-                                      'craft_dev.trajectory._issues': ('trajectory.html#_issues', 'craft_dev/trajectory.py'),
-                                      'craft_dev.trajectory.dlg_steps': ('trajectory.html#dlg_steps', 'craft_dev/trajectory.py'),
-                                      'craft_dev.trajectory._call': ('trajectory.html#_call', 'craft_dev/trajectory.py'),
+            'craft_dev.steps': { 'craft_dev.steps._reply': ('steps.html#_reply', 'craft_dev/steps.py'),
+                                 'craft_dev.steps._issues': ('steps.html#_issues', 'craft_dev/steps.py'),
+                                 'craft_dev.steps.dlg_steps': ('steps.html#dlg_steps', 'craft_dev/steps.py'),
+                                 'craft_dev.steps._brief': ('steps.html#_brief', 'craft_dev/steps.py'),
+                                 'craft_dev.steps.dialog_steps': ('steps.html#dialog_steps', 'craft_dev/steps.py')},
+            'craft_dev.trajectory': { 'craft_dev.trajectory._call': ('trajectory.html#_call', 'craft_dev/trajectory.py'),
                                       'craft_dev.trajectory._snap': ('trajectory.html#_snap', 'craft_dev/trajectory.py'),
                                       'craft_dev.trajectory._step': ('trajectory.html#_step', 'craft_dev/trajectory.py'),
                                       'craft_dev.trajectory.write_trajectory': ( 'trajectory.html#write_trajectory',
@@ -101,7 +103,7 @@ d = { 'settings': { 'branch': 'main',
                                       'craft_dev.trajectory.session_trajectory': ( 'trajectory.html#session_trajectory',
                                                                                    'craft_dev/trajectory.py')}}}
 
-docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build', 'craft_dev.trajectory'],
+docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build', 'craft_dev.steps', 'craft_dev.trajectory'],
   'craft': [ ( 'Core Base Primitives (`window.__craftCMCore`)',
                'craft/core_base.md',
                'DOM, storage, toast, asset-loading, feature-flag and command primitives that every CRAFT section can '
@@ -197,7 +199,7 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build', 'craft_de
                'craft/custom_kernel.md',
                "Switch a dialog's kernel between named skill profiles from a header menu. Each profile hides the "
                'skills you untick, and the Default profile shows every installed skill.'),
-             ( 'Trajectory Recorder',
-               'craft/trajectory_recorder.md',
-               "Save the kernel's skill state after each AI reply, so a trajectory page can show what the AI could use "
-               'at every step.')]}
+             ( 'Trajectory (`window.craftTrajectoryView`)',
+               'craft/trajectory.md',
+               "Record the kernel's skill state after each AI reply, and review each reply's tool calls, problems, "
+               'model context and skills from a chip on the reply.')]}

@@ -207,6 +207,50 @@ def _matches(hits, pat):
     return [[p, hs] for p, hs in groups.items()]
 
 
+# %% #b3bb30d5
+_DROW = re.compile(r'^([ +-])(\d+)\|[\w-]{2}\|(.*)$')
+_ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
+
+def _diff_rows(lines):
+    "Diff `lines` as files `{path, rows}`, each row `[sign, line, text]`; sign `gap` marks skipped lines"
+    files = []
+    for l in lines:
+        if l.startswith('+++ '): files.append(dict(path=l[4:].strip(), rows=[]))
+        elif not files or l.startswith('--- '): continue
+        elif l == '---' or l.startswith('@@') or re.fullmatch(r'\s*…\d+ lines elided…\s*', l): files[-1]['rows'].append(['gap', None, ''])
+        elif m := _DROW.match(l): files[-1]['rows'].append([m[1], int(m[2]), m[3]])
+        elif l[:1] in (' ', '+', '-'): files[-1]['rows'].append([l[0], None, l[1:]])
+    return files
+
+def _diff(body, path):
+    "`diff` view of an edit's printed diff, None when `body` has none"
+    files = [f for f in _diff_rows(body.splitlines()) if any(s in '+-' for s, *_ in f['rows'])]
+    if not files: return None
+    for f in files:
+        p = f['path'] if '.' in f['path'] else path
+        html = code_html('\n'.join(t for *_, t in f['rows']), 'python' if '.ipynb' in (p or '') else _lang(p)).split('\n')
+        f['rows'] = [[s, n, h] for (s, n, _), h in zip(f['rows'], html)]
+        f['added'], f['removed'] = (sum(r[0] == s for r in f['rows']) for s in '+-')
+        if '.' not in f['path']: f['path'] = path or 'the cell'
+    return dict(type='diff', files=files)
+
+def _term(body, args):
+    cmd = args if isinstance(args, str) else next((args.get(k) for k in ('cmd', 'command') if isinstance(args, dict) and k in args), '')
+    return dict(type='term', cmd=str(cmd), text=_ANSI.sub('', body))
+
+_DOCMOD = re.compile(r'# module ([\w.]+):\s*\n+"""(.*?)(?:"""|\Z)(.*)', re.S)
+_DOCITEM = re.compile(r'^- ((?:async )?(?:def|class) .*?)(?::\s*\.\.\.)?(?:\s+#\s*(.*))?$')
+_DOCOBJ = re.compile(r'((?:async )?(?:def|class) \w.*?)"""(.*?)(?:"""|\Z)', re.S)
+
+def _doc(body):
+    "`api` view of `doc()` output: a module's docstring and listed objects, or each object's signature and docstring"
+    if m := _DOCMOD.match(body.strip()):
+        parts = re.split(r'(?m)^## (.+?):?\s*$', m[3])
+        groups = [[t, [[code_html(i[1]), i[2] or ''] for l in s.splitlines() if (i := _DOCITEM.match(l.strip()))]] for t, s in zip(parts[1::2], parts[2::2])]
+        return dict(type='api', name=m[1], about=md_html(m[2].strip()), groups=[g for g in groups if g[1]])
+    objs = [[code_html(s.strip()), md_html(d.strip())] for s, d in _DOCOBJ.findall(body)]
+    return dict(type='api', name=None, objs=objs) if objs else None
+
 # %% #9acba4fd
 def _web(body, a):
     srcs = [dict(title=m[1].strip(), url=m[2], host=urlparse(m[2]).netloc.removeprefix('www.')) for l in body.splitlines() if (m := _SRC.match(l.strip()))]
@@ -242,7 +286,11 @@ def result_view(name:str, args, res, path:str=None, pat:str=None):
     body, a, cut = res.removeprefix('<TRUNCATED>').lstrip('…'), args if isinstance(args, dict) else {}, res.startswith('<TRUNCATED>')
     if name == 'web_search': v = _web(body, a)
     elif name == 'read_url': v = _page(body, a)
-    else: v = _error(body) or _lines(body, path, pat, cut) or dict(type='text', text=body)
+    elif name == 'bash': v = _term(body, args)
+    else:
+        isdoc = re.search(r'\bdoc\(', a.get('code', ''))
+        v = (_diff(body, path) or _error(body) or (isdoc and _doc(body)) or _lines(body, path, pat, cut)
+            or dict(type='text', text=body))
     return dict(cut=cut) | v
 
 # %% #0241755e
@@ -257,24 +305,37 @@ def _short(p, home):
     segs = rel.rstrip('/').split('/')
     return '/'.join(segs[-2:]) if len(segs) > 2 else rel
 
+_more = lambda xs: f"{xs[0]}" + (f" and {len(xs) - 1} more" if len(xs) > 1 else '')
+
+def _title(kind, view, ps, pat, code, args):
+    "One-line title of a call card: what it did to which paths `ps`, else what its view shows, else its first line of code"
+    if kind in _VERB: return f"{_VERB[kind]} {_more(ps)}" + (f" for {pat}" if kind == 'searched' and pat else '')
+    t = view['type']
+    if t == 'web': return f"Searched the web for {_more(view['queries'])}" if view['queries'] else 'Searched the web'
+    if t == 'page': return f"Read {view['url']}"
+    if t == 'term': return f"$ {view['cmd']}"
+    if t == 'api' and (dm := re.search(r'\bdoc\(([^()]*)\)', code or '')): return f"Read the docs for {dm[1]}"
+    if code is None: return ' '.join(map(str, args.values() if isinstance(args, dict) else [args]))
+    return next((l for l in code.splitlines() if l.strip() and not l.lstrip().startswith('#')), '')
+
+def _diff_paths(view, code, home):
+    "Short paths in diff `view`, naming the cell a `msg_exhash` edited"
+    cm = re.search(r"""msg_exhash\(\s*['"](\w+)""", code or '')
+    for f in view['files']: f['path'] = f"cell {cm[1]}" if f['path'] == 'the cell' and cm else _short(f['path'], home)
+    return [(f['path'], 'edited') for f in view['files']]
+
 def _call_view(d, touches, home='.'):
     "Tool call `d` as a replay card: kind, title, highlighted code, result and its view, error line"
     args, res = d.get('args'), str(d.get('result', ''))
     code = args['code'] if isinstance(args, dict) and set(args) == {'code'} else None
-    mine = [(p, k) for p, k, cid, _ in touches if cid == d.get('id') and k != 'known']
+    mine = [(_short(p, home), k) for p, k, cid, _ in touches if cid == d.get('id') and k != 'known']
     kind = next((k for k in _VERB if any(x == k for _, x in mine)), 'web' if d.get('name') in _WEB else 'run')
     m = _PAT.search(code or '')
-    view = result_view(d.get('name'), args, res, path=next((p for p, k in mine if k == 'read'), None), pat=m and m[2])
-    if kind in _VERB:
-        ps = list(dict.fromkeys(_short(p, home) for p, k in mine if k == kind))
-        title = f"{_VERB[kind]} {ps[0]}" + (f" and {len(ps) - 1} more" if len(ps) > 1 else '')
-        if kind == 'searched' and m: title += f" for {m[2]}"
-    elif view['type'] == 'web':
-        q = view['queries']
-        title = f"Searched the web for {q[0]}" + (f" and {len(q) - 1} more" if len(q) > 1 else '') if q else 'Searched the web'
-    elif view['type'] == 'page': title = f"Read {view['url']}"
-    elif code is None: title = ' '.join(map(str, args.values() if isinstance(args, dict) else [args]))
-    else: title = next((l for l in code.splitlines() if l.strip() and not l.lstrip().startswith('#')), '')
+    view = result_view(d.get('name'), args, res, path=next((p for p, k in mine if k in ('read', 'edited')), None), pat=m and m[2])
+    if view['type'] == 'diff':
+        edits = _diff_paths(view, code, home)
+        if kind != 'edited': kind, mine = 'edited', edits
+    title = _title(kind, view, list(dict.fromkeys(p for p, k in mine if k == kind)), m and m[2], code, args)
     errs = ISSUE_RE.findall(res)
     src = code if code is not None else json.dumps(args, indent=1, ensure_ascii=False)
     return dict(id=d.get('id'), name=d.get('name'), kind=kind, title=title[:160], code=code_html(src, 'python' if code is not None else 'json'),

@@ -444,7 +444,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "python_full_version >= '3.13' and implementation_name != 'PyPy'" },
+    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -948,6 +948,7 @@ dependencies = [
     { name = "answerui-py" },
     { name = "fast5ever" },
     { name = "fastcdp" },
+    { name = "fastcolab" },
     { name = "fastcore" },
     { name = "fastlucide" },
     { name = "ghapi" },
@@ -1049,6 +1050,7 @@ requires-dist = [
     { name = "answerui-py", specifier = ">=0.0.12" },
     { name = "fast5ever", specifier = ">=0.1.7" },
     { name = "fastcdp", specifier = ">=0.0.35" },
+    { name = "fastcolab", specifier = ">=0.0.2" },
     { name = "fastcore", editable = "../../../aai-ws/fastcore" },
     { name = "fastlucide", specifier = ">=0.0.7" },
     { name = "ghapi", specifier = ">=2.1.6" },
@@ -1148,7 +1150,7 @@ name = "cryptography"
 version = "51.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "python_full_version >= '3.13' and platform_python_implementation != 'PyPy'" },
+    { name = "cffi", marker = "platform_python_implementation != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e5/a7/3c9b78fd33e9c264b88fb9233dba784eb3516c892386b404f93e4cb5c68b/cryptography-51.0.1.tar.gz", hash = "sha256:1f763c5bcb70bd3edcf94ba085ea576de3e1f8ca77703b7c06838a67762d7483", size = 909613, upload-time = "2026-12-04T04:10:42.507Z" }
 wheels = [
@@ -1565,6 +1567,20 @@ wheels = [
 ]
 
 [[package]]
+name = "fastcolab"
+version = "0.0.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "fastcore" },
+    { name = "fastgws" },
+    { name = "jupyasyncclient" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a9/03/ed8729d39c849c088713695b2239f7aef38bb9f552483d13fa3b7888a000/fastcolab-0.0.2.tar.gz", hash = "sha256:f2d34e19fdae961ef60ce1eecd11d9fc53a7bfab71401205a097b4ee2471b8e9", size = 35583, upload-time = "2026-11-22T09:53:08.947Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/50/aa/b051211cf457ceda365abb61e6c3bbce82aa739375749b64935a4756e2c2/fastcolab-0.0.2-py3-none-any.whl", hash = "sha256:18d37fe021e05160205b0108483eb156d5c1c500ee61c205e8822e30c5486967", size = 31476, upload-time = "2026-11-22T09:53:07.698Z" },
+]
+
+[[package]]
 name = "fastcore"
 source = { editable = "../../../aai-ws/fastcore" }
 
@@ -1662,14 +1678,14 @@ name = "fastgws"
 version = "0.2.13"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "fastcore", marker = "python_full_version >= '3.13'" },
-    { name = "fastspec", marker = "python_full_version >= '3.13'" },
-    { name = "fasttransport", marker = "python_full_version >= '3.13'" },
-    { name = "gclientid", marker = "python_full_version >= '3.13'" },
-    { name = "google-auth", marker = "python_full_version >= '3.13'" },
-    { name = "google-auth-oauthlib", marker = "python_full_version >= '3.13'" },
-    { name = "httpx2", marker = "python_full_version >= '3.13'" },
-    { name = "pyskills", marker = "python_full_version >= '3.13'" },
+    { name = "fastcore" },
+    { name = "fastspec" },
+    { name = "fasttransport" },
+    { name = "gclientid" },
+    { name = "google-auth" },
+    { name = "google-auth-oauthlib" },
+    { name = "httpx2" },
+    { name = "pyskills" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8d/25/e6e014b26a9b5acc6003791717a5b0dfad679ae9725554a88bea06810d46/fastgws-0.2.13.tar.gz", hash = "sha256:562bfd1317950f134641020d1016862948f3fdb2255f875abe89595c647c7fa1", size = 33867, upload-time = "2026-11-29T07:08:29.472Z" }
 wheels = [
@@ -1977,11 +1993,11 @@ name = "gclientid"
 version = "0.1.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "fastcdp", marker = "python_full_version >= '3.13'" },
-    { name = "fastcore", marker = "python_full_version >= '3.13'" },
-    { name = "google-auth", marker = "python_full_version >= '3.13'" },
-    { name = "httpx2", marker = "python_full_version >= '3.13'" },
-    { name = "pyskills", marker = "python_full_version >= '3.13'" },
+    { name = "fastcdp" },
+    { name = "fastcore" },
+    { name = "google-auth" },
+    { name = "httpx2" },
+    { name = "pyskills" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c3/5f/ddce67fd416e387f7a3ba58f45fae5971d3ad8e3e03dd71d1d5e309f3d84/gclientid-0.1.8.tar.gz", hash = "sha256:8178590cf5b51b41bd1baaca0de852b277dbcdb51db80beeb4ebabdbdeae8ac7", size = 37496, upload-time = "2026-11-29T07:06:49.296Z" }
 wheels = [
@@ -2007,8 +2023,8 @@ name = "google-auth"
 version = "2.63.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cryptography", marker = "python_full_version >= '3.13'" },
-    { name = "pyasn1-modules", marker = "python_full_version >= '3.13'" },
+    { name = "cryptography" },
+    { name = "pyasn1-modules" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9d/70/964bb90b36c51c8f42f5a404c23ccf9644b963ad72412f7fa1750d899fb4/google_auth-2.63.3.tar.gz", hash = "sha256:88963208be0f9c55f54dd7901cbad9c99665be28ef8876a943a8fbaa4e540a4c", size = 421543, upload-time = "2026-12-04T01:57:46.896Z" }
 wheels = [
@@ -2020,8 +2036,8 @@ name = "google-auth-oauthlib"
 version = "1.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "google-auth", marker = "python_full_version >= '3.13'" },
-    { name = "requests-oauthlib", marker = "python_full_version >= '3.13'" },
+    { name = "google-auth" },
+    { name = "requests-oauthlib" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c4/40/1d7901e454831247e377ef3f642cb857cc0e82ec4d2380b7a148a48f20d1/google_auth_oauthlib-1.5.0.tar.gz", hash = "sha256:b351107c7dd9017f426cbb0272ea1bc04f469020fd18f4443c7d40362e0b1510", size = 23926, upload-time = "2026-09-29T19:25:56.699Z" }
 wheels = [
@@ -4038,7 +4054,7 @@ name = "pyasn1-modules"
 version = "0.4.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyasn1", marker = "python_full_version >= '3.13'" },
+    { name = "pyasn1" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e9/e6/78ebbb10a8c8e4b61a59249394a4a594c1a7af95593dc933a349c8d00964/pyasn1_modules-0.4.2.tar.gz", hash = "sha256:677091de870a80aae844b1ca6134f54652fa2c8c5a52aa396440ac3106e941e6", size = 307892, upload-time = "2025-03-28T02:41:22.17Z" }
 wheels = [
@@ -4657,10 +4673,10 @@ name = "requests"
 version = "2.34.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "certifi", marker = "python_full_version >= '3.13'" },
-    { name = "charset-normalizer", marker = "python_full_version >= '3.13'" },
-    { name = "idna", marker = "python_full_version >= '3.13'" },
-    { name = "urllib3", marker = "python_full_version >= '3.13'" },
+    { name = "certifi" },
+    { name = "charset-normalizer" },
+    { name = "idna" },
+    { name = "urllib3" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ac/c3/e2a2b89f2d3e2179abd6d00ebd70bff6273f37fb3e0cc209f48b39d00cbf/requests-2.34.2.tar.gz", hash = "sha256:f288924cae4e29463698d6d60bc6a4da69c89185ad1e0bcc4104f584e960b9ed", size = 142856, upload-time = "2026-05-14T19:25:27.735Z" }
 wheels = [
@@ -4672,8 +4688,8 @@ name = "requests-oauthlib"
 version = "2.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "oauthlib", marker = "python_full_version >= '3.13'" },
-    { name = "requests", marker = "python_full_version >= '3.13'" },
+    { name = "oauthlib" },
+    { name = "requests" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/f2/05f29bc3913aea15eb670be136045bf5c5bbf4b99ecb839da9b422bb2c85/requests-oauthlib-2.0.0.tar.gz", hash = "sha256:b3dffaebd884d8cd778494369603a9e7b58d29111bf6b41bdc2dcd87203af4e9", size = 55650, upload-time = "2024-03-22T20:32:29.939Z" }
 wheels = [

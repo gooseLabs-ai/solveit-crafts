@@ -20,6 +20,7 @@ dependencies = [
     "aidialog>=0.0.47",
     "aihist>=0.1.15",
     "llmsurgery>=0.0.22",
+    "fastcolab>=0.0.2",
 ]
 
 [project.scripts]

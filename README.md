@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/gooseLabs-ai/solveit-crafts/main/se
 
 `setup.sh --replace` saves replaced files under `~/.craft-backups/` before activating the release versions. `zsh-setup.sh` keeps your original `.bashrc.solveit-bak`, `.bash_profile.solveit-bak`, and `.zshrc.solveit-bak` backups untouched.
 
-CRAFT saves your settings (theme, cell styles, shortcuts and feature switches) to `.craft/settings.json` on the instance, so they follow you to any browser, and saved presets to `.craft/presets/`. The settings menu (the palette button in the header) has Reset buttons for the appearance settings. To reset everything, including file-tree state, run this in the browser DevTools console on your Solveit page:
+CRAFT saves your settings (theme, cell styles, shortcuts and feature switches) to `.craft/settings.json` on the instance, so they follow you to any browser, and saved presets to `.craft/presets/`. The settings menu (the gear button in the header, which also holds Solveit's secrets under Keys) has Reset buttons for the appearance settings. To reset everything, including file-tree state, run this in the browser DevTools console on your Solveit page:
 
 ```js
 await fetch('/rusty/api/contents/.craft/settings.json', {method: 'DELETE'}); for (const s of [localStorage, sessionStorage]) Object.keys(s).filter(k => /^(?:craft-|solveit-(?:hotkeys|file-tree):)/.test(k)).forEach(k => s.removeItem(k)); location.reload();

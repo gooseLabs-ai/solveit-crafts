@@ -224,7 +224,8 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build', 'craft_de
              ( 'Settings Menu (`window.craftSettings`)',
                'craft/settings.md',
                'One large menu for every CRAFT preference: theme, per-cell-type styles with a live preview built from '
-               'your own cells, keyboard shortcuts and feature switches, saved on the Solveit instance.'),
+               'your own cells, Solveit secrets, keyboard shortcuts and feature switches, saved on the Solveit '
+               'instance.'),
              ( 'Structural Cell Operations (`window.craftStruct`)',
                'craft/structural_ops.md',
                'Multi-Cell Batch Bar, Merge Cells, Partition Dialog (Split / Fork / Extract), Send Cell(s) to Another '

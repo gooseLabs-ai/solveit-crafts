@@ -37,7 +37,7 @@ await fetch('/rusty/api/contents/.craft/settings.json', {method: 'DELETE'}); for
 - `ship/01_cdp.ipynb` -\> `craft_dev/cdp.py`: `fastcdp` route interception on top of `solveit-connect`, [`inspect_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#inspect_dialog), [`smoke_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#smoke_dialog), [`verify_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#verify_dialog), [`profile_dialog()`](https://gooseLabs-ai.github.io/solveit-crafts/cdp.html#profile_dialog)
 - `ship/02_cli.ipynb` -\> `craft_dev/cli.py`: `craft-cdp` CLI entry point
 - `ship/03_build.ipynb` -\> `craft_dev/build.py`: asset builder ([`build_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#build_dist), [`deploy_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#deploy_dist), [`release_dist()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#release_dist), [`default_fixture_nb()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#default_fixture_nb), [`provision_review_app()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#provision_review_app), [`install_pyskills_patch()`](https://gooseLabs-ai.github.io/solveit-crafts/build.html#install_pyskills_patch))
-- `ship/04_steps.ipynb` -\> `craft_dev/steps.py`: a dialog's steps (calls, problems, kernel snapshot, rebuilt model input), shared with the dialog kernel as `.craft-assets/craft_steps.py` ([`dlg_steps()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#dlg_steps), [`dialog_steps()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#dialog_steps))
+- `ship/04_steps.ipynb` -\> `craft_dev/steps.py`: everything the agent replay (`22_trajectory.ipynb`) computes in Python, shipped to the dialog kernel as `.craft-assets/craft_steps.py`: a dialog's steps ([`dlg_steps()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#dlg_steps), [`dialog_steps()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#dialog_steps)), the replay's rendering and tool-result views ([`dialog_replay()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#dialog_replay), [`result_view()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#result_view)), the model input per step ([`step_context()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#step_context)), the instructions cell, and kernel rebuilds ([`kernel_ledger()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#kernel_ledger), [`rebuild_plan()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#rebuild_plan), [`kernel_stash()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#kernel_stash), [`kernel_restore()`](https://gooseLabs-ai.github.io/solveit-crafts/steps.html#kernel_restore))
 - `ship/05_trajectory.ipynb` -\> `craft_dev/trajectory.py`: agent trajectory pages for Solveit dialogs and coding-agent sessions ([`dialog_trajectory()`](https://gooseLabs-ai.github.io/solveit-crafts/trajectory.html#dialog_trajectory), [`session_trajectory()`](https://gooseLabs-ai.github.io/solveit-crafts/trajectory.html#session_trajectory); `craft-cdp trajectory`)
 - `ship/craft/00_architecture.ipynb`: UI architecture map, load-order layers, and Solveit DOM contracts
 - `ship/craft/01_theme_and_tokens.ipynb` .. `22_trajectory.ipynb`: feature notebooks ordered by load and cascade layer
@@ -54,10 +54,10 @@ uv run solveit-connect login
 
 ```bash
 uv run craft-cdp build                                                              # compile ship/craft/ -> dist/ and run node --check
-uv run craft-cdp verify --name craft-test --dialog ui_fixture --assets-dir dist     # auto-wakes instance; pass --screenshot-dir <dir> for captures
-uv run craft-cdp inspect --name craft-test --dialog ui_fixture --assets-dir dist --screenshot .craft-debug/dialog.png
-uv run craft-cdp smoke --name craft-test --dialog ui_fixture --assets-dir dist
-uv run ship-test --file-re '0[123]_'                                                # offline build/CLI/CDP notebook tests
+uv run craft-cdp verify --name craft-test --assets-dir dist                         # auto-wakes instance; checks the UI fixture `mobile_demo` unless --dialog is given
+uv run craft-cdp inspect --name craft-test --assets-dir dist --screenshot .craft-debug/dialog.png
+uv run craft-cdp smoke --name craft-test --assets-dir dist
+uv run ship-test --file-re '0[1-5]_'                                                # offline build/CLI/CDP/steps/trajectory notebook tests
 ```
 
 `inspect`, `smoke`, `verify`, and `deploy` auto-wake stopped instances when `--name` is passed (use `--no-wake` to disable).

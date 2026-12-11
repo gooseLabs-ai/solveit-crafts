@@ -1,4 +1,4 @@
-"""Split a dialog into steps, one per prompt, with each step's tool calls, possible problems, kernel snapshot and rebuilt model input.
+"""Split a dialog into steps, one per prompt, with each step's tool calls, possible problems, kernel snapshot and rebuilt model input; render them for the agent replay; read and write the dialog's context cells; and rebuild the dialog's kernel without chosen code.
 
 Docs: https://gooseLabs-ai.github.io/solveit-crafts/steps.md"""
 

@@ -130,7 +130,7 @@ async def _resolve_dialog_url(url=None, name=None, dialog=None, wake=True, sessi
 @asynccontextmanager
 @delegates(_open_solveit, but=['fetch_patterns', 'on_response', 'on_request'])
 async def open_solveit(
-    url=None, # Target Solveit dialog URL (defaults to `SOLVEIT_TEST_URL` or saved config)
+    url=None, # Target Solveit dialog URL (defaults to `SOLVEIT_URL`, saved config, or the dashboard)
     *,
     name=None, # Solveit instance name (auto-woken unless `wake=False`)
     dialog=None, # Dialog name on `name`; the UI fixture `mobile_demo` (uploaded if missing) when None

@@ -234,7 +234,7 @@ def build_dist(
     out_dir=DEFAULT_DIST_DIR, # Output directory for assembled CRAFT assets
     nbs_dir=DEFAULT_CRAFT_NBS_DIR, # Directory of feature notebooks containing `#| export_*` cells
     static_dir=DEFAULT_STATIC_DIR, # Directory containing static `cm6/` and `vscode-icons/` assets
-    check_js=True, # Run `node --check` on every `.js` file in `out_dir`
+    check_js=True, # Run `node --check` on every built `.js` target (not the copied static assets)
     check_types=True, # Also typecheck the built JS with `tsc` or `deno` when either is on `PATH`
     check_prefixes=True, # Fail if two exporting notebooks in `nbs_dir` share the same numeric prefix
 ):

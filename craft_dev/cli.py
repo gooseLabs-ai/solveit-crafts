@@ -54,7 +54,7 @@ def _print_inspect_report(report, mode, assets_dir):
 def _dialog_opts(
     url:str=None, # Target Solveit dialog URL (defaults to saved config)
     name:str=None, # Solveit instance name (auto-woken unless --no-wake)
-    dialog:str=None, # Dialog name on `name` (e.g. `ui_fixture`)
+    dialog:str=None, # Dialog name on `name`; the UI fixture `mobile_demo` (uploaded if missing) when None
     wake:bool=True, # Auto-wake stopped instance when `name` is given
     mode:Mode=None, # CRAFT override mode (default `CRAFT_TEST_MODE` or `local`)
     assets_dir:Path=None, # Local CRAFT assets directory

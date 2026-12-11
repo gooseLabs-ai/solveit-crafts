@@ -256,4 +256,9 @@ docs = { 'Docs': ['craft_dev.cdp', 'craft_dev.cli', 'craft_dev.build', 'craft_de
              ( 'Trajectory (`window.craftTrajectoryView`)',
                'craft/trajectory.md',
                "Record the kernel's skill state after each AI reply, and replay how the agent worked through the "
-               'dialog: every prompt, reply and tool call in one stream, beside what the agent had at each step.')]}
+               'dialog: every prompt, reply and tool call in one stream, beside what the agent had at each step.'),
+             ( 'Mermaid Prompts (`window.craftMermaidPrompt`)',
+               'craft/mermaid_prompt.md',
+               'A prompt cell whose reply is one Mermaid diagram. The cell keeps its request, so you can change it and '
+               'generate again, and the diagram itself is editable too: a prompt and its output, edited as two '
+               'separate things.')]}

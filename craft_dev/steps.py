@@ -6,10 +6,11 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/steps.md"""
 
 # %% auto #0
 __all__ = ['ISSUE_RE', 'INSTRUCTIONS_HEAD', 'file_touches', 'dlg_steps', 'code_html', 'md_html', 'result_view', 'context_view',
-           'instructions_cell', 'dialog_steps', 'dialog_replay', 'step_context']
+           'instructions_cell', 'code_names', 'dropped_ids', 'kernel_ledger', 'rebuild_plan', 'dialog_steps',
+           'dialog_replay', 'step_context', 'kernel_plan', 'kernel_stash', 'kernel_restore']
 
 # %% #5e4a47f6
-import ast, json, posixpath, re
+import ast, builtins, json, pickle, posixpath, re
 from collections import Counter
 from html import escape
 from pathlib import Path
@@ -389,6 +390,115 @@ def instructions_cell(dlg):
     m = next((m for m in dlg.messages if (m.meta or {}).get('craft_context') == 'instructions'), None)
     return m and dict(id=m.id, text=_unhead(m.content))
 
+# %% #fb04705f
+_DEFS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+_SETUP = (ast.Import, ast.ImportFrom, *_DEFS)
+_SCOPES = (*_DEFS, ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+
+def _targets(t):
+    "Names assignment target `t` binds, and names whose value it changes in place"
+    if isinstance(t, ast.Name): return [t.id], []
+    if isinstance(t, (ast.Tuple, ast.List)):
+        pairs = [_targets(e.value if isinstance(e, ast.Starred) else e) for e in t.elts]
+        return [n for b, _ in pairs for n in b], [n for _, c in pairs for n in c]
+    while isinstance(t, (ast.Attribute, ast.Subscript)): t = t.value
+    return [], [t.id] if isinstance(t, ast.Name) else []
+
+def _top(body):
+    "Statements in `body` and its blocks, without entering function or class bodies"
+    for s in body:
+        yield s
+        if isinstance(s, _DEFS): continue
+        for f in ('body', 'orelse', 'finalbody'): yield from _top(getattr(s, f, []))
+        for h in getattr(s, 'handlers', []): yield from _top(h.body)
+
+def _binds(s):
+    "Statement `s` as `(names it binds, names it changes)`"
+    if isinstance(s, (ast.Import, ast.ImportFrom)): return [a.asname or a.name.split('.')[0] for a in s.names if a.name != '*'], []
+    if isinstance(s, _DEFS): return [s.name], []
+    if isinstance(s, ast.Assign): ts = s.targets
+    elif isinstance(s, (ast.AnnAssign, ast.AugAssign, ast.For, ast.AsyncFor)): ts = [s.target]
+    elif isinstance(s, (ast.With, ast.AsyncWith)): ts = [i.optional_vars for i in s.items if i.optional_vars]
+    else: ts = []
+    pairs = [_targets(t) for t in ts]
+    return [n for b, _ in pairs for n in b], [n for _, c in pairs for n in c]
+
+# %% #5d860e48
+def _local(tree):
+    "Names bound inside functions, lambdas and comprehensions of `tree`"
+    res = set()
+    for sc in (n for n in ast.walk(tree) if isinstance(n, _SCOPES)):
+        res |= {n.id for n in ast.walk(sc) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+        res |= {a.arg for a in ast.walk(sc) if isinstance(a, ast.arg)}
+    return res
+
+def code_names(code:str)->dict:
+    "What `code`, run at a kernel's top level, does to its namespace: `defines`, `changes`, `uses`, and the `setup` statements with the `setup_names` they bind; `ok` is False when it doesn't parse"
+    src = '\n'.join('pass' if l.lstrip()[:1] in ('!', '%') else l for l in code.splitlines())
+    try: tree = ast.parse(src)
+    except SyntaxError: return dict(defines=[], changes=[], uses=[], setup='', setup_names=[], ok=False)
+    first, changes = {}, []
+    for s in _top(tree.body):
+        b, c = _binds(s)
+        changes += c
+        for n in b: first.setdefault(n, s.lineno)
+    for n in ast.walk(tree):
+        if isinstance(n, ast.NamedExpr): first.setdefault(n.target.id, n.lineno)
+    skip = set(dir(builtins)) | _local(tree)
+    uses = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+            and n.id not in skip and not (n.id in first and first[n.id] < n.lineno)}
+    lines, stmts = src.splitlines(), [s for s in tree.body if isinstance(s, _SETUP)]
+    setup = '\n'.join('\n'.join(lines[min([s.lineno, *(d.lineno for d in getattr(s, 'decorator_list', []))]) - 1:s.end_lineno]) for s in stmts)
+    return dict(defines=list(first), changes=sorted(set(changes) - set(first)), uses=sorted(uses), setup=setup,
+        setup_names=[n for s in stmts for n in _binds(s)[0]], ok=True)
+    return dict(defines=list(first), changes=sorted(set(changes) - set(first)), uses=sorted(uses), setup=setup, ok=True)
+
+# %% #f60498d0
+_EFFECT = re.compile(r"^\s*[!%]|\b(?:subprocess|os\.system|shutil\.\w+|(?:requests|httpx)\.(?:post|put|patch|delete)|pip install|deploy\w*|write_file|delete_file|(?:add|update|del)_msgs?|run_code|(?:file|cell|msg)_exhash|create_file|\w+_str_replace\w*|write_nb)\b", re.M)
+
+def _effect(code):
+    "Why running `code` again is unsafe, None when nothing shows it is"
+    try: edits = [p for _, k, p in _code_touches(code) if k == 'edited']
+    except Exception: edits = []
+    if edits: return f"edits {edits[0]}"
+    return (m := _EFFECT.search(code)) and f"runs {m[0].strip()}"
+
+def _entry(id, src, step, code):
+    title = next((l for l in code.splitlines() if l.strip() and not l.lstrip().startswith('#')), '')[:100]
+    return dict(id=id, src=src, step=step, title=title, code=code, effect=_effect(code)) | code_names(code)
+
+def dropped_ids(dlg)->set:
+    "Ids of the code that rebuilds of `dlg`'s kernel dropped, from the notes the replay leaves after each rebuild"
+    return {i for m in dlg.messages if (m.meta or {}).get('craft_context') == 'rebuild' for i in m.meta.get('dropped', [])}
+
+def kernel_ledger(dlg)->list:
+    "Everything `dlg` ran in its kernel and no rebuild dropped, in order: code cells that ran and its replies' `py` calls, each with `code_names` and `effect`"
+    res, step, gone = [], 0, dropped_ids(dlg)
+    for m in dlg.messages:
+        if m.msg_type == 'code' and m.execution_count is not None and m.content.strip(): res.append(_entry(m.id, 'cell', step, m.content))
+        if m.msg_type != 'prompt': continue
+        step += 1
+        res += [_entry(d['id'], 'call', step, d['args']['code']) for _, d in aihist.parse_tools(_reply(m))
+                if d and d.get('name') == 'py' and isinstance(d.get('args'), dict) and 'code' in d['args']]
+    return [e for e in res if e['id'] not in gone]
+
+# %% #efd72efe
+def _setters(entries):
+    "Each name to the last of `entries` that defined or changed it"
+    return {n: e for e in entries for n in e['defines'] + e['changes']}
+
+def rebuild_plan(ledger:list, drop=())->dict:
+    "What rebuilding the kernel from `ledger` without the entries whose ids are in `drop` runs, carries, and leaves out"
+    kept = [e for e in ledger if e['id'] not in set(drop)]
+    last, klast = _setters(ledger), _setters(kept)
+    stale = {n for n, e in klast.items() if last[n] is not e and n not in e['setup_names']}
+    redo = [e for e in kept if stale & set(e['defines'] + e['changes'])]
+    lost = sorted(n for n in stale if all(e['effect'] for e in redo if n in e['defines'] + e['changes']))
+    gone = set(last) - set(klast) | set(lost)
+    return dict(setup=[e['id'] for e in kept if e['setup']], redo=[e['id'] for e in redo if not e['effect']],
+        carry=sorted(n for n, e in klast.items() if last[n] is e and n not in e['setup_names']), removed=sorted(set(last) - set(klast)), lost=lost,
+        broken=[[e['id'], sorted(gone & set(e['uses']))] for e in kept if gone & set(e['uses'])], unsafe=[e['id'] for e in redo if e['effect']])
+
 # %% #7e8ca9fb
 def _brief(st):
     "The parts of a step that the reply chips show"
@@ -422,12 +532,12 @@ def dialog_replay(path:str, home:Path=None):
     "Every step of dialog `path` as the replay shows it (prompt and reply HTML, call cards, problems, file touches, kernel snapshot), and its instructions cell"
     home = Path(home or Path.home())
     dlg, snaps = _load(path, home)
-    res = []
+    res, gone = [], dropped_ids(dlg)
     for st in dlg_steps(dlg, snaps, home=str(home)):
         parts = []
         for t, d in st['parts']:
             if t.strip(): parts.append(dict(html=md_html(t)))
-            if d: parts.append(dict(call=_call_view(d, st['files'], str(home))))
+            if d: parts.append(dict(call=_call_view(d, st['files'], str(home)) | dict(dropped=d.get('id') in gone)))
         res.append(dict(id=st['id'], prompt=md_html(st['prompt']), title=st['prompt'].strip().split('\n')[0][:120], parts=parts,
             issues=st['issues'], files=[[p, k, n, c] for p, k, c, n in st['files']], snap=_snap_view(st['snap'])))
     return dict(steps=res, instructions=instructions_cell(dlg))
@@ -438,3 +548,50 @@ def step_context(path:str, mid:str, home:Path=None):
     nb = json.loads((home/path).read_text())
     if not any(c.get('id') == mid for c in nb['cells']): return None
     return context_view(aihist.build(nb, mid, dict(input_modalities=['text', 'image'], max_input_tokens=200_000)))
+
+# %% #1785d239
+def kernel_plan(path:str, drop=(), home:Path=None)->dict:
+    "Ledger of dialog `path`, trimmed for display, and the `rebuild_plan` that drops the entries in `drop`"
+    led = kernel_ledger(_load(path, Path(home or Path.home()))[0])
+    keep = 'id', 'src', 'step', 'title', 'defines', 'changes', 'uses', 'effect'
+    return dict(ledger=[{k: e[k] for k in keep} | dict(setup=bool(e['setup'])) for e in led], plan=rebuild_plan(led, drop))
+
+def _ns():
+    "The namespace this kernel's code runs in"
+    from IPython import get_ipython
+    ip = get_ipython()
+    return ip.user_ns if ip else __import__('__main__').__dict__
+
+def _stash_file(path, home): return Path(home or Path.home())/'.craft/rebuild'/(re.sub(r'[^\w.-]', '_', path) + '.pkl')
+
+def kernel_stash(path:str, names:list, home:Path=None, ns:dict=None)->dict:
+    "Pickle each of `names` from this kernel's namespace for `kernel_restore`: the names `stashed`, and the ones that `failed` with why"
+    ns, vals, failed = _ns() if ns is None else ns, {}, {}
+    for n in names:
+        if n not in ns: failed[n] = 'not defined'; continue
+        try: vals[n] = pickle.dumps(ns[n])
+        except Exception as e: failed[n] = f'{type(e).__name__}: {e}'[:160]
+    f = _stash_file(path, home)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(pickle.dumps(vals))
+    return dict(stashed=sorted(vals), failed=failed)
+
+# %% #2a6ed25b
+def _run(ns, items, failed):
+    for i, code in items:
+        try: exec(compile(code, f'<rebuild {i}>', 'exec'), ns)
+        except BaseException as e: failed[i] = f'{type(e).__name__}: {e}'[:200]
+
+def kernel_restore(path:str, drop=(), home:Path=None, ns:dict=None)->dict:
+    "Fill this fresh kernel for the plan that drops `drop` from dialog `path`: run setup, load what `kernel_stash` saved, run redo"
+    home, ns, failed = Path(home or Path.home()), _ns() if ns is None else ns, {}
+    led = {e['id']: e for e in kernel_ledger(_load(path, home)[0])}
+    plan = rebuild_plan(list(led.values()), drop)
+    _run(ns, [(i, led[i]['setup']) for i in plan['setup']], failed)
+    f, loaded, unloaded = _stash_file(path, home), [], {}
+    for n, b in (pickle.loads(f.read_bytes()) if f.exists() else {}).items():
+        try: ns[n] = pickle.loads(b); loaded.append(n)
+        except Exception as e: unloaded[n] = f'{type(e).__name__}: {e}'[:160]
+    _run(ns, [(i, led[i]['code']) for i in plan['redo']], failed)
+    f.unlink(missing_ok=True)
+    return dict(loaded=sorted(loaded), unloaded=unloaded, failed=failed)

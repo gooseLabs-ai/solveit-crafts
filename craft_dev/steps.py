@@ -16,26 +16,28 @@ from aidialog.dlgskill import read_ipynb
 # %% #ba61bcb7
 ISSUE_RE = re.compile(r"(?m)^[A-Z][\w.]*(?:Error|Exception)\b(?::[^\n]*)?$|[Pp]ermission denied[^\n]*")
 _OMIT = re.compile(r"\d+ older non-pinned dialog message\(s\) were omitted to fit the model context")
+_TOOL_FENCE = '```json {.tool}'
 
 def _reply(m):
     "Saved reply Markdown of prompt message `m`"
     return ''.join(''.join(o.get('data', {}).get('text/markdown', '')) for o in m.output or [] if isinstance(o, dict))
 
-def _issues(calls, reply, items=None):
-    "Possible problems in one step: failed tool calls, a missing reply, older messages dropped from the model input"
+def _issues(calls, reply, items=None, unread=0):
+    "Possible problems in one step: failed tool calls, a missing reply, unreadable tool blocks, older messages dropped from the model input"
     res = [f"{d.get('name')}: {hits[-1]}" for d in calls if (hits := ISSUE_RE.findall(str(d.get('result', ''))))]
     if not reply.strip(): res.append('No saved reply: the prompt never ran, or its reply was not saved yet')
+    if unread: res.append(f'{unread} tool block(s) in the reply could not be read')
     return res + sorted(set(_OMIT.findall(json.dumps(items)))) if items else res
 
 def dlg_steps(
     dlg, # aidialog `Dialog`
-    snaps=(), # Recorder lines from `22_trajectory_recorder.ipynb`, as dicts
+    snaps=(), # Recorder lines from `22_trajectory.ipynb`, as dicts
     nb:dict=None, # The dialog's notebook dict; when given, each step gets the model input `aihist` rebuilds
     max_input_tokens:int=200_000, # The model's input window, for the rebuild
     ids=None, # Only the prompts with these message ids; every prompt if None
 )->list[dict]:
     "One dict per prompt of `dlg`: prompt, reply parts, problems, kernel snapshot and, with `nb`, the rebuilt model input"
-    snap, res = {s['msg']: s for s in snaps}, []
+    snap, res = {s.get('msg'): s for s in snaps}, []
     for m in dlg.messages:
         if m.msg_type != 'prompt' or (ids is not None and m.id not in ids): continue
         reply = _reply(m)
@@ -43,7 +45,7 @@ def dlg_steps(
         if nb is not None:
             st['input'] = aihist.build(nb, m.id, dict(input_modalities=['text', 'image'], max_input_tokens=max_input_tokens))
             st['tokens'] = aihist.count_tokens(json.dumps(st['input']))
-        st['issues'] = _issues([d for _, d in st['parts'] if d], reply, st.get('input'))
+        st['issues'] = _issues([d for _, d in st['parts'] if d], reply, st.get('input'), sum(t.count(_TOOL_FENCE) for t, _ in st['parts']))
         res.append(st)
     return res
 

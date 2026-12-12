@@ -251,7 +251,7 @@ def build_dist(
     if craft_nb.is_file():
         shutil.copy2(craft_nb, out_dir/'CRAFT.ipynb')
         report['CRAFT.ipynb'] = {'source': 'static', 'lines': len(craft_nb.read_text().splitlines())}
-    for name in ('steps', 'colab'):
+    for name in ('steps', 'remote'):
         src = REPO_ROOT/'craft_dev'/f'{name}.py'
         shutil.copy2(src, out_dir/f'craft_{name}.py')
         report[f'craft_{name}.py'] = {'source': 'module', 'lines': len(src.read_text().splitlines())}

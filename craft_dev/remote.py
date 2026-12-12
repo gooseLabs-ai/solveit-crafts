@@ -47,7 +47,7 @@ async def _api(m:dict, verb='GET', kid=''):
 
 async def add_machine(
     code:str, # Connection code from the Mac setup command: `<url>#<token>`
-    name:str='mac', # Name the remote-compute menu shows for the machine
+    name:str='macOS', # Name the remote-compute menu shows for the machine
 ):
     "Check that connection `code` reaches a Jupyter server, then save it as machine `name`"
     url, _, token = code.strip().partition('#')

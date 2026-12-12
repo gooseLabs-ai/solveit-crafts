@@ -7,10 +7,10 @@ Docs: https://gooseLabs-ai.github.io/solveit-crafts/build.md"""
 # %% auto #0
 __all__ = ['REPO_ROOT', 'DEFAULT_DIST_DIR', 'DEFAULT_CRAFT_NBS_DIR', 'DEFAULT_STATIC_DIR', 'DEFAULT_FIXTURES_DIR',
            'DEFAULT_REVIEW_APP', 'CRAFT_ROOT_ASSETS', 'CRAFT_STATIC_DIRS', 'CELL_TYPES', 'CELL_PATHS', 'PYSKILLS_PATCH',
-           'svg_icon', 'lucide_icon', 'craft_overlay', 'craft_card', 'craft_menu', 'craft_btn', 'craft_close_btn',
-           'craft_input', 'craft_modal', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets', 'run_js_test',
-           'build_dist', 'dist_deploy_files', 'stage_dist', 'deploy_dist', 'install_pyskills_patch', 'release_dist',
-           'dialog_url', 'default_fixture_nb', 'provision_review_app']
+           'svg_icon', 'lucide_icon', 'lucide_url', 'craft_overlay', 'craft_card', 'craft_menu', 'craft_btn',
+           'craft_close_btn', 'craft_input', 'craft_modal', 'ft_templates_js', 'ft_config_js', 'extract_nb_assets',
+           'run_js_test', 'build_dist', 'dist_deploy_files', 'stage_dist', 'deploy_dist', 'install_pyskills_patch',
+           'release_dist', 'dialog_url', 'default_fixture_nb', 'provision_review_app']
 
 # %% #29e848b3
 import hashlib, shutil, subprocess, tempfile
@@ -53,6 +53,13 @@ _lucide_icons = lru_cache(1)(read_icons)
 def lucide_icon(name, size=15, sw=1.8, **kwargs):
     "Build an inline Lucide SVG `FT` icon by `fastlucide` icon `name`."
     return svg_icon([ft(t, **a) for t, a in _lucide_icons()[name]], size=size, sw=sw, **kwargs)
+
+def lucide_url(name, sw=2):
+    "A `data:` URL of Lucide icon `name` as a standalone SVG (with `xmlns` and `viewBox`), for CSS `mask` or `background-image`"
+    from urllib.parse import quote
+    kids = ''.join(to_xml(ft(t, **a), indent=False) for t, a in _lucide_icons()[name])
+    svg = f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='{sw}' stroke-linecap='round' stroke-linejoin='round'>{kids}</svg>"
+    return 'data:image/svg+xml,' + quote(svg)
 
 def _cls(*parts): return ' '.join(p.strip() for p in parts if p and p.strip())
 

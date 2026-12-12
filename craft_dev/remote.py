@@ -95,7 +95,8 @@ async def run(code:str):
             elif t == 'clear_output': clear_output(c['wait'])
             elif t == 'error': err = RemoteError(c)
     except (KeyboardInterrupt, asyncio.CancelledError):
-        await kc.interrupt_kernel()
+        try: await kc.interrupt_kernel()
+        except Exception: pass # The remote kernel is gone, such as after its runtime or kernel was stopped
         raise
     if err: raise err
 

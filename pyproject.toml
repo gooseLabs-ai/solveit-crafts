@@ -21,6 +21,8 @@ dependencies = [
     "aihist>=0.1.15",
     "llmsurgery>=0.0.22",
     "fastcolab>=0.0.2",
+    "markdown-it-py",
+    "pygments",
 ]
 
 [project.scripts]
@@ -40,82 +42,6 @@ dev = [
     "aai-coding>=0.1.3",
     "clikernel>=0.2.22",
 ]
-aai = [
-    "pandas>=3.1.0",
-    "python-fasthtml>=0.15.1",
-    "tracefunc>=0.0.7",
-    "fastmux>=0.0.3",
-    "ptymini>=0.0.10",
-    "fastgws>=0.2.13",
-    "dialoghelper>=0.2.54",
-    "fastanki>=0.0.6",
-    "fastgpui",
-    "fastlite>=0.2.4",
-    "monsterui>=1.0.48",
-    "aai-pyskills>=0.1.2",
-    "aai-ecosystem",
-    "fasttransport>=0.0.4",
-    "ghapi>=2.1.6",
-    "fastpdfium>=0.0.1",
-    "plash-cli>=0.3.15",
-    "pytest>=9.2.0",
-    "aihist>=0.1.15",
-    "execnb>=0.4.0",
-    "conkernelclient",
-    "ipyfuncs",
-    "ipyk-unlock",
-    "ipykernel>=7.4.0",
-    "jupyter-client",
-    "pyzmq",
-    "jupywire>=0.1.15",
-    "jupyasyncclient>=0.2.32",
-    "jupygate>=0.1.7",
-    "python-fastllm>=0.0.86",
-    "fastllm-claude-code",
-    "fastclaude>=0.0.7",
-    "microio",
-    "watchpid",
-    "loopmini",
-    "pycachy",
-    "fastdecisions",
-    "remold>=0.1.1",
-    "codesigs>=0.0.3",
-    "pyskills>=0.0.44",
-    "safepyrun>=0.2.11",
-    "fastaudit>=0.2.10",
-    "sbrun",
-    "detox",
-    "pshnb",
-    "mcpmini>=0.0.5",
-    "solvemcp",
-    "toolslm>=0.3.49",
-    "llm-ctx",
-    "llms-txt",
-    "nbs2ctx",
-    "pysym2md",
-    "contextkit",
-    "contextpack",
-    "chatgpt2dlg",
-    "mdhtml>=0.1.59",
-    "mdhtml2term",
-    "unicodemath",
-    "fastpylight>=0.1.19",
-    "fastslides",
-    "solveblog",
-    "docxlite",
-    "oxml",
-    "mdhtml2docx",
-    "epub-explorer",
-    "fastfmt",
-    "exhash",
-    "fastws-cli",
-    "ipykernel-helper",
-    "llmsurgery",
-    "rgapi",
-    "safecmd",
-    "slopometer",
-    "fastmigrate>=0.5.3",
-]
 
 [tool.setuptools.packages.find]
 include = ["craft_dev*"]
@@ -124,38 +50,19 @@ include = ["craft_dev*"]
 version = { attr = "craft_dev.__version__" }
 
 [tool.uv]
-default-groups = ["dev", "aai"]
-build-constraint-dependencies = ["fastcore @ file:///Users/abiancar-nrh/aai-ws/fastcore"]
+default-groups = ["dev"]
 
 [tool.uv.sources]
-solveit-connect = { path = "../solveit-connect", editable = true }
-solveit-actions = { path = "../solveit-actions", editable = true }
-fastaistyle = {path = "/Users/abiancar-nrh/projects/fastaistyle", editable = true}
-fastgpui = {git = "https://github.com/AnswerDotAI/fastgpui"}
-aai-ecosystem = {path = "/Users/abiancar-nrh/projects/aai_ecosystem", editable = true}
-fastcore = {path = "/Users/abiancar-nrh/aai-ws/fastcore", editable = true}
-fastship = {path = "/Users/abiancar-nrh/aai-ws/fastship", editable = true}
-detox = {path = "/Users/abiancar-nrh/projects/experimentation/detox", editable = true}
-aai-coding = {path = "/Users/abiancar-nrh/aai-ws/aai-coding", editable = true}
-clikernel = {path = "/Users/abiancar-nrh/aai-ws/clikernel", editable = true}
-fastws-cli = {path = "/Users/abiancar-nrh/aai-ws/fastws", editable = true}
-ipykernel-helper = {path = "/Users/abiancar-nrh/aai-ws/ipykernel-helper", editable = true}
-llmsurgery = {path = "/Users/abiancar-nrh/aai-ws/llmsurgery", editable = true}
-safecmd = {path = "/Users/abiancar-nrh/aai-ws/safecmd", editable = true}
-slopometer = {path = "/Users/abiancar-nrh/aai-ws/slopometer", editable = true}
-chatgpt2dlg = {path = "/Users/abiancar-nrh/aai-ws/chatgpt2dlg", editable = true}
-fastslides = {path = "/Users/abiancar-nrh/aai-ws/fastslides", editable = true}
+solveit-connect = { git = "https://github.com/gooseLabs-ai/solveit-connect" }
+solveit-actions = { git = "https://github.com/gooseLabs-ai/solveit-actions" }
+# Needs versions not yet on PyPI (aidialog>=0.0.47, llmsurgery>=0.0.22); switch back to PyPI once released
+aidialog = { git = "https://github.com/AnswerDotAI/aidialog" }
+llmsurgery = { git = "https://github.com/AnswerDotAI/llmsurgery" }
 
-[tool.uv.dependency-groups]
-aai = {requires-python = ">=3.13"}
 [tool.fastship]
 lib-path = "craft_dev"
 output = "_docs"
 tst-flags = "notest live"
-
-[tool.aai-sync]
-source = "/Users/abiancar-nrh/projects/solveit"
-exclude = ["solveit-tktui", "craft-support", "aai-proj"]
 
 [tool.chkstyle]
 skip_paths = ["_docs", "_proc", "_modidx.py"]

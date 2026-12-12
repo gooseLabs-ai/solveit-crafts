@@ -43,6 +43,18 @@ await fetch('/rusty/api/contents/.craft/settings.json', {method: 'DELETE'}); for
 - `ship/craft/00_architecture.ipynb`: UI architecture map, load-order layers, and Solveit DOM contracts
 - `ship/craft/01_theme_and_tokens.ipynb` .. `24_remote_kernel.ipynb`: feature notebooks ordered by load and cascade layer
 
+## Developer install
+
+Clone the repo into any directory and install it with `uv`:
+
+```bash
+git clone https://github.com/gooseLabs-ai/solveit-crafts.git
+cd solveit-crafts
+uv sync
+```
+
+`uv` installs `solveit-connect` and `solveit-actions` from their private `gooseLabs-ai` GitHub repos, so you need access to that organization and git credentials for HTTPS (for example, run `gh auth setup-git` once). You don't need sibling checkouts or local paths.
+
 ## Quick start
 
 1. Log in once via Chrome or Vivaldi (Google OAuth works natively):
